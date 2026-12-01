@@ -2,6 +2,8 @@ package redact
 
 import (
 	"net/url"
+	"os"
+	"strings"
 	"testing"
 )
 
@@ -19,5 +21,29 @@ func TestURL(t *testing.T) {
 		if got := URL(input); got != want {
 			t.Errorf("URL(%q) = %q, want %q", input, got, want)
 		}
+	}
+}
+
+// TestSensitiveKeyMatchesUpstreamSecretFields checks the matcher against the
+// secret field names upstream models declare. The fixture's header says how to
+// refresh it.
+func TestSensitiveKeyMatchesUpstreamSecretFields(t *testing.T) {
+	data, err := os.ReadFile("testdata/upstream_secret_fields.txt")
+	if err != nil {
+		t.Fatalf("read fixture: %v", err)
+	}
+	names := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		name := strings.TrimSpace(line)
+		if name == "" || strings.HasPrefix(name, "#") {
+			continue
+		}
+		names++
+		if !SensitiveKey(name) {
+			t.Errorf("SensitiveKey(%q) = false for an upstream secret field", name)
+		}
+	}
+	if names == 0 {
+		t.Fatal("fixture lists no field names")
 	}
 }

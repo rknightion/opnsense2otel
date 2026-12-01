@@ -17,7 +17,8 @@ const redacted = "[REDACTED]"
 // Substring matching is deliberate: it catches wgPrivateKey, radius_secret and
 // api-key alike. The exact set carries OPNsense element names too short to
 // match safely as a substring — <prv> is the private half of a certificate and
-// <psk> is an IPsec pre-shared key.
+// <psk> is an IPsec pre-shared key. testdata/upstream_secret_fields.txt lists
+// the upstream credential field names the vocabulary must cover.
 var (
 	sensitiveConfigSubstrings = []string{
 		"password", "passphrase", "secret", "privatekey", "privkey",
@@ -42,6 +43,11 @@ var (
 	sensitiveConfigExact     = map[string]struct{}{
 		"psk": {}, "pass": {},
 		"otpseed": {}, "ldapbindpw": {}, "enckey": {}, "community": {},
+		// Covers upstream credential field names that only count as a whole
+		// name: tls is a static key but tls_session_reuse is a setting, keys is
+		// key text but StaticKeys is a container, and transferkeyname is a label.
+		"basicauthpass": {}, "transferkey": {}, "encryptionpsk": {},
+		"tls": {}, "keys": {}, "authcookie": {},
 	}
 	sensitiveConfigNormalizer = strings.NewReplacer("_", "", "-", "", ".", "", "%", "")
 )
