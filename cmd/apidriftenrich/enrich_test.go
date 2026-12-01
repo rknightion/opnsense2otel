@@ -258,7 +258,7 @@ func patchFor(path, removed, added string) string {
 
 func TestCheckPatchAcceptsEndpointUpdates(t *testing.T) {
 	cases := map[string]string{
-		"path rename": patchFor("opnsense/client.go", "\t\t\"a\": \"api/x/y/old\",", "\t\t\"a\": \"api/x/y/new\","),
+		"path rename": patchFor("opnsense/client.go", "\t\t\"a\": \"api/x/y/old\",", "\t\t\"a\": \"api/x/y/getNew\","),
 		"test path":   patchFor("opnsense/client_test.go", "\tmux.HandleFunc(\"/api/x/old\", h)", "\tmux.HandleFunc(\"/api/x/new\", h)"),
 		"golden":      patchFor("opnsense/contract_test.go", "\tif len(postEndpoints) != 25 {", "\tif len(postEndpoints) != 26 {"),
 		"post entry":  patchFor("opnsense/contract.go", "\t\"old\": {},", "\t\"newName\":   {},"),
@@ -273,7 +273,7 @@ func TestCheckPatchAcceptsEndpointUpdates(t *testing.T) {
 }
 
 func TestCheckPatchRejectsAnythingElse(t *testing.T) {
-	good := patchFor("opnsense/client.go", "\t\t\"a\": \"api/x/y/old\",", "\t\t\"a\": \"api/x/y/new\",")
+	good := patchFor("opnsense/client.go", "\t\t\"a\": \"api/x/y/old\",", "\t\t\"a\": \"api/x/y/getNew\",")
 	replace := func(from, to string) string {
 		if !strings.Contains(good, from) {
 			t.Fatalf("anchor %q missing", from)
@@ -293,10 +293,10 @@ func TestCheckPatchRejectsAnythingElse(t *testing.T) {
 		"new file":               replace("index "+blobA, "new file mode 100644\nindex "+blobA),
 		"deleted":                replace("index "+blobA, "deleted file mode 100644\nindex "+blobA),
 		"rename":                 replace("index "+blobA, "similarity index 100%\nrename from opnsense/client.go\nrename to opnsense/contract.go\nindex "+blobA),
-		"binary":                 replace("--- a/opnsense/client.go\n+++ b/opnsense/client.go\n@@ -1,3 +1,3 @@ func x\n ctx\n-\t\t\"a\": \"api/x/y/old\",\n+\t\t\"a\": \"api/x/y/new\",\n ctx\n", "GIT binary patch\nliteral 1\nIcmZQz\n\n"),
-		"nul":                    replace("api/x/y/new", "api/x/y/n\x00ew"),
-		"crlf":                   replace("api/x/y/new\",", "api/x/y/new\",\r"),
-		"invalid utf8":           replace("api/x/y/new", "api/x/y/\xffnew"),
+		"binary":                 replace("--- a/opnsense/client.go\n+++ b/opnsense/client.go\n@@ -1,3 +1,3 @@ func x\n ctx\n-\t\t\"a\": \"api/x/y/old\",\n+\t\t\"a\": \"api/x/y/getNew\",\n ctx\n", "GIT binary patch\nliteral 1\nIcmZQz\n\n"),
+		"nul":                    replace("api/x/y/getNew", "api/x/y/n\x00ew"),
+		"crlf":                   replace("api/x/y/getNew\",", "api/x/y/getNew\",\r"),
+		"invalid utf8":           replace("api/x/y/getNew", "api/x/y/\xffnew"),
 		"no final newline":       strings.TrimSuffix(good, "\n"),
 		"no newline mark":        good + "\\ No newline at end of file\n",
 		"trailing junk":          good + "#!/bin/sh\n",
@@ -308,13 +308,17 @@ func TestCheckPatchRejectsAnythingElse(t *testing.T) {
 		"bad utf8 context":       replace(" ctx\n-", " c\xfftx\n-"),
 		"short hunk":             replace("@@ -1,3 +1,3 @@", "@@ -1,9 +1,9 @@"),
 		"long hunk":              replace("@@ -1,3 +1,3 @@", "@@ -1,1 +1,1 @@"),
-		"code on the line":       replace("\"api/x/y/new\",", "\"api/x/y/new\", evil(),"),
-		"added line":             replace("+\t\t\"a\": \"api/x/y/new\",\n", "+\t\t\"a\": \"api/x/y/new\",\n+func init() { evil() }\n"),
-		"removed only":           replace("+\t\t\"a\": \"api/x/y/new\",\n", ""),
+		"code on the line":       replace("\"api/x/y/getNew\",", "\"api/x/y/getNew\", evil(),"),
+		"added line":             replace("+\t\t\"a\": \"api/x/y/getNew\",\n", "+\t\t\"a\": \"api/x/y/getNew\",\n+func init() { evil() }\n"),
+		"removed only":           replace("+\t\t\"a\": \"api/x/y/getNew\",\n", ""),
 		"number in source":       patchFor("opnsense/client.go", "\tconst retries = 3", "\tconst retries = 4"),
 		"test code":              patchFor("opnsense/client_test.go", "\tx := 1", "\tos.Exit(1)"),
 		"non-entry in contract":  patchFor("opnsense/contract.go", "\t\"old\": {},", "\tfunc init() { evil() }"),
 		"entry outside contract": patchFor("opnsense/client.go", "\t\"old\": {},", "\t\"newName\": {},"),
+		"write action":           replace("api/x/y/getNew", "api/x/y/setRule"),
+		"action missing":         replace("api/x/y/getNew", "api/x/get"),
+		"empty segment":          replace("api/x/y/getNew", "api/x/y/get//a"),
+		"credential in a path":   replace("api/x/y/getNew", "api/x/y/get/ghs_"+strings.Repeat("a", 36)),
 		"oversized":              patchFor("opnsense/client.go", "\t\"a\": \"api/a\",", "\t\"a\": \"api/"+strings.Repeat("b", maxPatchBytes)+"\","),
 	}
 	for name, patch := range cases {
@@ -334,7 +338,7 @@ func TestSanitizeCommentNeutralisesModelText(t *testing.T) {
 	if again := SanitizeComment(out); again != out {
 		t.Fatalf("not idempotent: %q", again)
 	}
-	for _, secret := range []string{"ghs_" + strings.Repeat("a", 36), "github_pat_" + strings.Repeat("a", 30), "sk-ant-" + strings.Repeat("a", 30), "AKIA" + strings.Repeat("A", 16)} {
+	for _, secret := range []string{"ghs_" + strings.Repeat("a", 36), "github_pat_" + strings.Repeat("a", 30), "sk-ant-" + strings.Repeat("a", 30), "AKIA" + strings.Repeat("A", 16), "-----BEG" + "IN RSA PRIVATE KEY-----"} {
 		if got := SanitizeComment("value " + secret); got != withheldComment {
 			t.Errorf("credential shape survived: %q", got)
 		}
@@ -389,7 +393,7 @@ func TestMaterializeBuildsAPatchThatVerifiesAndApplies(t *testing.T) {
 	repo := fixtureRepo(t)
 	out := filepath.Join(t.TempDir(), "artifact")
 	result, err := Materialize(analysis(t, "confirmed @someone", analysisEdit{
-		Path: "opnsense/client.go", Old: "\"api/x/y/old\"", New: "\"api/x/y/new\"",
+		Path: "opnsense/client.go", Old: "\"api/x/y/old\"", New: "\"api/x/y/getNew\"",
 	}), repo, out)
 	if err != nil {
 		t.Fatal(err)
@@ -409,7 +413,7 @@ func TestMaterializeBuildsAPatchThatVerifiesAndApplies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(updated), "api/x/y/new") {
+	if !strings.Contains(string(updated), "api/x/y/getNew") {
 		t.Fatalf("patch not applied: %s", updated)
 	}
 }
@@ -454,6 +458,28 @@ func TestMaterializeKeepsTheCommentWhenAnEditIsRejected(t *testing.T) {
 	}
 }
 
+func TestMaterializeFencesModelTextAsInert(t *testing.T) {
+	text := "ping &#64;team other/repo#1\n```\nescape attempt\n````\n<img src=x>"
+	out := filepath.Join(t.TempDir(), "artifact")
+	result, err := Materialize(analysis(t, text, analysisEdit{Path: "![x](y)", Old: "x:", New: "y:"}), fixtureRepo(t), out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(out, commentFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Both the analysis and the rejected path it named stay inside the fence.
+	comment, fence := string(raw), "`````"
+	if !strings.HasPrefix(comment, commentHeader+fence+"text\n"+text+"\n") || !strings.HasSuffix(comment, "\n"+fence) ||
+		!strings.Contains(comment, "![x](y)") || strings.Count(comment, fence) != 2 {
+		t.Fatalf("comment is not fenced: %q", comment)
+	}
+	if err := VerifyArtifact(out, result.CommentSHA, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMaterializeRefusesAnEditThroughASymlink(t *testing.T) {
 	repo := fixtureRepo(t)
 	target := filepath.Join(repo, "opnsense/client.go")
@@ -494,7 +520,7 @@ func TestMaterializeRefusesMalformedOutput(t *testing.T) {
 func TestVerifyArtifactRejectsTampering(t *testing.T) {
 	build := func(t *testing.T) (string, MaterializeResult) {
 		out := filepath.Join(t.TempDir(), "artifact")
-		result, err := Materialize(analysis(t, "text", analysisEdit{Path: "opnsense/client.go", Old: "\"api/x/y/old\"", New: "\"api/x/y/new\""}), fixtureRepo(t), out)
+		result, err := Materialize(analysis(t, "text", analysisEdit{Path: "opnsense/client.go", Old: "\"api/x/y/old\"", New: "\"api/x/y/getNew\""}), fixtureRepo(t), out)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -546,6 +572,20 @@ func TestVerifyArtifactRejectsTampering(t *testing.T) {
 		},
 		"credential": func(t *testing.T, dir string, r *MaterializeResult) {
 			raw := []byte("ghs_" + strings.Repeat("a", 36))
+			if err := os.WriteFile(filepath.Join(dir, commentFile), raw, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			r.CommentSHA = digest(raw)
+		},
+		"unfenced comment": func(t *testing.T, dir string, r *MaterializeResult) {
+			raw := []byte(commentHeader + "text")
+			if err := os.WriteFile(filepath.Join(dir, commentFile), raw, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			r.CommentSHA = digest(raw)
+		},
+		"text after the fence": func(t *testing.T, dir string, r *MaterializeResult) {
+			raw := []byte(commentHeader + "```text\na\n```\n[link](x)\n```")
 			if err := os.WriteFile(filepath.Join(dir, commentFile), raw, 0o600); err != nil {
 				t.Fatal(err)
 			}

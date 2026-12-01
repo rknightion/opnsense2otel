@@ -147,6 +147,8 @@ jobs:
         uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1.0.291
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+          ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -166,12 +168,15 @@ jobs:
 
             comment_markdown: per endpoint, confirmed or not confirmed, the evidence
             (controller file and ref), and the suggested fix. Note anything a human must do.
+            It is shown as plain text in a code block.
 
             edits: only when the fix is a mechanical path rename. Each edit replaces one
             exact string in one file, and that string must occur exactly once. Use the
             client_go_line value from the context as the old text for opnsense/client.go,
-            changing only the api/ path. A verb change also needs a call-site change, so
-            describe it in the comment and leave edits empty. When unsure, leave edits empty.
+            changing only the api/ path, and only to an action named like a read (search, get,
+            status, stats, list, info, query, show, count). A verb change also needs a call-site
+            change, so describe it in the comment and leave edits empty. When unsure, leave edits
+            empty.
 
             CONTEXT:
             ${{ steps.context.outputs.json }}
@@ -349,11 +354,15 @@ jobs:
             echo "Mechanical endpoint path update proposed by the drift enrichment workflow."
             echo "The analysis is on the issue. Treat it as untrusted and review this diff."
             echo
+            echo "Before marking this ready, for each new path:"
+            echo "- Read the upstream controller at the reported ref and confirm the action only reads."
+            echo "- Re-derive the endpoint's row in opnsense/acl.go and update it here; this workflow does not."
+            echo
             echo "Sandboxed docs and tests passed in run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
             echo "Generated docs are not included: run \`just docs\` on this branch if \`just docs-check\` fails."
             echo "A pull request opened by this workflow does not start CI by itself: close and reopen it to run the checks."
           } > "$RUNNER_TEMP/pr-body.md"
-          url="$(gh pr create --base main --head "$branch" \
+          url="$(gh pr create --draft --base main --head "$branch" \
             --title "fix: update OPNsense endpoint paths for upstream drift" \
             --body-file "$RUNNER_TEMP/pr-body.md")"
           echo "url=$url" >> "$GITHUB_OUTPUT"

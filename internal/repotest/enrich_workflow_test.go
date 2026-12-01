@@ -132,6 +132,9 @@ func checkEnrichAgent(job enrichJob) []string {
 	if step.Env["CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"] != "1" {
 		problems = append(problems, "agent step does not scrub subprocess env")
 	}
+	if step.Env["ENABLE_CLAUDEAI_MCP_SERVERS"] != "false" || step.Env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] != "1" {
+		problems = append(problems, "agent step leaves account connectors or nonessential traffic on")
+	}
 	args := strings.Fields(step.With["claude_args"])
 	flags := map[string]string{}
 	for i := 0; i+1 < len(args); i++ {
@@ -232,6 +235,11 @@ func checkEnrichPublish(job enrichJob) []string {
 			problems = append(problems, "publish PR must use --body-file")
 		}
 	}
+	for _, step := range job.Steps {
+		if strings.Contains(step.Run, "gh pr create") && !strings.Contains(step.Run, "gh pr create --draft ") {
+			problems = append(problems, "publish PR must open as a draft")
+		}
+	}
 	if !verified || !applied {
 		problems = append(problems, "publish must verify and apply the artifact")
 	}
@@ -269,6 +277,9 @@ func TestEnrichWorkflowCheckRejectsWeakenedBoundaries(t *testing.T) {
 		"allow rule added":     {"--strict-mcp-config", "--strict-mcp-config --allowedTools Bash"},
 		"project settings":     {"--setting-sources user", "--setting-sources user,project"},
 		"scrub removed":        {"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'", "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '0'"},
+		"connectors on":        {"ENABLE_CLAUDEAI_MCP_SERVERS: 'false'", "ENABLE_CLAUDEAI_MCP_SERVERS: 'true'"},
+		"traffic on":           {"          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'\n", ""},
+		"pr not draft":         {"gh pr create --draft ", "gh pr create "},
 		"sandbox network":      {"--network none", "--network bridge"},
 		"sandbox caps":         {"--cap-drop ALL", "--cap-add ALL"},
 		"go cache":             {"go-version-file: go.mod\n          cache: false\n      - name: Build the enrichment checks\n        run: go build -o \"$RUNNER_TEMP/apidriftenrich\" ./cmd/apidriftenrich\n\n      - name: Verify", "go-version-file: go.mod\n          cache: true\n      - name: Build the enrichment checks\n        run: go build -o \"$RUNNER_TEMP/apidriftenrich\" ./cmd/apidriftenrich\n\n      - name: Verify"},

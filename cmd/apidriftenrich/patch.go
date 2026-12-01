@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -44,7 +45,10 @@ var (
 	numberRE     = regexp.MustCompile(`\b[0-9]+\b`)
 	postEntryRE  = regexp.MustCompile(`^\t"[A-Za-z0-9]+":\s+\{\},$`)
 	mentionRE    = regexp.MustCompile(`@([A-Za-z0-9])`)
-	secretRE     = regexp.MustCompile(`gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}`)
+	secretRE     = regexp.MustCompile(`gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|-----BEGI[N] [A-Z ]*PRIVATE KEY-----`)
+	// A renamed endpoint is polled with the operator's key, so the new action must be
+	// named like a read. Any other name goes to a person.
+	readPathRE = regexp.MustCompile(`^api(/[A-Za-z0-9_]{1,64}){2}/(?i:search|get|status|stats|list|info|query|show|count)[A-Za-z0-9_]{0,64}(/[A-Za-z0-9_]{1,64}){0,5}$`)
 )
 
 // CheckPatch accepts only a plain text diff of allowlisted regular files whose changed
@@ -60,6 +64,9 @@ func CheckPatch(patch []byte) ([]string, error) {
 	}
 	if patch[len(patch)-1] != '\n' {
 		return nil, errors.New("patch does not end in a newline")
+	}
+	if secretRE.Match(patch) {
+		return nil, errors.New("patch contains a credential-shaped string")
 	}
 	lines := strings.Split(strings.TrimSuffix(string(patch), "\n"), "\n")
 	seen := map[string]bool{}
@@ -181,7 +188,7 @@ func checkChange(path string, removed, added []string) error {
 			same = same && maskLine(path, removed[i]) == maskLine(path, added[i])
 		}
 		if same {
-			return nil
+			return checkNewPaths(path, removed, added)
 		}
 	}
 	if path == "opnsense/contract.go" {
@@ -194,6 +201,23 @@ func checkChange(path string, removed, added []string) error {
 		}
 	}
 	return fmt.Errorf("change in %s is not an endpoint-table update", path)
+}
+
+// checkNewPaths applies readPathRE to every API path a source line gains. Test files hold
+// mocks that never reach a firewall.
+func checkNewPaths(path string, removed, added []string) error {
+	if strings.HasSuffix(path, "_test.go") {
+		return nil
+	}
+	for i := range added {
+		old := apiPathRE.FindAllString(removed[i], -1)
+		for _, apiPath := range apiPathRE.FindAllString(added[i], -1) {
+			if !slices.Contains(old, apiPath) && !readPathRE.MatchString(apiPath) {
+				return fmt.Errorf("new path %q in %s is not named like a read; a person has to check it", apiPath, path)
+			}
+		}
+	}
+	return nil
 }
 
 func maskLine(path, line string) string {
@@ -223,6 +247,23 @@ func SanitizeComment(text string) string {
 		text = strings.ToValidUTF8(text[:maxCommentBytes], "")
 	}
 	return text
+}
+
+// fenceText wraps text in a code fence longer than any backtick run inside it, so it
+// renders as plain text: no links, images, references, entities or HTML.
+func fenceText(text string) string {
+	fence := "```"
+	for strings.Contains(text, fence) {
+		fence += "`"
+	}
+	return fence + "text\n" + text + "\n" + fence
+}
+
+// isFenced reports whether comment is exactly the header and one fenceText block.
+func isFenced(comment string) bool {
+	body, ok := strings.CutPrefix(comment, commentHeader)
+	lines := strings.Split(body, "\n")
+	return ok && len(lines) > 2 && fenceText(strings.Join(lines[1:len(lines)-1], "\n")) == body
 }
 
 type analysisEdit struct {
@@ -257,15 +298,16 @@ func Materialize(raw []byte, repo, outDir string) (MaterializeResult, error) {
 	if err := os.MkdirAll(outDir, 0o700); err != nil {
 		return MaterializeResult{}, err
 	}
-	comment := commentHeader + SanitizeComment(output.Comment)
+	text := SanitizeComment(output.Comment)
 	var patch []byte
 	if len(output.Edits) > 0 {
 		var err error
 		if patch, err = buildPatch(repo, output.Edits); err != nil {
 			patch = nil
-			comment += "\n\n---\nNo pull request was prepared: the proposed edit was rejected (" + SanitizeComment(err.Error()) + ")."
+			text += "\n\n---\nNo pull request was prepared: the proposed edit was rejected (" + SanitizeComment(err.Error()) + ")."
 		}
 	}
+	comment := commentHeader + fenceText(text)
 	result := MaterializeResult{CommentSHA: digest([]byte(comment))}
 	if err := os.WriteFile(filepath.Join(outDir, commentFile), []byte(comment), 0o600); err != nil {
 		return MaterializeResult{}, err
@@ -366,7 +408,7 @@ func VerifyArtifact(dir, commentSHA, patchSHA string) error {
 	}
 	comment := string(contents[commentFile])
 	if len(comment) > maxCommentBytes+len(commentHeader)+1024 || !utf8.ValidString(comment) ||
-		secretRE.MatchString(comment) || mentionRE.MatchString(comment) || strings.Contains(comment, "<!--") {
+		secretRE.MatchString(comment) || mentionRE.MatchString(comment) || strings.Contains(comment, "<!--") || !isFenced(comment) {
 		return errors.New("comment failed its content checks")
 	}
 	if patchSHA != "" {
