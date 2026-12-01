@@ -480,6 +480,24 @@ func TestMaterializeFencesModelTextAsInert(t *testing.T) {
 	}
 }
 
+func TestMaterializeReplacesACommentTooLongToVerify(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "artifact")
+	result, err := Materialize(analysis(t, strings.Repeat("`", 14_000)), fixtureRepo(t), out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(out, commentFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), "too long to post") {
+		t.Fatalf("comment kept: %d bytes", len(raw))
+	}
+	if err := VerifyArtifact(out, result.CommentSHA, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMaterializeRefusesAnEditThroughASymlink(t *testing.T) {
 	repo := fixtureRepo(t)
 	target := filepath.Join(repo, "opnsense/client.go")

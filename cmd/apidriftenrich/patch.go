@@ -308,6 +308,9 @@ func Materialize(raw []byte, repo, outDir string) (MaterializeResult, error) {
 		}
 	}
 	comment := commentHeader + fenceText(text)
+	if len(comment) > maxCommentBytes+len(commentHeader)+1024 { // a long error or a run of backticks
+		comment = commentHeader + fenceText("The analysis output was too long to post. See the workflow run.")
+	}
 	result := MaterializeResult{CommentSHA: digest([]byte(comment))}
 	if err := os.WriteFile(filepath.Join(outDir, commentFile), []byte(comment), 0o600); err != nil {
 		return MaterializeResult{}, err

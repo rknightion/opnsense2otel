@@ -19,6 +19,8 @@ type enrichStep struct {
 	If   string            `yaml:"if"`
 	With map[string]string `yaml:"with"`
 	Env  map[string]string `yaml:"env"`
+	// A step that may fail without failing its job is not a check.
+	ContinueOnError any `yaml:"continue-on-error"`
 }
 
 type enrichJob struct {
@@ -210,6 +212,9 @@ func checkEnrichPublish(job enrichJob) []string {
 	for _, step := range job.Steps {
 		if strings.Contains(step.Run, "apidriftenrich\" verify") {
 			verified = true
+			if step.If != "" || step.ContinueOnError != nil {
+				problems = append(problems, "publish artifact check must not be skipped or ignored")
+			}
 		}
 		if strings.Contains(step.Run, "git apply") {
 			if !verified {
@@ -271,23 +276,25 @@ func TestEnrichWorkflowCheckRejectsWeakenedBoundaries(t *testing.T) {
 	}
 	good := string(data)
 	cases := map[string][2]string{
-		"agent write token":    {"    permissions:\n      contents: read\n    outputs:\n      artifact_id", "    permissions:\n      contents: write\n    outputs:\n      artifact_id"},
-		"agent gets Bash":      {"--tools StructuredOutput", "--tools Bash,StructuredOutput"},
-		"auto permission":      {"--permission-mode dontAsk", "--permission-mode auto"},
-		"allow rule added":     {"--strict-mcp-config", "--strict-mcp-config --allowedTools Bash"},
-		"project settings":     {"--setting-sources user", "--setting-sources user,project"},
-		"scrub removed":        {"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'", "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '0'"},
-		"connectors on":        {"ENABLE_CLAUDEAI_MCP_SERVERS: 'false'", "ENABLE_CLAUDEAI_MCP_SERVERS: 'true'"},
-		"traffic on":           {"          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'\n", ""},
-		"pr not draft":         {"gh pr create --draft ", "gh pr create "},
-		"sandbox network":      {"--network none", "--network bridge"},
-		"sandbox caps":         {"--cap-drop ALL", "--cap-add ALL"},
-		"go cache":             {"go-version-file: go.mod\n          cache: false\n      - name: Build the enrichment checks\n        run: go build -o \"$RUNNER_TEMP/apidriftenrich\" ./cmd/apidriftenrich\n\n      - name: Verify", "go-version-file: go.mod\n          cache: true\n      - name: Build the enrichment checks\n        run: go build -o \"$RUNNER_TEMP/apidriftenrich\" ./cmd/apidriftenrich\n\n      - name: Verify"},
-		"publish runs tests":   {"gh auth setup-git", "go test ./...\n          gh auth setup-git"},
-		"publish skips check":  {"      - name: Recheck the artifact\n", "      - name: Recheck the artifact\n        if: false\n        continue-on-error: true\n"},
-		"comment interpolated": {"--body-file \"$body\"", "--body \"${{ steps.pr.outputs.url }}\""},
-		"comment skips verify": {"if: ${{ !cancelled() && steps.verify.outcome == 'success' }}", "if: ${{ !cancelled() }}"},
-		"secret in validate":   {"          COMMENT_SHA256: ${{ needs.agent.outputs.comment_sha256 }}\n          PATCH_SHA256: ${{ needs.agent.outputs.patch_sha256 }}\n        run: |\n          set -euo pipefail\n          \"$RUNNER_TEMP/apidriftenrich\" verify", "          COMMENT_SHA256: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n          PATCH_SHA256: ${{ needs.agent.outputs.patch_sha256 }}\n        run: |\n          set -euo pipefail\n          \"$RUNNER_TEMP/apidriftenrich\" verify"},
+		"agent write token":     {"    permissions:\n      contents: read\n    outputs:\n      artifact_id", "    permissions:\n      contents: write\n    outputs:\n      artifact_id"},
+		"agent gets Bash":       {"--tools StructuredOutput", "--tools Bash,StructuredOutput"},
+		"auto permission":       {"--permission-mode dontAsk", "--permission-mode auto"},
+		"allow rule added":      {"--strict-mcp-config", "--strict-mcp-config --allowedTools Bash"},
+		"project settings":      {"--setting-sources user", "--setting-sources user,project"},
+		"scrub removed":         {"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'", "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '0'"},
+		"connectors on":         {"ENABLE_CLAUDEAI_MCP_SERVERS: 'false'", "ENABLE_CLAUDEAI_MCP_SERVERS: 'true'"},
+		"traffic on":            {"          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'\n", ""},
+		"pr not draft":          {"gh pr create --draft ", "gh pr create "},
+		"sandbox network":       {"--network none", "--network bridge"},
+		"sandbox caps":          {"--cap-drop ALL", "--cap-add ALL"},
+		"go cache":              {"go-version-file: go.mod\n          cache: false\n      - name: Build the enrichment checks\n        run: go build -o \"$RUNNER_TEMP/apidriftenrich\" ./cmd/apidriftenrich\n\n      - name: Verify", "go-version-file: go.mod\n          cache: true\n      - name: Build the enrichment checks\n        run: go build -o \"$RUNNER_TEMP/apidriftenrich\" ./cmd/apidriftenrich\n\n      - name: Verify"},
+		"publish runs tests":    {"gh auth setup-git", "go test ./...\n          gh auth setup-git"},
+		"publish skips check":   {"      - name: Recheck the artifact\n", "      - name: Recheck the artifact\n        if: false\n"},
+		"publish ignores check": {"      - name: Recheck the artifact\n", "      - name: Recheck the artifact\n        continue-on-error: true\n"},
+		"publish drops check":   {"\"$RUNNER_TEMP/apidriftenrich\" verify \\\n            --dir \"$RUNNER_TEMP/enrichment\" \\\n            --comment-sha256 \"$COMMENT_SHA256\" \\\n            --patch-sha256 \"$PATCH_SHA256\"\n\n      - name: Open", "true\n\n      - name: Open"},
+		"comment interpolated":  {"--body-file \"$body\"", "--body \"${{ steps.pr.outputs.url }}\""},
+		"comment skips verify":  {"if: ${{ !cancelled() && steps.verify.outcome == 'success' }}", "if: ${{ !cancelled() }}"},
+		"secret in validate":    {"          COMMENT_SHA256: ${{ needs.agent.outputs.comment_sha256 }}\n          PATCH_SHA256: ${{ needs.agent.outputs.patch_sha256 }}\n        run: |\n          set -euo pipefail\n          \"$RUNNER_TEMP/apidriftenrich\" verify", "          COMMENT_SHA256: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n          PATCH_SHA256: ${{ needs.agent.outputs.patch_sha256 }}\n        run: |\n          set -euo pipefail\n          \"$RUNNER_TEMP/apidriftenrich\" verify"},
 	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -295,12 +302,6 @@ func TestEnrichWorkflowCheckRejectsWeakenedBoundaries(t *testing.T) {
 				t.Fatalf("mutation anchor missing: %q", change[0])
 			}
 			mutated := strings.Replace(good, change[0], change[1], 1)
-			if name == "publish skips check" {
-				mutated = strings.Replace(good, "\"$RUNNER_TEMP/apidriftenrich\" verify \\\n            --dir \"$RUNNER_TEMP/enrichment\" \\\n            --comment-sha256 \"$COMMENT_SHA256\" \\\n            --patch-sha256 \"$PATCH_SHA256\"\n\n      - name: Open", "true\n\n      - name: Open", 1)
-				if mutated == good {
-					t.Fatal("publish verify anchor missing")
-				}
-			}
 			if len(checkEnrichWorkflow([]byte(mutated))) == 0 {
 				t.Fatal("weakened workflow passed the check")
 			}
