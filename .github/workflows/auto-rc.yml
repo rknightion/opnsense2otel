@@ -44,13 +44,10 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     outputs:
       shipped: ${{ steps.paths.outputs.shipped }}
     steps:
-      - name: Harden the runner (audit egress)
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: audit
 
       - name: Checkout the commit CI tested
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,17 +72,14 @@ jobs:
     needs: shipped-change
     if: needs.shipped-change.outputs.shipped == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
-      - name: Harden the runner (audit egress)
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: audit
       - name: Checkout the commit CI tested
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
       - name: Preflight release tool pins
         run: |
           set -euo pipefail
@@ -107,7 +101,7 @@ jobs:
       contents: write      # create the RC tag and the GitHub prerelease
       pull-requests: read  # find the open release-please PR
       checks: read         # poll ci-success for this commit
-    uses: rknightion/.github/.github/workflows/auto-rc.yml@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+    uses: rknightion/.github/.github/workflows/auto-rc.yml@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
     with:
       # Under workflow_run, github.sha is the DEFAULT BRANCH HEAD, not the
       # commit CI ran on — it races ahead on rapid pushes. head_sha is the
@@ -135,20 +129,17 @@ jobs:
     needs: rc
     if: needs.rc.outputs.tag != ''
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     outputs:
       syft: ${{ steps.pin.outputs.syft }}
       goreleaser: ${{ steps.pin.outputs.goreleaser }}
     steps:
-      - name: Harden the runner (audit egress)
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: audit
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ needs.rc.outputs.tag }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
       - name: Resolve release tool pins
         id: pin
         run: |
@@ -173,7 +164,7 @@ jobs:
       id-token: write     # cosign keyless signing
       packages: write     # goreleaser reads the registry for existing artifacts
       attestations: write # SLSA build provenance on the archives
-    uses: rknightion/.github/.github/workflows/binaries.yml@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+    uses: rknightion/.github/.github/workflows/binaries.yml@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
     with:
       release-tag: ${{ needs.rc.outputs.tag }}
       qualify-release-tag: true

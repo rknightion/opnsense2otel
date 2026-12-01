@@ -24,6 +24,7 @@ jobs:
       contents: read
       id-token: write # exchanged for a tailnet identity and an OpenBao token
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     steps:
       # Mints a GitHub App installation token carrying contents:write on the docs
@@ -35,7 +36,7 @@ jobs:
       # hub's daily 06:00 UTC cron rebuild remains the backstop if this fails.
       - name: Mint a scoped docs-sync token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+        uses: rknightion/.github/.github/actions/broker-token@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
         with:
           permission-set: docs-sync
           # One shared permission set, but a role per repo to pin repository_id --

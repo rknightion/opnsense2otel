@@ -26,7 +26,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: Join tailnet
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0

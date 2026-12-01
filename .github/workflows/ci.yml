@@ -6,9 +6,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    # `edited` re-runs CI when the pull request body changes, so the acceptance evidence check reads
-    # the new table. Every job runs on it: a job skipped by `if:` would report success to ci-success.
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    # The acceptance evidence check runs in pr-metadata.yml, so editing a pull request body does not
+    # re-run this workflow.
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_call:
 
 permissions:
@@ -19,12 +19,42 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Fast paths (rknightion/.github docs/changes/README.md): a Renovate pull request that only moves
+  # hub reusable workflow pins, a release-please pull request or a vend-sync pull request skips the
+  # application suites gated on `needs.changes.outputs.app` below. Lint, security checks and
+  # ci-success always run. No `if:`: on any event but a pull request it answers app 'true'.
+  changes:
+    permissions:
+      contents: read
+    uses: rknightion/.github/.github/workflows/changes.yml@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
+    with:
+      version-files: |
+        # release-please's extra-files, x-release-please-version marker lines. The simple strategy also
+        # rewrites version.txt whole, which the classifier reads as more than a marker line, so a release
+        # pull request here still runs everything until the classifier can read a whole-file version.
+        deploy/k8s/deployment.yaml
+        docs/deployment/kubernetes.md
+        version.txt
+      vended-paths: |
+        # The vended files, less AGENTS.md and CONTRIBUTING.md: docs-check lints both and the docgen
+        # tests that `just test` runs read AGENTS.md, so a change to either runs the suites.
+        .agents/skills/**
+        .claude/skills/**
+        .github/pull_request_template.md
+        .github/privacy/sweep
+        .github/privacy/identifier-patterns.txt
+        .grafana/Dockerfile
+        .vended.json
+
   repo-meta:
     uses: ./.github/workflows/repo-meta.yml
 
   build-test:
     name: Build & test
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,7 +64,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: Run tests
         run: just test
@@ -54,6 +84,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,13 +94,15 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: Run linters
         run: just lint
 
   fuzz-smoke:
     name: Fuzz smoke (${{ matrix.name }})
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     strategy:
@@ -100,7 +133,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       # This is a deterministic blocking smoke gate. Longer corpus-retaining runs
       # live in fuzz.yml so normal CI neither restores nor publishes mutable corpus.
@@ -120,7 +153,10 @@ jobs:
 
   docs:
     name: Generated docs up-to-date
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -130,14 +166,17 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: Verify generated docs match code (docgen + doclint + registry gate)
         run: just docs-check
 
   deployment-contracts:
     name: Executable deployment contracts
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,7 +186,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -164,7 +203,10 @@ jobs:
 
   grafana:
     name: Grafana artifacts up-to-date
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,7 +217,7 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: tools/promqlcheck/go.sum
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       # The builders' own unit tests, run first and named separately so a failure
       # here is not read as a staleness failure. Wired into CI 2026-07-25: they had
@@ -193,13 +235,16 @@ jobs:
         run: just grafana-check
 
   docker-build:
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       # NOTE: no OTEL build-telemetry driver-opts here — the OTEL_EXPORTER_OTLP_ENDPOINT
       # / _HEADERS repo secrets it referenced were never provisioned, so it set
@@ -383,7 +428,11 @@ jobs:
   coverage:
     name: Coverage to Codacy
     runs-on: ubuntu-26.04
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    timeout-minutes: 15
+    needs: [changes]
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'pull_request')
+      && needs.changes.outputs.app == 'true'
     env:
       CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
     steps:
@@ -395,7 +444,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: Generate coverage profile
         run: just test-coverage
@@ -424,14 +473,17 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
       - name: govulncheck
         run: just vuln
 
   goreleaser-snapshot:
     name: GoReleaser snapshot
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -441,9 +493,17 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+      - uses: rknightion/.github/.github/actions/setup-just@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
+
+      # Pull requests build one target (linux/amd64) to prove the tree compiles and the config is
+      # valid; the full matrix, archives and SBOMs run on push to main and on the release PR (head
+      # ref release-please--*), where the release workflow builds the same set.
+      - name: Build a single-target snapshot
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
+        run: just snapshot-one
 
       - name: Build a release snapshot
+        if: ${{ github.event_name != 'pull_request' || startsWith(github.head_ref, 'release-please--') }}
         run: just snapshot
 
   # This chart is published to GHCR and, until now, its manifests were never
@@ -457,9 +517,13 @@ jobs:
   # currently proves it renders without credentials, and this port is not the
   # place to find out.
   helm-validate:
+    needs: [changes]
+    if: >-
+      needs.changes.outputs.app == 'true'
+      || contains(needs.changes.outputs.hub_workflows, '"helm-validate.yml"')
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/helm-validate.yml@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+    uses: rknightion/.github/.github/workflows/helm-validate.yml@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
     with:
       chart-path: charts/opnsense2otel
       release-name: contract
@@ -467,39 +531,76 @@ jobs:
         -f charts/opnsense2otel/tests/fixtures/minimal.yaml
         -f charts/opnsense2otel/tests/fixtures/all-receivers.yaml --set opnsense.existingSecret=edge-fw-api
 
-  # A pull request that closes an issue shows evidence for each of its acceptance criteria. Checks
-  # only pull requests with a closing keyword (enforce-all-prs: false), because this repository takes
-  # outside and bot pull requests. The reusable fails on any event but pull_request, so it runs on
-  # pull requests only. Check run: `ac-evidence / Acceptance evidence`.
-  ac-evidence:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      issues: read
-      pull-requests: read
-    uses: rknightion/.github/.github/workflows/ac-evidence.yml@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
-
   # The lines a pull request adds carry no identifier, email address, public address or credential
   # shape. Pull requests only, like ac-evidence. Check run: `privacy-sweep / Privacy sweep`.
   privacy-sweep:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
 
-  # The Backlog.md board is retired: issues are the queue. A pull request may delete files under
-  # backlog/ or move them out, never add or change one there. Reads the file list from the API, so
-  # no pull request code is checked out.
-  backlog-freeze:
-    name: backlog/ is frozen
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
+  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
+  zizmor:
     permissions:
       contents: read
-      pull-requests: read
+      security-events: write
+      actions: read
+    uses: rknightion/.github/.github/workflows/zizmor.yml@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
+    with:
+      enforce: true
+
+  # Single required status check. Branch protection on `main` requires ONLY this job, so the gate's
+  # jobs can be renamed without re-touching protection. It fails if any required job failed or was
+  # cancelled; the main-only publish jobs are not depended on here, so a PR still passes. Renovate's
+  # automerge waits for this to go green. NOTE: `coverage` is intentionally absent from `needs`.
+  ci-success:
+    name: ci-success
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    if: always()
+    permissions:
+      contents: read
+      pull-requests: read # backlog freeze step reads the pull request file list
+    needs: [changes, repo-meta, build-test, lint, fuzz-smoke, docs, deployment-contracts, grafana, govulncheck, goreleaser-snapshot, docker-build, helm-validate, privacy-sweep, zizmor]
     steps:
-      - name: Refuse additions and changes under backlog/
+      - name: Fail if any required job did not pass
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        env:
+          RESULTS: ${{ join(needs.*.result, ', ') }}
+        run: |
+          echo "A required job failed or was cancelled: ${RESULTS}"
+          exit 1
+      # A skipped job reports success. It counts as a pass only when changes succeeded and said the
+      # application suites need not run (rknightion/.github docs/changes/README.md).
+      - name: Fail if an application suite was skipped without a verdict
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APP: ${{ needs.changes.outputs.app }}
+          SUITES: ${{ needs.build-test.result }} ${{ needs.fuzz-smoke.result }} ${{ needs.docs.result }} ${{ needs.deployment-contracts.result }} ${{ needs.grafana.result }} ${{ needs.docker-build.result }} ${{ needs.goreleaser-snapshot.result }} ${{ needs.helm-validate.result }}
+        run: |
+          if [[ "$CHANGES" != success || ( "$APP" != true && "$APP" != false ) ]]; then
+            echo "::error::changes gave no verdict (result $CHANGES, app '$APP')"
+            exit 1
+          fi
+          for result in $SUITES; do
+            if [[ "$APP" == true && "$result" != success ]]; then
+              echo "::error::the application suites had to run, and one ended $result"
+              exit 1
+            fi
+          done
+      # A skipped job reports success, so on a pull request the pull request checks must have
+      # actually run and passed. Off a pull request they are skipped by design.
+      - name: Fail if a pull request check did not run
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PRIVACY_SWEEP: ${{ needs.privacy-sweep.result }}
+        run: |
+          if [[ "$PRIVACY_SWEEP" != "success" ]]; then
+            echo "privacy-sweep: ${PRIVACY_SWEEP}; it must pass on a pull request"
+            exit 1
+          fi
+      - name: backlog/ is frozen
+        if: ${{ always() && github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -524,47 +625,6 @@ jobs:
             exit 1
           fi
           echo "No file under backlog/ is added or changed."
-
-  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
-  zizmor:
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@84486af028f18f4a2d93ee5c4eb954fdd541d800 # v1.31.10
-    with:
-      enforce: true
-
-  # Single required status check. Branch protection on `main` requires ONLY this job, so the gate's
-  # jobs can be renamed without re-touching protection. It fails if any required job failed or was
-  # cancelled; the main-only publish jobs are not depended on here, so a PR still passes. Renovate's
-  # automerge waits for this to go green. NOTE: `coverage` is intentionally absent from `needs`.
-  ci-success:
-    name: ci-success
-    runs-on: ubuntu-26.04
-    if: always()
-    needs: [repo-meta, build-test, lint, fuzz-smoke, docs, deployment-contracts, grafana, govulncheck, goreleaser-snapshot, docker-build, helm-validate, ac-evidence, privacy-sweep, backlog-freeze, zizmor]
-    steps:
-      - name: Fail if any required job did not pass
-        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        env:
-          RESULTS: ${{ join(needs.*.result, ', ') }}
-        run: |
-          echo "A required job failed or was cancelled: ${RESULTS}"
-          exit 1
-      # A skipped job reports success, so on a pull request the pull request checks must have
-      # actually run and passed. Off a pull request they are skipped by design.
-      - name: Fail if a pull request check did not run
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          AC_EVIDENCE: ${{ needs.ac-evidence.result }}
-          PRIVACY_SWEEP: ${{ needs.privacy-sweep.result }}
-          BACKLOG_FREEZE: ${{ needs.backlog-freeze.result }}
-        run: |
-          if [[ "$AC_EVIDENCE" != "success" || "$PRIVACY_SWEEP" != "success" || "$BACKLOG_FREEZE" != "success" ]]; then
-            echo "ac-evidence: ${AC_EVIDENCE}, privacy-sweep: ${PRIVACY_SWEEP}, backlog-freeze: ${BACKLOG_FREEZE}; all must pass on a pull request"
-            exit 1
-          fi
       - name: All required jobs passed
         env:
           RESULTS: ${{ join(needs.*.result, ', ') }}
