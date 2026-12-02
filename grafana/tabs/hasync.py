@@ -24,9 +24,11 @@ def build(b: Builder):
     reachable = b.stat(
         "Remote Reachable",
         sel("opnsense_hasync_remote_reachable"),
-        mappings=UPDOWN, color_mode="background",
+        mappings=UPDOWN,
+        color_mode="background",
         thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
-        w=6, h=4,
+        w=6,
+        h=4,
         desc="1 = HA peer is reachable via XML-RPC, 0 = unreachable.",
     )
     version_match = b.stat(
@@ -35,7 +37,8 @@ def build(b: Builder):
         mappings={"0": ("Mismatch", "orange"), "1": ("Match", "green")},
         color_mode="background",
         thresholds=[{"color": "orange", "value": None}, {"color": "green", "value": 1}],
-        w=6, h=4,
+        w=6,
+        h=4,
         desc=(
             "1 = remote firmware version matches local version. "
             "A mismatch indicates an in-progress upgrade."
@@ -44,7 +47,8 @@ def build(b: Builder):
     version_info = b.table(
         "HA Sync Version Info",
         [sel("opnsense_hasync_remote_version_info")],
-        w=12, h=4,
+        w=12,
+        h=4,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "remote_version": "Remote Version",
@@ -60,25 +64,27 @@ def build(b: Builder):
     services_total = b.stat(
         "Remote Services",
         sel("opnsense_hasync_remote_services"),
-        unit="short", w=6, h=4,
+        unit="short",
+        w=6,
+        h=4,
         desc="Number of services reported by the HA peer.",
     )
     service_state = b.statetimeline(
         "Remote Service Status",
-        [(sel("opnsense_hasync_remote_service_running"),
-          "{{service}} ({{id}})")],
-        RUNSTOP, w=24, h=8,
+        [(sel("opnsense_hasync_remote_service_running"), "{{service}} ({{id}})")],
+        RUNSTOP,
+        w=24,
+        h=8,
         desc="Running state of each service on the HA peer over time.",
     )
 
     # ================================================================
     # Tab assembly
     # ================================================================
-    b.tab("HA Sync", [
-        b.row("HA Sync Status",
-              [reachable, version_match, version_info],
-              present="has_hasync"),
-        b.row("Remote Services",
-              [services_total, service_state],
-              present="has_hasync"),
-    ])
+    b.tab(
+        "HA Sync",
+        [
+            b.row("HA Sync Status", [reachable, version_match, version_info], present="has_hasync"),
+            b.row("Remote Services", [services_total, service_state], present="has_hasync"),
+        ],
+    )

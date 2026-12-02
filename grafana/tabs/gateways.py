@@ -18,7 +18,9 @@ def build(b: Builder):
     gw_status = b.statetimeline(
         "Gateway Status",
         [(sel("opnsense_gateways_status"), "{{name}} ({{address}})")],
-        GW_STATUS, w=12, h=8,
+        GW_STATUS,
+        w=12,
+        h=8,
         desc="0=Offline, 1=Online, 2=Unknown, 3=Pending, 4=Packetloss, 5=Latency, 6=Offline (forced). Label default_gateway is included in series.",
     )
     gateway_alarm_events = sel(
@@ -26,29 +28,51 @@ def build(b: Builder):
     )
     gateway_alarms = b.ts(
         "Gateway Alarm Events",
-        [(f'sum by (opnsense_instance, gateway, event) '
-          f'(rate({gateway_alarm_events}[{RATE}]))',
-          "{{gateway}} {{event}}")],
-        unit="ops", w=12, h=8,
+        [
+            (
+                f"sum by (opnsense_instance, gateway, event) "
+                f"(rate({gateway_alarm_events}[{RATE}]))",
+                "{{gateway}} {{event}}",
+            )
+        ],
+        unit="ops",
+        w=12,
+        h=8,
         desc="Rate of dpinger gateway alarm transitions. alarm_started marks none -> down; alarm_cleared marks down -> none. "
-             "This complements the current Gateway Status timeline; it is absent until syslog shipping sees a matching dpinger line.",
+        "This complements the current Gateway Status timeline; it is absent until syslog shipping sees a matching dpinger line.",
     )
     ppp_edges = b.ts(
         "PPPoE Link Edges",
-        [(f'rate({sel("opnsense_log_events_ppp_link_total")}[{RATE}])', "{{interface}} {{event}}")],
-        unit="ops", w=12, h=8,
+        [(f"rate({sel('opnsense_log_events_ppp_link_total')}[{RATE}])", "{{interface}} {{event}}")],
+        unit="ops",
+        w=12,
+        h=8,
         desc="PPPoE WAN interface edges observed from mpd bundle IFACE Up/Down messages; Link, LCP, IPCP and rc-script copies are excluded. Absent until a matching pushed log arrives.",
     )
     ppp_age = b.ts(
         "Time Since PPPoE Link Up",
-        [(f'time() - {sel("opnsense_log_events_ppp_last_link_up_timestamp_seconds")}', "{{interface}}")],
-        unit="s", w=12, h=8,
+        [
+            (
+                f"time() - {sel('opnsense_log_events_ppp_last_link_up_timestamp_seconds')}",
+                "{{interface}}",
+            )
+        ],
+        unit="s",
+        w=12,
+        h=8,
         desc="Age of the latest observed mpd interface-up event. Resets with the exporter; absent until an up event is received.",
     )
     killed_states = b.ts(
         "Gateway State-Kill Events",
-        [(f'rate({sel("opnsense_log_events_gateway_states_killed_total")}[{RATE}])', "{{gateway}}")],
-        unit="ops", w=12, h=8,
+        [
+            (
+                f"rate({sel('opnsense_log_events_gateway_states_killed_total')}[{RATE}])",
+                "{{gateway}}",
+            )
+        ],
+        unit="ops",
+        w=12,
+        h=8,
         desc="Rate of explicit unreachable-gateway state flush events. Counts flush events, not the number of pf states removed.",
     )
     rtt = b.ts(
@@ -58,7 +82,9 @@ def build(b: Builder):
             (sel("opnsense_gateways_rttd_milliseconds"), "{{name}} stddev"),
             (sel("opnsense_gateways_rtt_high_milliseconds"), "{{name}} high threshold"),
         ],
-        unit="ms", w=12, h=8,
+        unit="ms",
+        w=12,
+        h=8,
         desc="Average RTT and RTT standard deviation (RTTd) in milliseconds, overlaid with each gateway's configured high-latency threshold.",
     )
     rtt_thresholds = b.table(
@@ -67,7 +93,8 @@ def build(b: Builder):
             sel("opnsense_gateways_rtt_low_milliseconds"),
             sel("opnsense_gateways_rtt_high_milliseconds"),
         ],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Gateway",
@@ -85,12 +112,18 @@ def build(b: Builder):
     )
     threshold_parse_errors = b.ts(
         "Gateway Threshold Parse Errors",
-        [(f'rate({sel("opnsense_gateways_threshold_parse_errors_total")}[{RATE}])',
-          "{{opnsense_instance}}")],
-        unit="errps", w=12, h=8,
+        [
+            (
+                f"rate({sel('opnsense_gateways_threshold_parse_errors_total')}[{RATE}])",
+                "{{opnsense_instance}}",
+            )
+        ],
+        unit="errps",
+        w=12,
+        h=8,
         desc="Rate of non-empty RTT or loss thresholds that OPNsense returned in an "
-             "unparseable form. The affected threshold series is omitted and the "
-             "exporter logs a warning; blank optional thresholds are not errors.",
+        "unparseable form. The affected threshold series is omitted and the "
+        "exporter logs a warning; blank optional thresholds are not errors.",
     )
 
     # ---- Row 2: Packet Loss -----------------------------------------------
@@ -100,7 +133,9 @@ def build(b: Builder):
             (sel("opnsense_gateways_loss_percentage"), "{{name}} loss"),
             (sel("opnsense_gateways_loss_high_percentage"), "{{name}} high threshold"),
         ],
-        unit="percent", w=12, h=8,
+        unit="percent",
+        w=12,
+        h=8,
         desc="Current packet loss percentage per gateway, overlaid with its configured high-loss threshold. The OPNsenseGatewayHighLoss alert currently uses a fixed 20% threshold, so the configured series is diagnostic context and may differ from the alert boundary.",
     )
     loss_thresholds = b.table(
@@ -109,7 +144,8 @@ def build(b: Builder):
             sel("opnsense_gateways_loss_low_percentage"),
             sel("opnsense_gateways_loss_high_percentage"),
         ],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Gateway",
@@ -129,7 +165,8 @@ def build(b: Builder):
     gw_info = b.table(
         "Gateway Info",
         [sel("opnsense_gateways_info")],
-        w=24, h=10,
+        w=24,
+        h=10,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Name",
@@ -147,7 +184,8 @@ def build(b: Builder):
     monitor_info = b.table(
         "Gateway Monitor Info",
         [sel("opnsense_gateways_monitor_info")],
-        w=24, h=8,
+        w=24,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Name",
@@ -168,7 +206,8 @@ def build(b: Builder):
             sel("opnsense_gateways_monitor_killstates"),
             sel("opnsense_gateways_monitor_killstates_priority"),
         ],
-        w=24, h=10,
+        w=24,
+        h=10,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Name",
@@ -199,7 +238,8 @@ def build(b: Builder):
             sel("opnsense_gateways_probe_period_seconds"),
             sel("opnsense_gateways_probe_timeout_seconds"),
         ],
-        w=24, h=8,
+        w=24,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Gateway",
@@ -220,7 +260,8 @@ def build(b: Builder):
     gateway_groups = b.table(
         "Gateway Group Membership",
         [sel("opnsense_gateway_groups_member")],
-        w=24, h=8,
+        w=24,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "group": "Group",
@@ -243,19 +284,28 @@ def build(b: Builder):
     # the dpinger counter landed — Gateway Alarm Events is in row one, beside Gateway
     # Status. A link to a panel already on screen is navigation that costs a click and
     # returns the reader to where they started.
-    b.panel_links(gw_status, [
-        to_tab("Raw syslog for this window", "Services", "Syslog", loki=True),
-    ])
-    b.panel_links(rtt, [
-        to_tab("Interface counters for this window", "Network", "Interfaces"),
-    ])
+    b.panel_links(
+        gw_status,
+        [
+            to_tab("Raw syslog for this window", "Services", "Syslog", loki=True),
+        ],
+    )
+    b.panel_links(
+        rtt,
+        [
+            to_tab("Interface counters for this window", "Network", "Interfaces"),
+        ],
+    )
 
-    b.tab("Gateways & WAN", [
-        b.row("Status & Alarm Events", [gw_status, gateway_alarms]),
-        b.row("WAN Reconnects & State Flushes", [ppp_edges, ppp_age, killed_states]),
-        b.row("Latency", [rtt, rtt_thresholds, threshold_parse_errors]),
-        b.row("Packet Loss", [loss, loss_thresholds]),
-        b.row("Gateway Inventory", [gw_info, monitor_info, flags]),
-        b.row("Gateway Groups", [gateway_groups]),
-        b.row("Probe Config", [probe_cfg]),
-    ])
+    b.tab(
+        "Gateways & WAN",
+        [
+            b.row("Status & Alarm Events", [gw_status, gateway_alarms]),
+            b.row("WAN Reconnects & State Flushes", [ppp_edges, ppp_age, killed_states]),
+            b.row("Latency", [rtt, rtt_thresholds, threshold_parse_errors]),
+            b.row("Packet Loss", [loss, loss_thresholds]),
+            b.row("Gateway Inventory", [gw_info, monitor_info, flags]),
+            b.row("Gateway Groups", [gateway_groups]),
+            b.row("Probe Config", [probe_cfg]),
+        ],
+    )

@@ -51,21 +51,27 @@ def build(b: Builder):
     svc = b.stat(
         "Captive Portal Service",
         sel("opnsense_captiveportal_service_running"),
-        mappings=RUNSTOP, color_mode="background",
+        mappings=RUNSTOP,
+        color_mode="background",
         thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
-        w=4, h=4,
+        w=4,
+        h=4,
         desc="Captive portal service state (1 = running, 0 = stopped).",
     )
     zones_total = b.stat(
         "Zones Configured",
         sel("opnsense_captiveportal_zones"),
-        unit="short", w=4, h=4,
+        unit="short",
+        w=4,
+        h=4,
         desc="Total number of configured captive portal zones.",
     )
     sessions_total = b.stat(
         "Total Sessions",
         sel("opnsense_captiveportal_sessions"),
-        unit="short", w=4, h=4,
+        unit="short",
+        w=4,
+        h=4,
         thresholds=[
             {"color": "green", "value": None},
             {"color": "yellow", "value": 50},
@@ -79,15 +85,17 @@ def build(b: Builder):
     # ------------------------------------------------------------------ #
     zone_sessions_ts = b.ts(
         "Sessions per Zone",
-        [(sel("opnsense_captiveportal_zone_sessions"),
-          "{{zone_description}} (zone {{zone_id}})")],
-        unit="short", w=16, h=8,
+        [(sel("opnsense_captiveportal_zone_sessions"), "{{zone_description}} (zone {{zone_id}})")],
+        unit="short",
+        w=16,
+        h=8,
         desc="Active session count per captive portal zone over time.",
     )
     zone_sessions_table = b.table(
         "Zone Session Counts",
         [sel("opnsense_captiveportal_zone_sessions")],
-        w=8, h=8,
+        w=8,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={
             "zone_id": "Zone ID",
@@ -103,41 +111,54 @@ def build(b: Builder):
     # ------------------------------------------------------------------ #
     unused_stat = b.stat(
         "Unused Vouchers",
-        f"sum({sel('opnsense_captiveportal_vouchers', 'state=\"unused\"')})",
-        unit="short", w=4, h=4,
+        f"sum({sel('opnsense_captiveportal_vouchers', 'state="unused"')})",
+        unit="short",
+        w=4,
+        h=4,
         thresholds=[
             {"color": "red", "value": None},
             {"color": "yellow", "value": 1},
             {"color": "green", "value": 10},
         ],
-        desc=("Total unused (not yet redeemed) vouchers across every provider/group. "
-             "A low or falling count is a run-out signal for guest network access."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        desc=(
+            "Total unused (not yet redeemed) vouchers across every provider/group. "
+            "A low or falling count is a run-out signal for guest network access."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
     valid_stat = b.stat(
         "Valid (Active) Vouchers",
-        f"sum({sel('opnsense_captiveportal_vouchers', 'state=\"valid\"')})",
-        unit="short", w=4, h=4,
-        desc=("Total vouchers currently redeemed and within their validity window."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        f"sum({sel('opnsense_captiveportal_vouchers', 'state="valid"')})",
+        unit="short",
+        w=4,
+        h=4,
+        desc=(
+            "Total vouchers currently redeemed and within their validity window."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
     expired_stat = b.stat(
         "Expired Vouchers",
-        f"sum({sel('opnsense_captiveportal_vouchers', 'state=\"expired\"')})",
-        unit="short", w=4, h=4,
+        f"sum({sel('opnsense_captiveportal_vouchers', 'state="expired"')})",
+        unit="short",
+        w=4,
+        h=4,
         thresholds=[
             {"color": "green", "value": None},
             {"color": "yellow", "value": 50},
             {"color": "orange", "value": 200},
         ],
-        desc=("Total expired vouchers across every provider/group — "
-             "a large or growing count suggests the group needs cleanup."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        desc=(
+            "Total expired vouchers across every provider/group — "
+            "a large or growing count suggests the group needs cleanup."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
     voucher_table = b.table(
         "Vouchers by Provider / Group / State",
         [sel("opnsense_captiveportal_vouchers")],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={
             "provider": "Provider",
@@ -152,8 +173,11 @@ def build(b: Builder):
     )
     voucher_expiry_table = b.table(
         "Voucher Group Next Hard Expiry",
-        [f"({sel('opnsense_captiveportal_voucher_group_next_expiry_timestamp_seconds')} - time()) / 3600"],
-        w=24, h=8,
+        [
+            f"({sel('opnsense_captiveportal_voucher_group_next_expiry_timestamp_seconds')} - time()) / 3600"
+        ],
+        w=24,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={
             "provider": "Provider",
@@ -165,22 +189,29 @@ def build(b: Builder):
         sort_by="Hours Left",
         sort_desc=False,
         desc="Hours remaining until each voucher group's earliest hard expiry "
-             "cutoff (only shown for groups where at least one voucher has an "
-             "absolute expiry deadline set — most vouchers rely on validity/first-use "
-             "instead and never populate this). Negative = already past that cutoff.",
+        "cutoff (only shown for groups where at least one voucher has an "
+        "absolute expiry deadline set — most vouchers rely on validity/first-use "
+        "instead and never populate this). Negative = already past that cutoff.",
     )
 
-    b.tab("Captive Portal", [
-        b.autogrid_row("Captive Portal Overview",
-              [svc, zones_total, sessions_total],
-              present="has_captiveportal"),
-        b.row("Per-Zone Sessions",
-              [zone_sessions_ts, zone_sessions_table],
-              present="has_captiveportal"),
-        b.row("Voucher Inventory",
-              [unused_stat, valid_stat, expired_stat, voucher_table],
-              present="has_captiveportal_vouchers"),
-        b.row("Voucher Expiry",
-              [voucher_expiry_table],
-              present="has_captiveportal_vouchers"),
-    ])
+    b.tab(
+        "Captive Portal",
+        [
+            b.autogrid_row(
+                "Captive Portal Overview",
+                [svc, zones_total, sessions_total],
+                present="has_captiveportal",
+            ),
+            b.row(
+                "Per-Zone Sessions",
+                [zone_sessions_ts, zone_sessions_table],
+                present="has_captiveportal",
+            ),
+            b.row(
+                "Voucher Inventory",
+                [unused_stat, valid_stat, expired_stat, voucher_table],
+                present="has_captiveportal_vouchers",
+            ),
+            b.row("Voucher Expiry", [voucher_expiry_table], present="has_captiveportal_vouchers"),
+        ],
+    )

@@ -57,34 +57,44 @@ def build(b: Builder):
     status = b.stat(
         "IDS Status",
         sel("opnsense_ids_status"),
-        mappings=IDS_STATUS, color_mode="background",
+        mappings=IDS_STATUS,
+        color_mode="background",
         thresholds=[{"color": "text", "value": None}, {"color": "green", "value": 1}],
-        w=4, h=4,
+        w=4,
+        h=4,
         desc="Suricata service state (1 = running, 0 = stopped, -1 = disabled/unconfigured).",
     )
     ips = b.stat(
         "Detection Mode",
         sel("opnsense_ids_ips_mode_enabled"),
-        mappings=IPS_MODE, color_mode="background",
-        w=4, h=4,
+        mappings=IPS_MODE,
+        color_mode="background",
+        w=4,
+        h=4,
         desc="Whether Suricata drops traffic inline as an IPS (1) or observes passively as an IDS (0).",
     )
     promisc = b.stat(
         "Promiscuous Mode",
         sel("opnsense_ids_promiscuous_mode_enabled"),
-        mappings=YESNO, w=4, h=4,
+        mappings=YESNO,
+        w=4,
+        h=4,
         desc="Whether the monitoring interface is in promiscuous mode.",
     )
     rules = b.stat(
         "Installed Rules",
         sel("opnsense_ids_installed_rules"),
-        unit="short", w=4, h=4,
+        unit="short",
+        w=4,
+        h=4,
         desc="Total rules loaded in the Suricata rule cache (current count, not a rate).",
     )
     logfiles = b.stat(
         "eve Log Files",
         sel("opnsense_ids_alert_log_files"),
-        unit="short", w=4, h=4,
+        unit="short",
+        w=4,
+        h=4,
         desc="Number of Suricata eve log files on disk (live eve.json plus rotated copies).",
     )
 
@@ -94,7 +104,9 @@ def build(b: Builder):
     log_sizes = b.bargauge(
         "eve Log File Sizes",
         [(sel("opnsense_ids_alert_log_size_bytes"), "{{filename}}")],
-        unit="bytes", w=24, h=8,
+        unit="bytes",
+        w=24,
+        h=8,
         desc="Size of each Suricata eve log file. A stalled rotation or a runaway alert rate shows here.",
     )
 
@@ -104,16 +116,19 @@ def build(b: Builder):
     ruleset_state = b.statetimeline(
         "Ruleset Enabled State",
         [(sel("opnsense_ids_ruleset_enabled"), "{{ruleset}}")],
-        ENABLED, w=24, h=8,
+        ENABLED,
+        w=24,
+        h=8,
         desc="Which installable rulesets are enabled over time.",
     )
     ruleset_table = b.table(
         "Ruleset Freshness",
         [
             sel("opnsense_ids_ruleset_enabled"),
-            f'time() - {sel("opnsense_ids_ruleset_last_updated_timestamp_seconds")}',
+            f"time() - {sel('opnsense_ids_ruleset_last_updated_timestamp_seconds')}",
         ],
-        w=24, h=10,
+        w=24,
+        h=10,
         excludes=["__name__", "job", "instance"],
         renames={
             "ruleset": "Ruleset",
@@ -134,7 +149,9 @@ def build(b: Builder):
     recent = b.ts(
         "Recent Alerts by Action",
         [(sel("opnsense_ids_recent_alerts"), "{{action}}")],
-        unit="short", w=24, h=8,
+        unit="short",
+        w=24,
+        h=8,
         desc=(
             "Suricata alerts within the lookback window (--exporter.ids-alert-lookback), by action. "
             "A gauge, not a counter; a floor when more than 500 alerts fall inside the window. "
@@ -145,8 +162,7 @@ def build(b: Builder):
     # ------------------------------------------------------------------ #
     # Row 5: Alert Records (Loki, --logs.ids.enabled) — #591 item 5 / #592 item 3
     # ------------------------------------------------------------------ #
-    b.loki_sentinel("has_ids_logs", matchers='opnsense_source="ids"',
-                    label="opnsense_source")
+    b.loki_sentinel("has_ids_logs", matchers='opnsense_source="ids"', label="opnsense_source")
 
     # The first `loki_stat` in the project, so the shape is worth stating. It is a
     # RANGE query (the helper has no instant mode) whose range selector is the WHOLE
@@ -159,68 +175,87 @@ def build(b: Builder):
     # of "No data" — the distinction this whole panel exists to make.
     ids_gaps = b.loki_stat(
         "Alert Coverage Gaps",
-        f'sum {loki_grp()} (count_over_time({IDS_GAPS} [$__range]))',
-        unit="short", w=4, h=4,
+        f"sum {loki_grp()} (count_over_time({IDS_GAPS} [$__range]))",
+        unit="short",
+        w=4,
+        h=4,
         # Non-zero is not an error to fix in the exporter, it is alerts that were
         # never seen — so it colours as a warning rather than a failure.
         thresholds=[{"color": "green", "value": None}, {"color": "orange", "value": 1}],
         color_mode="background",
         desc="Synthetic gap records over the selected range: times the query_alerts window "
-             "saturated before reaching the poll cursor, so Suricata alerts in between were "
-             "never observed. This is accepted, BOUNDED loss by design — the point of the "
-             "record is that the loss is visible instead of silent, and this stat is what makes "
-             "it so. Non-zero means the panels above and the Recent Alerts gauge are an "
-             "incomplete sample for that window, not a quiet network; each record's body carries "
-             "the gap_start/gap_end bounds. Sustained non-zero means alerts are firing faster "
-             "than the 30s poll can drain the window.",
+        "saturated before reaching the poll cursor, so Suricata alerts in between were "
+        "never observed. This is accepted, BOUNDED loss by design — the point of the "
+        "record is that the loss is visible instead of silent, and this stat is what makes "
+        "it so. Non-zero means the panels above and the Recent Alerts gauge are an "
+        "incomplete sample for that window, not a quiet network; each record's body carries "
+        "the gap_start/gap_end bounds. Sustained non-zero means alerts are firing faster "
+        "than the 30s poll can drain the window.",
     )
     ids_alert_rate = b.loki_ts(
         "Alert Records/s by Disposition",
-        [(f'sum {loki_grp("opnsense_action")} (rate({IDS_STREAM} [$__auto]))',
-          "{{opnsense_action}}")],
-        unit="ops", w=20, h=8,
+        [
+            (
+                f"sum {loki_grp('opnsense_action')} (rate({IDS_STREAM} [$__auto]))",
+                "{{opnsense_action}}",
+            )
+        ],
+        unit="ops",
+        w=20,
+        h=8,
         desc="eve alert records per second from the `ids` log stream, by normalised disposition "
-             "(block = Suricata acted on it inline, pass = it alerted only). Read against Recent "
-             "Alerts above, which is a GAUGE over a lookback window and floors at 500: this is a "
-             "true rate and does not saturate. A series with an empty disposition is the "
-             "synthetic gap record, which carries no action.",
+        "(block = Suricata acted on it inline, pass = it alerted only). Read against Recent "
+        "Alerts above, which is a GAUGE over a lookback window and floors at 500: this is a "
+        "true rate and does not saturate. A series with an empty disposition is the "
+        "synthetic gap record, which carries no action.",
     )
     ids_signatures = b.loki_table(
         "Top Alert Signatures",
-        [f'topk {loki_grp()} (200, sum {loki_grp("signature")} (count_over_time({IDS_STREAM} '
-         '| signature!="" [$__range])))'],
+        [
+            f"topk {loki_grp()} (200, sum {loki_grp('signature')} (count_over_time({IDS_STREAM} "
+            '| signature!="" [$__range])))'
+        ],
         field_title="Signature",
         desc="Which Suricata rules actually fired, ranked over the selected range. The signature "
-             "text is structured metadata on the eve record and is deliberately not a metric "
-             "label, so this is the only place the estate can say WHICH rule is producing the "
-             "alert rate — Recent Alerts by Action gives the count and nothing else. A single "
-             "signature dominating is usually a noisy rule worth suppressing rather than an "
-             "incident. The `| signature!=\"\"` filter also excludes the synthetic gap records, "
-             "which carry no signature; Alert Coverage Gaps counts those separately.",
+        "text is structured metadata on the eve record and is deliberately not a metric "
+        "label, so this is the only place the estate can say WHICH rule is producing the "
+        "alert rate — Recent Alerts by Action gives the count and nothing else. A single "
+        "signature dominating is usually a noisy rule worth suppressing rather than an "
+        'incident. The `| signature!=""` filter also excludes the synthetic gap records, '
+        "which carry no signature; Alert Coverage Gaps counts those separately.",
     )
     ids_alert_raw = b.logs(
         "Raw Alert Records",
         IDS_STREAM,
         desc="Unfiltered `ids` log stream (--logs.ids.enabled): the full eve JSON per alert as "
-             "the body, with alert_sid, signature, alert_action, src_ip, dest_ip, in_iface and "
-             "proto as structured metadata. Note the destination key is `dest_ip`, Suricata's own "
-             "spelling, not `dst_ip` — the firewall log lane uses the other one. Open the log "
-             "details on a line to filter on any of them.",
+        "the body, with alert_sid, signature, alert_action, src_ip, dest_ip, in_iface and "
+        "proto as structured metadata. Note the destination key is `dest_ip`, Suricata's own "
+        "spelling, not `dst_ip` — the firewall log lane uses the other one. Open the log "
+        "details on a line to filter on any of them.",
         w=24,
     )
 
-    b.tab("IDS/IPS", [
-        b.autogrid_row("Suricata Overview", [status, ips, promisc, rules, logfiles], present="has_ids"),
-        b.row("eve Log Files", [log_sizes], present="has_ids"),
-        b.row("Rulesets", [ruleset_state, ruleset_table], present="has_ids"),
-        b.row("Alert Activity", [recent], present="has_ids_alerts"),
-        # #523: EVE events by type/action/severity, moved here from the retired
-        # Observability domain. It reads beside Alert Activity: that one is the
-        # exporter's alert-log sample, this one is every event Suricata emitted.
-        log_events.ids_row(b),
-        # Collapsed (#422): cold-load cost is round-trip COUNT, and these are range
-        # queries over a per-alert stream. The row is also the tab's drill-down —
-        # opened after the metric panels above have raised a question, not before.
-        b.row("Alert Records", [ids_gaps, ids_alert_rate, ids_signatures, ids_alert_raw],
-              present="has_ids_logs", collapse=True),
-    ])
+    b.tab(
+        "IDS/IPS",
+        [
+            b.autogrid_row(
+                "Suricata Overview", [status, ips, promisc, rules, logfiles], present="has_ids"
+            ),
+            b.row("eve Log Files", [log_sizes], present="has_ids"),
+            b.row("Rulesets", [ruleset_state, ruleset_table], present="has_ids"),
+            b.row("Alert Activity", [recent], present="has_ids_alerts"),
+            # #523: EVE events by type/action/severity, moved here from the retired
+            # Observability domain. It reads beside Alert Activity: that one is the
+            # exporter's alert-log sample, this one is every event Suricata emitted.
+            log_events.ids_row(b),
+            # Collapsed (#422): cold-load cost is round-trip COUNT, and these are range
+            # queries over a per-alert stream. The row is also the tab's drill-down —
+            # opened after the metric panels above have raised a question, not before.
+            b.row(
+                "Alert Records",
+                [ids_gaps, ids_alert_rate, ids_signatures, ids_alert_raw],
+                present="has_ids_logs",
+                collapse=True,
+            ),
+        ],
+    )
