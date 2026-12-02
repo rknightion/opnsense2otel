@@ -66,11 +66,6 @@ test filter="":
 live-contract:
     go test -tags live -run 'TestLive' -count=1 -timeout 20m ./cmd/apidrift
 
-# write an atomic coverage profile to coverage.out (uploaded to Codacy by CI)
-[group('check')]
-test-coverage:
-    go test -covermode=atomic -coverprofile=coverage.out ./...
-
 # run one bounded fuzz target
 [group('check')]
 [no-exit-message]
