@@ -46,10 +46,26 @@ from builder import INSTANCE_SEL, LOKI_INSTANCE_SEL  # noqa: E402
 # the annotation text an operator has to hover to read (#421: "do not expose raw
 # addresses, hostnames, or free-form log bodies as annotation tags").
 FORBIDDEN_TAG_KEYS = {
-    "host", "hostname", "config_user", "user_name", "audit_user", "peer",
-    "real_address", "virtual_address", "src", "dst", "src_ip", "dst_ip",
-    "source_address", "server_name", "ja3", "device_name", "username",
-    "config_revision", "observed_timestamp", "pid",
+    "host",
+    "hostname",
+    "config_user",
+    "user_name",
+    "audit_user",
+    "peer",
+    "real_address",
+    "virtual_address",
+    "src",
+    "dst",
+    "src_ip",
+    "dst_ip",
+    "source_address",
+    "server_name",
+    "ja3",
+    "device_name",
+    "username",
+    "config_revision",
+    "observed_timestamp",
+    "pid",
 }
 
 # A metric is annotation-shaped if its value IS an instant. Anything matching this
@@ -97,9 +113,15 @@ def go_watch_defaults() -> dict:
     for literal in re.findall(r"\n\t\{(.*?)\n\t\},", block[1], re.S):
         metric = re.search(r'Metric:\s*"(opnsense_[a-z0-9_]+)"', literal)
         # The reboot watch names its metric through the BootMetric constant.
-        name = metric.group(1) if metric else (
-            "opnsense_system_boot_timestamp_seconds"
-            if re.search(r"Metric:\s*BootMetric", literal) else None)
+        name = (
+            metric.group(1)
+            if metric
+            else (
+                "opnsense_system_boot_timestamp_seconds"
+                if re.search(r"Metric:\s*BootMetric", literal)
+                else None
+            )
+        )
         assert name, f"cannot read the metric out of watch literal: {literal[:80]}"
         out[name] = not re.search(r"DefaultOff:\s*true", literal)
     return out
@@ -134,8 +156,11 @@ class AnnotationLinkContractTest(unittest.TestCase):
         self.assertEqual(go_link_constants()["DashboardUID"], uids.MAIN_UID)
 
     def test_go_writer_uses_the_dashboards_own_instance_variable(self):
-        instance_vars = [v["spec"]["name"] for v in build_dashboard.build_all().variables
-                         if v["spec"]["name"] == "opnsense_instance"]
+        instance_vars = [
+            v["spec"]["name"]
+            for v in build_dashboard.build_all().variables
+            if v["spec"]["name"] == "opnsense_instance"
+        ]
         self.assertEqual(instance_vars, ["opnsense_instance"])
         self.assertEqual(go_link_constants()["InstanceVar"], "var-opnsense_instance")
 
@@ -159,8 +184,11 @@ class AnnotationEnvelopeTest(unittest.TestCase):
         self.fail(f"no built-in-store annotation layer named {name!r}")
 
     def test_the_dashboard_ships_annotations_at_all(self):
-        self.assertGreater(len(self.annotations), 0,
-                           "spec.annotations is empty; the event timeline is the point of #421")
+        self.assertGreater(
+            len(self.annotations),
+            0,
+            "spec.annotations is empty; the event timeline is the point of #421",
+        )
 
     def test_every_envelope_matches_the_live_verified_v2_shape(self):
         """The v2 AnnotationQuery envelope was taken from Grafana's own converted
@@ -201,9 +229,12 @@ class AnnotationEnvelopeTest(unittest.TestCase):
         self.assertEqual(spec["query"]["spec"]["type"], "tags")
         self.assertEqual(spec["query"]["spec"]["tags"], [ann.EXPORTER_TAG])
         self.assertFalse(spec["query"]["spec"]["matchAny"])
-        self.assertEqual(ann.EXPORTER_TAG, go_base_tag(),
-                         "internal/annotations BaseTag and EXPORTER_TAG must be identical, "
-                         "or pushed annotations land where the dashboard never looks")
+        self.assertEqual(
+            ann.EXPORTER_TAG,
+            go_base_tag(),
+            "internal/annotations BaseTag and EXPORTER_TAG must be identical, "
+            "or pushed annotations land where the dashboard never looks",
+        )
 
     def test_the_deployment_local_overlay_is_generator_owned(self):
         """The publication-safety gate. The live dashboard has carried a
@@ -213,8 +244,7 @@ class AnnotationEnvelopeTest(unittest.TestCase):
         which every change event in the estate lands on it."""
         spec = self.grafana_layer("External change events")
         self.assertEqual(spec["query"]["spec"]["type"], "tags")
-        self.assertEqual(sorted(spec["query"]["spec"]["tags"]),
-                         sorted(ann.EXTERNAL_CHANGE_TAGS))
+        self.assertEqual(sorted(spec["query"]["spec"]["tags"]), sorted(ann.EXTERNAL_CHANGE_TAGS))
 
     def test_every_prometheus_annotation_is_instance_scoped(self):
         proms = self.by_group("prometheus")
@@ -235,8 +265,9 @@ class AnnotationEnvelopeTest(unittest.TestCase):
                 self.assertIn(LOKI_INSTANCE_SEL, selector)
 
     def test_new_device_annotation_reads_the_nested_snapshot_entity(self):
-        entry = next(spec for spec in self.by_group("loki")
-                     if spec["name"] == "New device observed")
+        entry = next(
+            spec for spec in self.by_group("loki") if spec["name"] == "New device observed"
+        )
         expr = entry["legacyOptions"]["expr"]
         self.assertIn('snapshot_family="device_inventory"', expr)
         self.assertIn('| json | entity_new_device="true"', expr)
@@ -256,7 +287,9 @@ class AnnotationEnvelopeTest(unittest.TestCase):
             with self.subTest(name=spec["name"]):
                 self.assertIn("* 1000", opts["expr"])
                 self.assertIn("> $__from < $__to", opts["expr"])
-        self.assertGreater(found, 0, "no value-as-time annotations; timestamps would be approximate")
+        self.assertGreater(
+            found, 0, "no value-as-time annotations; timestamps would be approximate"
+        )
 
     def test_prometheus_annotations_do_not_use_value_as_time_without_saying_so(self):
         """A timestamp-valued metric queried WITHOUT useValueForTime annotates the
@@ -270,7 +303,8 @@ class AnnotationEnvelopeTest(unittest.TestCase):
                 self.assertTrue(
                     ann.observation_time_is_deliberate(spec["name"]),
                     "an observation-time annotation must be listed in "
-                    "annotations.OBSERVATION_TIME_ANNOTATIONS with a reason")
+                    "annotations.OBSERVATION_TIME_ANNOTATIONS with a reason",
+                )
 
     def test_every_annotation_carries_a_title(self):
         for spec in self.specs():
@@ -303,12 +337,14 @@ class AnnotationLedgerTest(unittest.TestCase):
         for entry in ann.ANNOTATIONS:
             annotated.update(entry.metrics)
         undecided = sorted(
-            n for n in epoch_metrics()
-            if n not in annotated and n not in ann.NOT_ANNOTATED
+            n for n in epoch_metrics() if n not in annotated and n not in ann.NOT_ANNOTATED
         )
-        self.assertEqual(undecided, [],
-                         "each of these is an instant-valued metric: annotate it, or "
-                         "add it to annotations.NOT_ANNOTATED with the reason")
+        self.assertEqual(
+            undecided,
+            [],
+            "each of these is an instant-valued metric: annotate it, or "
+            "add it to annotations.NOT_ANNOTATED with the reason",
+        )
 
     def test_the_exclusion_ledger_is_not_stale(self):
         catalogue = set(build_dashboard.load_catalogue())
@@ -336,11 +372,14 @@ class AnnotationLedgerTest(unittest.TestCase):
         catalogue = set(build_dashboard.load_catalogue())
         for metric, reason in ann.NOT_INSTANT_VALUED.items():
             with self.subTest(metric=metric):
-                self.assertIn(metric, catalogue,
-                              "this metric no longer exists; drop the ledger entry")
-                self.assertFalse(EPOCH_METRIC.search(metric),
-                                 "this metric IS instant-shaped — it belongs in "
-                                 "NOT_ANNOTATED, which the annotation gate reads")
+                self.assertIn(
+                    metric, catalogue, "this metric no longer exists; drop the ledger entry"
+                )
+                self.assertFalse(
+                    EPOCH_METRIC.search(metric),
+                    "this metric IS instant-shaped — it belongs in "
+                    "NOT_ANNOTATED, which the annotation gate reads",
+                )
                 self.assertTrue(reason and len(reason) > 20)
                 self.assertNotIn(metric, ann.NOT_ANNOTATED)
 
@@ -370,10 +409,12 @@ class AnnotationLedgerTest(unittest.TestCase):
             with self.subTest(metric=metric):
                 self.assertIn(metric, derived)
                 self.assertEqual(
-                    pushed, derived[metric],
+                    pushed,
+                    derived[metric],
                     f"{metric} is {'pushed' if pushed else 'not pushed'} by default but its "
                     f"dashboard layer is {'on' if derived[metric] else 'off'} — set "
-                    "DefaultOff on the Go watch, or enable the layer")
+                    "DefaultOff on the Go watch, or enable the layer",
+                )
 
     def test_annotation_metrics_exist_in_the_catalogue(self):
         catalogue = set(build_dashboard.load_catalogue())
@@ -402,8 +443,10 @@ class AnnotationPlacementTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.specs = [a["spec"] for a in
-                     build_dashboard.build_all().manifest("t", "d", [])["spec"]["annotations"]]
+        cls.specs = [
+            a["spec"]
+            for a in build_dashboard.build_all().manifest("t", "d", [])["spec"]["annotations"]
+        ]
 
     def test_every_layer_declares_a_placement(self):
         for entry in ann.ANNOTATIONS:
@@ -414,9 +457,11 @@ class AnnotationPlacementTest(unittest.TestCase):
         toolbar = {s["name"] for s in self.specs if "placement" not in s}
         self.assertEqual(toolbar, ann.TOOLBAR_LAYERS)
         self.assertLessEqual(
-            len(toolbar), 4,
+            len(toolbar),
+            4,
             "the toolbar set is growing again; a layer belongs there only if an "
-            "operator toggles it while reading a graph")
+            "operator toggles it while reading a graph",
+        )
 
     def test_everything_else_is_in_the_controls_menu(self):
         for spec in self.specs:
@@ -436,9 +481,7 @@ class AnnotationPlacementTest(unittest.TestCase):
         """Named rather than counted: these three are why the feature exists — a
         rate panel stepping because the box rebooted, because the config changed, or
         because one interface's counters reset."""
-        self.assertEqual(
-            ann.TOOLBAR_LAYERS,
-            {"Reboot", "Config change", "Interface counter reset"})
+        self.assertEqual(ann.TOOLBAR_LAYERS, {"Reboot", "Config change", "Interface counter reset"})
         for entry in ann.ANNOTATIONS:
             if entry.on_toolbar:
                 self.assertTrue(entry.enable, f"{entry.name} is on the toolbar but off")

@@ -19,7 +19,9 @@ def build(b: Builder):
     registrations = b.stat(
         "Active SIP Registrations",
         sel("opnsense_siproxd_registrations"),
-        unit="short", w=6, h=4,
+        unit="short",
+        w=6,
+        h=4,
         thresholds=[{"color": "blue", "value": None}],
         desc=(
             "Number of active SIP registrations tracked by siproxd (gauge — "
@@ -27,6 +29,9 @@ def build(b: Builder):
         ),
     )
 
-    b.tab("Siproxd", [
-        b.row("Registrations", [registrations], present="has_siproxd"),
-    ])
+    b.tab(
+        "Siproxd",
+        [
+            b.row("Registrations", [registrations], present="has_siproxd"),
+        ],
+    )

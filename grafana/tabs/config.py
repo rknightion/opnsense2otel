@@ -10,7 +10,9 @@ CONFIG_STREAM = loki_sel('opnsense_source="configstate", opnsense_subsystem="con
 FIREWALL_SNAPSHOTS = f'{CONFIG_STREAM} | snapshot_family="firewall" | json'
 DEVICE_SNAPSHOTS = f'{CONFIG_STREAM} | snapshot_family="device_inventory" | json'
 SECURITY_POSTURE = f'{CONFIG_STREAM} | snapshot_family="security_posture" | json'
-ROUTING_CHANGES = loki_sel('opnsense_source="routingchange", opnsense_subsystem="routing"') + " | json"
+ROUTING_CHANGES = (
+    loki_sel('opnsense_source="routingchange", opnsense_subsystem="routing"') + " | json"
+)
 
 
 def firewall_snapshot_table(b: Builder) -> str:
@@ -21,10 +23,10 @@ def firewall_snapshot_table(b: Builder) -> str:
     # cardinality-safe Loki table contract. ``last_over_time`` returns the source
     # sequence, not an event count.
     snapshot_rows = (
-        f'sum {loki_grp("snapshot_entity")} '
-        f'(last_over_time({FIREWALL_SNAPSHOTS} '
+        f"sum {loki_grp('snapshot_entity')} "
+        f"(last_over_time({FIREWALL_SNAPSHOTS} "
         '| label_format snapshot_entity="{{.snapshot_id}} / {{.snapshot_entity_id}}" '
-        '| unwrap snapshot_seq [$__range]))'
+        "| unwrap snapshot_seq [$__range]))"
     )
     name = b.loki_table(
         "Firewall & NAT Configuration Snapshots",
@@ -37,7 +39,7 @@ def firewall_snapshot_table(b: Builder) -> str:
             "keeps the opaque Snapshot ID paired with Entity ID; Total is that entity's numeric "
             "Sequence, ordered ascending to reconstruct the source's stable entity-id order. "
             "The family ships only when its canonical content changes, plus a six-hour heartbeat."
-        )
+        ),
     )
     b.size[name] = (24, 12)
     return name
@@ -57,10 +59,12 @@ def build(b: Builder):
     firewall = firewall_snapshot_table(b)
     devices = b.loki_table(
         "Device Inventory Snapshots",
-        [f'topk {loki_grp()} (200, sum {loki_grp("device")} '
-         f'(last_over_time({DEVICE_SNAPSHOTS} '
-         '| label_format device="{{.entity_hostname}} / {{.entity_mac}} / {{.entity_ips}}" '
-         '| unwrap snapshot_seq [$__range])))'],
+        [
+            f"topk {loki_grp()} (200, sum {loki_grp('device')} "
+            f"(last_over_time({DEVICE_SNAPSHOTS} "
+            '| label_format device="{{.entity_hostname}} / {{.entity_mac}} / {{.entity_ips}}" '
+            "| unwrap snapshot_seq [$__range])))"
+        ],
         field_title="Hostname / MAC / IPs",
         sort_by="Total",
         sort_desc=False,
@@ -92,9 +96,13 @@ def build(b: Builder):
         ),
         w=24,
     )
-    b.tab("Config", [
-        b.row("Firewall & NAT", [firewall], present="has_config_snapshot_logs", collapse=True),
-        b.row("Device Inventory", [devices], present="has_config_snapshot_logs", collapse=True),
-        b.row("Security Posture", [posture], present="has_config_snapshot_logs", collapse=True),
-        b.row("Routing Changes", [routing], present="has_routing_change_logs", collapse=True),
-    ], present=["has_config_snapshot_logs", "has_routing_change_logs"])
+    b.tab(
+        "Config",
+        [
+            b.row("Firewall & NAT", [firewall], present="has_config_snapshot_logs", collapse=True),
+            b.row("Device Inventory", [devices], present="has_config_snapshot_logs", collapse=True),
+            b.row("Security Posture", [posture], present="has_config_snapshot_logs", collapse=True),
+            b.row("Routing Changes", [routing], present="has_routing_change_logs", collapse=True),
+        ],
+        present=["has_config_snapshot_logs", "has_routing_change_logs"],
+    )

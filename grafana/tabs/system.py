@@ -86,7 +86,7 @@ def build(b: Builder):
         w=4,
         h=4,
         graph="area",
-        desc="opnsense_system_load_average{interval=\"1\"}: 1-minute load average.",
+        desc='opnsense_system_load_average{interval="1"}: 1-minute load average.',
     )
 
     load5 = b.stat(
@@ -96,7 +96,7 @@ def build(b: Builder):
         w=4,
         h=4,
         graph="area",
-        desc="opnsense_system_load_average{interval=\"5\"}: 5-minute load average.",
+        desc='opnsense_system_load_average{interval="5"}: 5-minute load average.',
     )
 
     load15 = b.stat(
@@ -106,7 +106,7 @@ def build(b: Builder):
         w=4,
         h=4,
         graph="area",
-        desc="opnsense_system_load_average{interval=\"15\"}: 15-minute load average.",
+        desc='opnsense_system_load_average{interval="15"}: 15-minute load average.',
     )
 
     booted = b.stat(
@@ -118,10 +118,10 @@ def build(b: Builder):
         graph="none",
         instant=True,
         desc="opnsense_system_boot_timestamp_seconds: the absolute instant the box "
-             "booted, read from the API's boottime rather than derived from uptime. "
-             "This is what anchors the Reboot annotation on every tab (#421); a "
-             "query-time time()-uptime drifts between evaluations and would move the "
-             "marker. Absent when the systemTime sub-call failed.",
+        "booted, read from the API's boottime rather than derived from uptime. "
+        "This is what anchors the Reboot annotation on every tab (#421); a "
+        "query-time time()-uptime drifts between evaluations and would move the "
+        "marker. Absent when the systemTime sub-call failed.",
     )
 
     config_change = b.stat(
@@ -133,7 +133,7 @@ def build(b: Builder):
         graph="none",
         instant=True,
         desc="opnsense_system_config_last_change_timestamp_seconds: Unix timestamp of last configuration "
-             "change, and the source of the Config change annotation on every tab (#421).",
+        "change, and the source of the Config change annotation on every tab (#421).",
     )
 
     row_host = b.row("Host", [info_tbl, uptime, load1, load5, load15, booted, config_change])
@@ -144,14 +144,16 @@ def build(b: Builder):
     # =========================================================================
     subsys_unhealthy_count = b.stat(
         "Unhealthy Subsystems",
-        f'count({sel("opnsense_system_subsystem_status_code")} < 2) or vector(0)',
+        f"count({sel('opnsense_system_subsystem_status_code')} < 2) or vector(0)",
         thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}],
         color_mode="background",
         w=4,
         h=6,
-        desc=("Count of health-check subsystems currently NOT OK (opnsense_system_subsystem_status_code < 2). "
-             "0 when every subsystem is healthy — OPNsense omits healthy subsystems from the payload."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        desc=(
+            "Count of health-check subsystems currently NOT OK (opnsense_system_subsystem_status_code < 2). "
+            "0 when every subsystem is healthy — OPNsense omits healthy subsystems from the payload."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
 
     subsys_timeline = b.statetimeline(
@@ -161,8 +163,8 @@ def build(b: Builder):
         w=20,
         h=6,
         desc="opnsense_system_subsystem_status_code: per-subsystem SystemStatusCode (disk space, root lock, "
-             "crash reporter, firewall, plugin config overrides, ...). A subsystem's series is present only "
-             "while unhealthy; its absence from the panel means it is OK.",
+        "crash reporter, firewall, plugin config overrides, ...). A subsystem's series is present only "
+        "while unhealthy; its absence from the panel means it is OK.",
     )
 
     row_subsystem_health = b.row("Subsystem Health", [subsys_unhealthy_count, subsys_timeline])
@@ -172,8 +174,8 @@ def build(b: Builder):
     # =========================================================================
     mem_pct = b.gauge(
         "Memory Used %",
-        f'100 * {sel("opnsense_system_memory_used_bytes")} / '
-        f'clamp_min({sel("opnsense_system_memory_total_bytes")}, 1)',
+        f"100 * {sel('opnsense_system_memory_used_bytes')} / "
+        f"clamp_min({sel('opnsense_system_memory_total_bytes')}, 1)",
         unit="percent",
         mx=100,
         w=4,
@@ -267,7 +269,7 @@ def build(b: Builder):
     cpu_ts = b.ts(
         "CPU Usage",
         [
-            (f'100 * rate({sel("opnsense_cpu_seconds_total")}[{RATE}])', "{{mode}}"),
+            (f"100 * rate({sel('opnsense_cpu_seconds_total')}[{RATE}])", "{{mode}}"),
         ],
         unit="percent",
         stack=True,
@@ -291,7 +293,11 @@ def build(b: Builder):
         sel("opnsense_activity_threads_running"),
         w=3,
         h=4,
-        thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 4}, {"color": "red", "value": 16}],
+        thresholds=[
+            {"color": "green", "value": None},
+            {"color": "yellow", "value": 4},
+            {"color": "red", "value": 16},
+        ],
         desc="opnsense_activity_threads_running: number of threads actively running.",
     )
 
@@ -331,7 +337,11 @@ def build(b: Builder):
         w=3,
         h=4,
         unit="s",
-        thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 10}, {"color": "red", "value": 60}],
+        thresholds=[
+            {"color": "green", "value": None},
+            {"color": "yellow", "value": 10},
+            {"color": "red", "value": 60},
+        ],
         desc="opnsense_cpu_stream_last_frame_age_seconds: seconds since the last CPU sample. "
         "Frames arrive about once a second, so anything above a few seconds means the stream "
         "has stalled even if it still reports up. Past the grace window the CPU counters are "
@@ -352,8 +362,8 @@ def build(b: Builder):
     cpu_stream_rates = b.ts(
         "CPU Stream Frames & Reconnects",
         [
-            (f'rate({sel("opnsense_cpu_stream_frames_total")}[{RATE}])', "Frames/sec"),
-            (f'rate({sel("opnsense_cpu_stream_reconnects_total")}[{RATE}])', "Reconnects/sec"),
+            (f"rate({sel('opnsense_cpu_stream_frames_total')}[{RATE}])", "Frames/sec"),
+            (f"rate({sel('opnsense_cpu_stream_reconnects_total')}[{RATE}])", "Reconnects/sec"),
         ],
         w=12,
         h=6,
@@ -419,7 +429,7 @@ def build(b: Builder):
     proc_table = b.table(
         "Top Commands by CPU",
         [
-            f'topk {grp()} (20, {sel("opnsense_activity_command_cpu_percent")})',
+            f"topk {grp()} (20, {sel('opnsense_activity_command_cpu_percent')})",
             sel("opnsense_activity_command_memory_bytes"),
             sel("opnsense_activity_command_threads"),
         ],
@@ -443,7 +453,7 @@ def build(b: Builder):
 
     proc_threads = b.ts(
         "Threads by Command (top 10)",
-        [(f'topk {grp()} (10, {sel("opnsense_activity_command_threads")})', "{{command}}")],
+        [(f"topk {grp()} (10, {sel('opnsense_activity_command_threads')})", "{{command}}")],
         w=10,
         h=8,
         desc="opnsense_activity_command_threads: the one signal here no other exported metric carries. "
@@ -456,7 +466,11 @@ def build(b: Builder):
         sel("opnsense_activity_commands_tracked"),
         w=4,
         h=4,
-        thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 100}, {"color": "red", "value": 128}],
+        thresholds=[
+            {"color": "green", "value": None},
+            {"color": "yellow", "value": 100},
+            {"color": "red", "value": 128},
+        ],
         # Explicit boundary (#415): the cap is a real, code-defined ceiling of 128, so
         # 100/128 marks "approaching saturation" / "saturated" rather than an invented
         # severity. At 128 new commands are only visible through the __other__ bucket.
@@ -466,17 +480,24 @@ def build(b: Builder):
 
     proc_commands_capped = b.ts(
         "Commands Folded into __other__",
-        [(f'rate({sel("opnsense_activity_commands_capped_total")}[{RATE}])', "Folded/sec")],
+        [(f"rate({sel('opnsense_activity_commands_capped_total')}[{RATE}])", "Folded/sec")],
         w=10,
         h=4,
-        desc="opnsense_activity_commands_capped_total: rows folded into command=\"__other__\" because "
+        desc='opnsense_activity_commands_capped_total: rows folded into command="__other__" because '
         "the command label set was already at its cap. Flat zero on any normal firewall; a rising rate "
         "means these panels are no longer naming everything they measure.",
     )
 
     row_processes = b.row(
         "Processes (aggregated)",
-        [proc_cpu_user, proc_mem_user, proc_table, proc_threads, proc_commands_tracked, proc_commands_capped],
+        [
+            proc_cpu_user,
+            proc_mem_user,
+            proc_table,
+            proc_threads,
+            proc_commands_tracked,
+            proc_commands_capped,
+        ],
     )
 
     # =========================================================================
@@ -496,7 +517,9 @@ def build(b: Builder):
             "mountpoint": "Mountpoint",
             "Value #A": "Total",
             "Value #B": "Used",
-            "Value #C": "Usage Ratio", "opnsense_instance": "Instance"},
+            "Value #C": "Usage Ratio",
+            "opnsense_instance": "Instance",
+        },
         unit_overrides={
             "Total": "bytes",
             "Used": "bytes",
@@ -513,7 +536,7 @@ def build(b: Builder):
         "Disk Usage % by Mountpoint",
         [
             (
-                f'100 * {sel("opnsense_system_disk_usage_ratio")}',
+                f"100 * {sel('opnsense_system_disk_usage_ratio')}",
                 "{{mountpoint}}",
             )
         ],
@@ -717,13 +740,26 @@ def build(b: Builder):
         desc="opnsense_firmware_major_upgrade_info: the release a pending major upgrade would move this firewall to. Present only while such an upgrade is on offer — an empty panel means the box is on the current train.",
     )
 
-    row_firmware = b.row("Firmware", [
-        fw_info, fw_needs_reboot, fw_upgrade_reboot, fw_last_check, fw_check_success,
-        fw_major_available, fw_major_version,
-        fw_pending_download, fw_new_pkgs, fw_upgrade_pkgs,
-        fw_downgrade_pkgs, fw_reinstall_pkgs, fw_remove_pkgs, fw_upgrade_sets,
-        fw_check_state,
-    ])
+    row_firmware = b.row(
+        "Firmware",
+        [
+            fw_info,
+            fw_needs_reboot,
+            fw_upgrade_reboot,
+            fw_last_check,
+            fw_check_success,
+            fw_major_available,
+            fw_major_version,
+            fw_pending_download,
+            fw_new_pkgs,
+            fw_upgrade_pkgs,
+            fw_downgrade_pkgs,
+            fw_reinstall_pkgs,
+            fw_remove_pkgs,
+            fw_upgrade_sets,
+            fw_check_state,
+        ],
+    )
 
     # =========================================================================
     # Row: Firmware Packages (gated — requires --exporter.enable-firmware-package-details)
@@ -732,7 +768,8 @@ def build(b: Builder):
     fw_pending_updates = b.table(
         "Pending Package Updates",
         [sel("opnsense_firmware_package_update_available")],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Package",
@@ -745,7 +782,8 @@ def build(b: Builder):
     fw_plugins = b.table(
         "Installed Plugins",
         [sel("opnsense_firmware_plugin_installed")],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "name": "Plugin",
@@ -762,14 +800,17 @@ def build(b: Builder):
     # has no bar rather than a zero-length one.
     fw_plugin_size = b.bargauge(
         "Plugin Size on Disk",
-        [(f'topk {grp()} (20, {sel("opnsense_firmware_plugin_size_bytes")})', "{{name}}")],
-        unit="bytes", w=12, h=8,
+        [(f"topk {grp()} (20, {sel('opnsense_firmware_plugin_size_bytes')})", "{{name}}")],
+        unit="bytes",
+        w=12,
+        h=8,
         desc="opnsense_firmware_plugin_size_bytes: installed size per os-* plugin, largest first. Approximate — derived from OPNsense's own one-decimal humanised size string, not an exact on-disk figure. Shows the top 20 per firewall, not the top 20 overall. Requires --exporter.enable-firmware-package-details.",
     )
     fw_plugin_policy = b.table(
         "Plugin Update Policy",
         [sel("opnsense_firmware_plugin_locked"), sel("opnsense_firmware_plugin_automatic")],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={
             "name": "Plugin",
@@ -781,10 +822,11 @@ def build(b: Builder):
         sort_by="Plugin",
         desc="Locked (opnsense_firmware_plugin_locked) = pkg-pinned, so an upgrade SKIPS it rather than failing — this is the explanation for a plugin stuck at an old version while everything else moves. Automatic (opnsense_firmware_plugin_automatic) = pulled in as a dependency rather than chosen. Requires --exporter.enable-firmware-package-details.",
     )
-    row_firmware_details = b.row("Firmware Packages",
-                                 [fw_pending_updates, fw_plugins,
-                                  fw_plugin_size, fw_plugin_policy],
-                                 present="has_firmware_details")
+    row_firmware_details = b.row(
+        "Firmware Packages",
+        [fw_pending_updates, fw_plugins, fw_plugin_size, fw_plugin_policy],
+        present="has_firmware_details",
+    )
 
     # =========================================================================
     # Row: Config Backup (#220 — is the firewall's own config actually being
@@ -859,7 +901,9 @@ def build(b: Builder):
         desc="opnsense_snapshots_active_created_timestamp_seconds: creation time of the currently active boot environment. Absent when none is marked active (e.g. unsupported filesystem) — are pre-upgrade snapshots actually being made?",
     )
 
-    row_snapshots = b.row("ZFS Boot Environments", [snapshots_supported, snapshots_total, snapshots_active_created])
+    row_snapshots = b.row(
+        "ZFS Boot Environments", [snapshots_supported, snapshots_total, snapshots_active_created]
+    )
 
     # =========================================================================
     # Row: Temperature (gated)
@@ -877,7 +921,7 @@ def build(b: Builder):
 
     temp_max = b.stat(
         "Max Temperature",
-        f'max {grp()} ({sel("opnsense_temperature_celsius")})',
+        f"max {grp()} ({sel('opnsense_temperature_celsius')})",
         unit="celsius",
         legend="{{opnsense_instance}}",
         w=8,
@@ -949,8 +993,8 @@ def build(b: Builder):
         w=12,
         h=7,
         desc="opnsense_smart_device_rotation_rate_rpm: 0 explicitly means solid-state, any other "
-             "value is the platter's actual RPM. A device with no line here didn't report this "
-             "field at all — that is NOT the same as 0/SSD (#577).",
+        "value is the platter's actual RPM. A device with no line here didn't report this "
+        "field at all — that is NOT the same as 0/SSD (#577).",
     )
 
     row_smart = b.row(
@@ -971,13 +1015,13 @@ def build(b: Builder):
         w=24,
         h=6,
         desc="opnsense_smart_device_info_errors: devices whose smartInfo payload could not be "
-             "fully read on the last poll. reason=\"failed\" means nothing decoded and the drive "
-             "is reported by name only; reason=\"partial\" means the payload disagreed with our "
-             "schema on some field, so the drive is kept but at least one value is missing or has "
-             "degraded to a plausible-looking zero. Anything above 0 here means the SMART panels "
-             "above are incomplete, and it is the ONLY signal that says so — #615 blanked every "
-             "per-device SMART metric on the production firewall for weeks while the collector "
-             "went on reporting success.",
+        'fully read on the last poll. reason="failed" means nothing decoded and the drive '
+        'is reported by name only; reason="partial" means the payload disagreed with our '
+        "schema on some field, so the drive is kept but at least one value is missing or has "
+        "degraded to a plausible-looking zero. Anything above 0 here means the SMART panels "
+        "above are incomplete, and it is the ONLY signal that says so — #615 blanked every "
+        "per-device SMART metric on the production firewall for weeks while the collector "
+        "went on reporting success.",
     )
 
     row_smart_errors = b.row(
@@ -995,12 +1039,13 @@ def build(b: Builder):
     smart_attr_table = b.table(
         "SMART Attributes (SATA)",
         [
-            sel("opnsense_smart_attribute_value"),      # -> Value #A
-            sel("opnsense_smart_attribute_worst"),      # -> Value #B
+            sel("opnsense_smart_attribute_value"),  # -> Value #A
+            sel("opnsense_smart_attribute_worst"),  # -> Value #B
             sel("opnsense_smart_attribute_threshold"),  # -> Value #C
-            sel("opnsense_smart_attribute_raw"),        # -> Value #D
+            sel("opnsense_smart_attribute_raw"),  # -> Value #D
         ],
-        w=16, h=10,
+        w=16,
+        h=10,
         excludes=["__name__", "job", "instance"],
         renames={
             "device": "Device",
@@ -1013,16 +1058,21 @@ def build(b: Builder):
         },
         sort_by="Device",
         desc="opnsense_smart_attribute_value/worst/threshold/raw per SATA SMART attribute. "
-             "Raw values of IDs 5/187/197/198 indicate failing media when non-zero.",
+        "Raw values of IDs 5/187/197/198 indicate failing media when non-zero.",
     )
     smart_attr_critical = b.ts(
         "Critical Attribute Raw Values",
-        [(sel("opnsense_smart_attribute_raw",
-              'attribute_id=~"5|187|197|198|199"'),
-          "{{device}} {{attribute_name}}")],
-        unit="short", w=8, h=10,
+        [
+            (
+                sel("opnsense_smart_attribute_raw", 'attribute_id=~"5|187|197|198|199"'),
+                "{{device}} {{attribute_name}}",
+            )
+        ],
+        unit="short",
+        w=8,
+        h=10,
         desc="opnsense_smart_attribute_raw for reallocated/uncorrectable/pending/"
-             "offline-uncorrectable/CRC error counters. Any sustained rise is a failing disk.",
+        "offline-uncorrectable/CRC error counters. Any sustained rise is a failing disk.",
     )
 
     # attribute_failed is a SEPARATE metric from attribute_value/worst/threshold/raw above,
@@ -1033,7 +1083,8 @@ def build(b: Builder):
     smart_attr_failed = b.table(
         "Failing SMART Attributes",
         [sel("opnsense_smart_attribute_failed")],
-        w=8, h=10,
+        w=8,
+        h=10,
         excludes=["__name__", "job", "instance", "Value"],
         renames={
             "device": "Device",
@@ -1043,59 +1094,79 @@ def build(b: Builder):
         },
         sort_by="Device",
         desc="opnsense_smart_attribute_failed: one row per SATA SMART attribute whose own "
-             "when_failed marker is non-empty (\"now\" or \"past\"). Empty table means no "
-             "attribute on any monitored drive has ever failed.",
+        'when_failed marker is non-empty ("now" or "past"). Empty table means no '
+        "attribute on any monitored drive has ever failed.",
     )
 
     nvme_spare = b.gauge(
         "NVMe Available Spare",
         sel("opnsense_smart_nvme_available_spare_percent"),
-        unit="percent", w=4, h=6, mx=100,
+        unit="percent",
+        w=4,
+        h=6,
+        mx=100,
         thresholds=[
             {"color": "red", "value": None},
             {"color": "yellow", "value": 10},
             {"color": "green", "value": 50},
         ],
         desc=(
-             "Remaining spare blocks as a percentage — LOW IS BAD, which is why this gauge's "
-             "colours run the opposite way to NVMe Life Used next to it. Below 10% the drive is "
-             "close to read-only."
-        ))
+            "Remaining spare blocks as a percentage — LOW IS BAD, which is why this gauge's "
+            "colours run the opposite way to NVMe Life Used next to it. Below 10% the drive is "
+            "close to read-only."
+        ),
+    )
     nvme_used = b.gauge(
         "NVMe Life Used",
         sel("opnsense_smart_nvme_percentage_used"),
-        unit="percent", w=4, h=6, mx=120,
+        unit="percent",
+        w=4,
+        h=6,
+        mx=120,
         thresholds=[
             {"color": "green", "value": None},
             {"color": "yellow", "value": 80},
             {"color": "red", "value": 100},
         ],
         desc=(
-             "Vendor wear estimate as a percentage of rated endurance — HIGH IS BAD, the "
-             "opposite polarity to Available Spare. 100% is the rating, not a failure; drives "
-             "usually run past it."
-        ))
+            "Vendor wear estimate as a percentage of rated endurance — HIGH IS BAD, the "
+            "opposite polarity to Available Spare. 100% is the rating, not a failure; drives "
+            "usually run past it."
+        ),
+    )
     nvme_errors = b.ts(
         "NVMe Errors & Unsafe Shutdowns",
         [
-            (f'rate({sel("opnsense_smart_nvme_media_errors_total")}[{RATE}])',
-             "{{device}} media errors/s"),
-            (f'rate({sel("opnsense_smart_nvme_unsafe_shutdowns_total")}[{RATE}])',
-             "{{device}} unsafe shutdowns/s"),
+            (
+                f"rate({sel('opnsense_smart_nvme_media_errors_total')}[{RATE}])",
+                "{{device}} media errors/s",
+            ),
+            (
+                f"rate({sel('opnsense_smart_nvme_unsafe_shutdowns_total')}[{RATE}])",
+                "{{device}} unsafe shutdowns/s",
+            ),
         ],
-        unit="ops", w=8, h=6,
+        unit="ops",
+        w=8,
+        h=6,
         desc="Rates of opnsense_smart_nvme_media_errors_total and "
-             "opnsense_smart_nvme_unsafe_shutdowns_total.",
+        "opnsense_smart_nvme_unsafe_shutdowns_total.",
     )
     nvme_throughput = b.ts(
         "NVMe Data Units Read/Written",
         [
-            (f'rate({sel("opnsense_smart_nvme_data_units_read_total")}[{RATE}]) * 512000',
-             "{{device}} read B/s"),
-            (f'rate({sel("opnsense_smart_nvme_data_units_written_total")}[{RATE}]) * 512000',
-             "{{device}} written B/s"),
+            (
+                f"rate({sel('opnsense_smart_nvme_data_units_read_total')}[{RATE}]) * 512000",
+                "{{device}} read B/s",
+            ),
+            (
+                f"rate({sel('opnsense_smart_nvme_data_units_written_total')}[{RATE}]) * 512000",
+                "{{device}} written B/s",
+            ),
         ],
-        unit="Bps", w=8, h=6,
+        unit="Bps",
+        w=8,
+        h=6,
         desc="1 data unit = 1000 x 512 bytes, hence x 512000 for bytes/s.",
     )
 
@@ -1107,7 +1178,10 @@ def build(b: Builder):
     smart_spare = b.gauge(
         "SATA SSD Spare Available",
         sel("opnsense_smart_device_spare_available_percent"),
-        unit="percent", w=4, h=6, mx=100,
+        unit="percent",
+        w=4,
+        h=6,
+        mx=100,
         thresholds=[
             {"color": "red", "value": None},
             {"color": "yellow", "value": 10},
@@ -1117,11 +1191,15 @@ def build(b: Builder):
             "opnsense_smart_device_spare_available_percent — LOW IS BAD, same polarity as "
             "NVMe Available Spare. Only reported for drives smartctl can normalize this "
             "wear figure from."
-        ))
+        ),
+    )
     smart_endurance = b.gauge(
         "SATA SSD Endurance Used",
         sel("opnsense_smart_device_endurance_used_percent"),
-        unit="percent", w=4, h=6, mx=120,
+        unit="percent",
+        w=4,
+        h=6,
+        mx=120,
         thresholds=[
             {"color": "green", "value": None},
             {"color": "yellow", "value": 80},
@@ -1131,14 +1209,21 @@ def build(b: Builder):
             "opnsense_smart_device_endurance_used_percent — HIGH IS BAD, same polarity as "
             "NVMe Life Used. 100% is the rated endurance, not a hard failure; drives usually "
             "run past it."
-        ))
+        ),
+    )
 
     row_smart_detail = b.row(
         "SMART Attributes & NVMe",
         [
-            smart_attr_table, smart_attr_critical, smart_attr_failed,
-            nvme_spare, nvme_used, nvme_errors, nvme_throughput,
-            smart_spare, smart_endurance,
+            smart_attr_table,
+            smart_attr_critical,
+            smart_attr_failed,
+            nvme_spare,
+            nvme_used,
+            nvme_errors,
+            nvme_throughput,
+            smart_spare,
+            smart_endurance,
         ],
         present="has_smart",
     )
@@ -1198,7 +1283,7 @@ def build(b: Builder):
     mbuf_failures_ts = b.ts(
         "mbuf Failures (rate)",
         [
-            (f'rate({sel("opnsense_mbuf_failures_total")}[{RATE}])', "{{type}} failures"),
+            (f"rate({sel('opnsense_mbuf_failures_total')}[{RATE}])", "{{type}} failures"),
         ],
         unit="ops",
         w=6,
@@ -1209,7 +1294,7 @@ def build(b: Builder):
     mbuf_sleeps_ts = b.ts(
         "mbuf Sleeps (rate)",
         [
-            (f'rate({sel("opnsense_mbuf_sleeps_total")}[{RATE}])', "{{type}} sleeps"),
+            (f"rate({sel('opnsense_mbuf_sleeps_total')}[{RATE}])", "{{type}} sleeps"),
         ],
         unit="ops",
         w=6,
@@ -1220,9 +1305,9 @@ def build(b: Builder):
     mbuf_sendfile_ts = b.ts(
         "sendfile Activity (rate)",
         [
-            (f'rate({sel("opnsense_mbuf_sendfile_syscalls_total")}[{RATE}])', "Syscalls"),
-            (f'rate({sel("opnsense_mbuf_sendfile_io_total")}[{RATE}])', "I/O ops"),
-            (f'rate({sel("opnsense_mbuf_sendfile_pages_sent_total")}[{RATE}])', "Pages sent"),
+            (f"rate({sel('opnsense_mbuf_sendfile_syscalls_total')}[{RATE}])", "Syscalls"),
+            (f"rate({sel('opnsense_mbuf_sendfile_io_total')}[{RATE}])", "I/O ops"),
+            (f"rate({sel('opnsense_mbuf_sendfile_pages_sent_total')}[{RATE}])", "Pages sent"),
         ],
         unit="ops",
         w=12,
@@ -1259,8 +1344,8 @@ def build(b: Builder):
         h=7,
         desc=(
             "opnsense_mbuf_pool_cache{pool}: items sitting free in each secondary mbuf pool's cache, "
-            "ready for immediate reuse (RAW, #579). pool=\"packet\" resolves netstat's packet-free "
-            "field, which upstream's own human-readable text labels \"(current/cache)\" -- the same "
+            'ready for immediate reuse (RAW, #579). pool="packet" resolves netstat\'s packet-free '
+            'field, which upstream\'s own human-readable text labels "(current/cache)" -- the same '
             "current/cache shape as the jumbo9/jumbo16 pools, just a differently-spelled JSON key."
         ),
     )
@@ -1276,12 +1361,12 @@ def build(b: Builder):
         h=7,
         desc=(
             "opnsense_mbuf_pool_{total,max}{pool}: allocated-so-far and configured ceiling for the "
-            "jumbo9/jumbo16 pools (RAW, #579). Neither series ever carries pool=\"packet\": that zone "
+            'jumbo9/jumbo16 pools (RAW, #579). Neither series ever carries pool="packet": that zone '
             "borrows memory from the mbuf and cluster zones rather than owning its own allocation or "
             "ceiling. jumbo16's max series is read from upstream's differently-named jumbo16-limit "
             "key and normalised onto this same metric as jumbo9's jumbo9-max -- verified against "
             "FreeBSD's usr.bin/netstat/mbuf.c: both keys come from an otherwise-identical xo_emit "
-            "format string labelled \"(current/cache/total/max)\" in both cases, so this is an "
+            'format string labelled "(current/cache/total/max)" in both cases, so this is an '
             "upstream naming inconsistency, not two different quantities."
         ),
     )
@@ -1309,7 +1394,7 @@ def build(b: Builder):
             "100 * opnsense_mbuf_pool_current / opnsense_mbuf_pool_max for the jumbo9 (9k) and "
             "jumbo16 (16k) jumbo-cluster pools (#579) -- headroom BEFORE the pool exhausts and the "
             "box starts dropping jumbo-frame traffic, complementing "
-            "opnsense_mbuf_failures_total{type=\"jumbo9\"|\"jumbo16\"} above, which only reports a "
+            'opnsense_mbuf_failures_total{type="jumbo9"|"jumbo16"} above, which only reports a '
             "failure AFTER it already happened. The `> 0` guard is load-bearing, same lesson as "
             "kernel_memory's Zone Saturation panel (#543): a pool reporting max=0 has NO CEILING "
             "CONFIGURED, not a ceiling of zero, so an unguarded division would read +Inf. Thresholds "
@@ -1317,18 +1402,21 @@ def build(b: Builder):
         ),
     )
 
-    row_mbuf = b.row("mbuf", [
-        mbuf_ts,
-        mbuf_cluster_ts,
-        mbuf_bytes_ts,
-        mbuf_failures_ts,
-        mbuf_sleeps_ts,
-        mbuf_sendfile_ts,
-        mbuf_pool_current_ts,
-        mbuf_pool_cache_ts,
-        mbuf_pool_capacity_ts,
-        mbuf_jumbo_utilization_bg,
-    ])
+    row_mbuf = b.row(
+        "mbuf",
+        [
+            mbuf_ts,
+            mbuf_cluster_ts,
+            mbuf_bytes_ts,
+            mbuf_failures_ts,
+            mbuf_sleeps_ts,
+            mbuf_sendfile_ts,
+            mbuf_pool_current_ts,
+            mbuf_pool_cache_ts,
+            mbuf_pool_capacity_ts,
+            mbuf_jumbo_utilization_bg,
+        ],
+    )
 
     # =========================================================================
     # Row: Hardware (#217 — DMI system/BIOS identity via os-dmidecode, Deciso
@@ -1353,7 +1441,7 @@ def build(b: Builder):
         w=24,
         h=6,
         desc="opnsense_hardware_dmi_info: DMI system/BIOS identity labels (value is always 1). "
-             "Only present when the os-dmidecode plugin is installed.",
+        "Only present when the os-dmidecode plugin is installed.",
     )
     row_hardware_dmi = b.row("Hardware Identity", [dmi_tbl], present="has_hardware_dmi")
 
@@ -1364,8 +1452,8 @@ def build(b: Builder):
         w=24,
         h=6,
         desc="opnsense_hardware_psu_status: Deciso DEC-series power-supply status per PSU "
-             "(1 = powered, 0 = not powered). Only present on hardware with a GPIO "
-             "power-status device (os-dec-hw plugin).",
+        "(1 = powered, 0 = not powered). Only present on hardware with a GPIO "
+        "power-status device (os-dec-hw plugin).",
     )
     row_hardware_psu = b.row("Hardware Power Supply", [psu_timeline], present="has_hardware_psu")
 
@@ -1380,7 +1468,7 @@ def build(b: Builder):
         sel("opnsense_auth_users", 'disabled="false"'),
         w=4,
         h=4,
-        desc="opnsense_auth_users{disabled=\"false\"}: local users currently enabled.",
+        desc='opnsense_auth_users{disabled="false"}: local users currently enabled.',
     )
 
     auth_users_disabled = b.stat(
@@ -1389,7 +1477,7 @@ def build(b: Builder):
         w=4,
         h=4,
         thresholds=[{"color": "green", "value": None}, {"color": "blue", "value": 1}],
-        desc="opnsense_auth_users{disabled=\"true\"}: local users currently disabled.",
+        desc='opnsense_auth_users{disabled="true"}: local users currently disabled.',
     )
 
     auth_admin_users = b.stat(
@@ -1459,9 +1547,11 @@ def build(b: Builder):
         w=4,
         h=4,
         color_mode="background",
-        thresholds=[{"color": "green", "value": None},
-                    {"color": "orange", "value": 180 * 86400},
-                    {"color": "red", "value": 365 * 86400}],
+        thresholds=[
+            {"color": "green", "value": None},
+            {"color": "orange", "value": 180 * 86400},
+            {"color": "red", "value": 365 * 86400},
+        ],
         desc="opnsense_auth_oldest_password_age_seconds: age of the least recently changed local password, across the accounts that HAVE a recorded change time. Amber past 180 days, red past a year. No data means no account on the box has a recorded change at all — read Unknown Password Age next to this, never on its own.",
     )
     auth_unknown_pwd_age = b.stat(
@@ -1474,11 +1564,21 @@ def build(b: Builder):
         desc="opnsense_auth_users_password_age_unknown: accounts with no recorded password-change time, because OPNsense only writes one when a password is actually changed. These are the accounts whose password has never been rotated since the box started tracking it — the worst posture on the firewall, and invisible in Oldest Password Age.",
     )
 
-    row_auth = b.autogrid_row("Local Auth", [
-        auth_users_enabled, auth_users_disabled, auth_admin_users,
-        auth_expired_users, auth_users_with_otp, auth_api_keys, auth_groups,
-        auth_shell_warning, auth_oldest_pwd, auth_unknown_pwd_age,
-    ])
+    row_auth = b.autogrid_row(
+        "Local Auth",
+        [
+            auth_users_enabled,
+            auth_users_disabled,
+            auth_admin_users,
+            auth_expired_users,
+            auth_users_with_otp,
+            auth_api_keys,
+            auth_groups,
+            auth_shell_warning,
+            auth_oldest_pwd,
+            auth_unknown_pwd_age,
+        ],
+    )
 
     # =========================================================================
     # Assemble tab
@@ -1491,29 +1591,41 @@ def build(b: Builder):
     # keeps the change a move: every row lands somewhere obvious and the diff is
     # reviewable as one. Sibling leaves rather than a fourth grouping level, which
     # would have worked but is beyond Grafana's documented three-level maximum.
-    b.tab("System & Resources", [
-        row_host,
-        row_subsystem_health,
-        row_cpu,
-        row_processes,
-        row_auth,
-    ])
-    b.tab("Memory & Storage", [
-        row_mem,
-        row_mbuf,
-        row_disk,
-    ])
-    b.tab("Firmware & Backup", [
-        row_firmware,
-        row_firmware_details,
-        row_backup,
-        row_snapshots,
-    ])
-    b.tab("Hardware & SMART", [
-        row_temp,
-        row_smart,
-        row_smart_errors,
-        row_smart_detail,
-        row_hardware_dmi,
-        row_hardware_psu,
-    ])
+    b.tab(
+        "System & Resources",
+        [
+            row_host,
+            row_subsystem_health,
+            row_cpu,
+            row_processes,
+            row_auth,
+        ],
+    )
+    b.tab(
+        "Memory & Storage",
+        [
+            row_mem,
+            row_mbuf,
+            row_disk,
+        ],
+    )
+    b.tab(
+        "Firmware & Backup",
+        [
+            row_firmware,
+            row_firmware_details,
+            row_backup,
+            row_snapshots,
+        ],
+    )
+    b.tab(
+        "Hardware & SMART",
+        [
+            row_temp,
+            row_smart,
+            row_smart_errors,
+            row_smart_detail,
+            row_hardware_dmi,
+            row_hardware_psu,
+        ],
+    )
