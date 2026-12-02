@@ -18,10 +18,10 @@ The tracker working model is `~/repos/agent-docs/docs/github-tracker.md` (mainta
 
 ## Queue
 
-- The queue is `just tracker queue`: open issues at Project Status Ready on the rknightion Project.
-- A charter selects by labels (`type:*`, `priority:*`) and Project fields (Status, Priority, Effort,
-  Lane). Never queue a `needs-owner` or `needs-triage` issue.
-- Only the root writes issues and the Project, through `just tracker`; a lane returns the status and
+- The queue is open issues labelled `ready` (`gh issue list --state open --label ready`).
+- A charter selects among ready issues by kind, area, repo-local labels and priority (`p1` to `p3`).
+  Never queue a `needs-owner` or `needs-triage` issue.
+- Only the root writes issues and labels, using `gh`; a lane returns the status and
   AC ticks it wants.
 - A queue row names the issue as `#N`; a legacy id (`OPN-0001`) resolves with `just issue <ID>`.
 
