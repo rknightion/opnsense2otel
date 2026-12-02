@@ -64,7 +64,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       - name: Run tests
         run: just test
@@ -94,7 +94,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       - name: Run linters
         run: just lint
@@ -133,7 +133,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       # This is a deterministic blocking smoke gate. Longer corpus-retaining runs
       # live in fuzz.yml so normal CI neither restores nor publishes mutable corpus.
@@ -166,7 +166,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       - name: Verify generated docs match code (docgen + doclint + registry gate)
         run: just docs-check
@@ -186,7 +186,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -217,7 +217,7 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: tools/promqlcheck/go.sum
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       # The builders' own unit tests, run first and named separately so a failure
       # here is not read as a staleness failure. Wired into CI 2026-07-25: they had
@@ -244,7 +244,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       # NOTE: no OTEL build-telemetry driver-opts here — the OTEL_EXPORTER_OTLP_ENDPOINT
       # / _HEADERS repo secrets it referenced were never provisioned, so it set
@@ -444,7 +444,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       - name: Generate coverage profile
         run: just test-coverage
@@ -473,7 +473,7 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       - name: govulncheck
         run: just vuln
@@ -493,7 +493,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
 
       # Pull requests build one target (linux/amd64) to prove the tree compiles and the config is
       # valid; the full matrix, archives and SBOMs run on push to main and on the release PR (head
