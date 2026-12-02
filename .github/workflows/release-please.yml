@@ -109,7 +109,7 @@ jobs:
       id-token: write
       packages: write
       attestations: write # SLSA build provenance (.intoto.jsonl) attached to the release
-    uses: rknightion/.github/.github/workflows/binaries.yml@49b1b215a47b778a4c686491baca8abf61fc7dc0 # v1.41.0
+    uses: rknightion/.github/.github/workflows/binaries.yml@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       qualify-release-tag: true
