@@ -56,6 +56,7 @@ def zenarmor_tab(spec):
                 yield from leaves(layout["spec"]["tabs"])
             else:
                 yield tab
+
     for tab in leaves(spec["layout"]["spec"]["tabs"]):
         if tab["spec"]["title"] == "Zenarmor":
             return tab
@@ -76,12 +77,17 @@ class ZenarmorMergeTest(unittest.TestCase):
     def test_every_merged_panel_exists_and_queries_its_field(self):
         for title, field in MERGED_FROM_COMPANION.items():
             with self.subTest(title=title):
-                self.assertIn(title, self.panels,
-                              f"{title!r} came from the retired companion and is the only "
-                              f"place {field!r} is visible — do not delete it silently")
+                self.assertIn(
+                    title,
+                    self.panels,
+                    f"{title!r} came from the retired companion and is the only "
+                    f"place {field!r} is visible — do not delete it silently",
+                )
                 _, panel = self.panels[title]
-                exprs = " ".join(q["spec"]["query"]["spec"].get("expr", "")
-                                 for q in panel["data"]["spec"]["queries"])
+                exprs = " ".join(
+                    q["spec"]["query"]["spec"].get("expr", "")
+                    for q in panel["data"]["spec"]["queries"]
+                )
                 self.assertIn(field, exprs)
 
     def test_merged_panels_are_instance_scoped_and_rank_per_instance(self):
@@ -105,20 +111,24 @@ class ZenarmorMergeTest(unittest.TestCase):
             _, panel = self.panels[title]
             for query in panel["data"]["spec"]["queries"]:
                 with self.subTest(title=title):
-                    self.assertIn(zenarmor.NOT_SELF.strip("| "),
-                                  query["spec"]["query"]["spec"]["expr"])
+                    self.assertIn(
+                        zenarmor.NOT_SELF.strip("| "), query["spec"]["query"]["spec"]["expr"]
+                    )
 
     def test_merged_rows_are_collapsed_and_sentinel_gated(self):
-        rows = {r["spec"]["title"]: r["spec"]
-                for r in self.tab["spec"]["layout"]["spec"]["rows"]}
+        rows = {r["spec"]["title"]: r["spec"] for r in self.tab["spec"]["layout"]["spec"]["rows"]}
         for title in COLLAPSED_ROWS:
             with self.subTest(row=title):
                 self.assertIn(title, rows)
-                self.assertTrue(rows[title]["collapse"],
-                                f"row {title!r} must stay collapsed: it holds range queries "
-                                "over a 2.5-3.3M records/day stream (#422)")
-                self.assertTrue(rows[title].get("conditionalRendering"),
-                                f"row {title!r} must hide when Zenarmor logs are absent")
+                self.assertTrue(
+                    rows[title]["collapse"],
+                    f"row {title!r} must stay collapsed: it holds range queries "
+                    "over a 2.5-3.3M records/day stream (#422)",
+                )
+                self.assertTrue(
+                    rows[title].get("conditionalRendering"),
+                    f"row {title!r} must hide when Zenarmor logs are absent",
+                )
 
     def test_the_client_picker_is_a_query_variable_over_the_bounded_device_info_metric(self):
         """#474: `device_name` is still Loki structured metadata and still cannot be
@@ -134,15 +144,19 @@ class ZenarmorMergeTest(unittest.TestCase):
         query = variable["spec"]["query"]["spec"]["query"]
         self.assertEqual(
             query,
-            'label_values(opnsense_log_events_zenarmor_device_info{opnsense_instance=~"$opnsense_instance"}, device_name)')
-        self.assertEqual(variable["spec"]["allValue"], ".+",
-                         "an untouched dashboard must filter nothing")
+            'label_values(opnsense_log_events_zenarmor_device_info{opnsense_instance=~"$opnsense_instance"}, device_name)',
+        )
+        self.assertEqual(
+            variable["spec"]["allValue"], ".+", "an untouched dashboard must filter nothing"
+        )
         for title in MERGED_FROM_COMPANION:
             _, panel = self.panels[title]
             for query in panel["data"]["spec"]["queries"]:
                 with self.subTest(title=title):
-                    self.assertIn(f'device_name=~"${zenarmor.CLIENT_VAR}"',
-                                  query["spec"]["query"]["spec"]["expr"])
+                    self.assertIn(
+                        f'device_name=~"${zenarmor.CLIENT_VAR}"',
+                        query["spec"]["query"]["spec"]["expr"],
+                    )
 
     def test_the_companion_uid_is_retired_and_unlinkable(self):
         self.assertIn("opnsense-zenarmor", uids.RETIRED_UIDS)

@@ -57,7 +57,9 @@ class TestCandidateLiterals(unittest.TestCase):
         self.assertEqual(cpi.candidate_literals("built with go1.26.0 toolchain"), [])
 
     def test_finds_v6_with_double_colon(self):
-        self.assertIn("2606:4700::1111", cpi.candidate_literals("resolver 2606:4700::1111 answered"))
+        self.assertIn(
+            "2606:4700::1111", cpi.candidate_literals("resolver 2606:4700::1111 answered")
+        )
 
     def test_mac_address_is_rejected_downstream(self):
         # candidate_literals is a deliberately permissive regex pass — a MAC address
@@ -78,7 +80,9 @@ class TestAllowlistAndScan(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             self._write(root, "docs/example.md", "resolver 1.1.1.1 is well known\n")
-            allowlist = {("docs/example.md", "1.1.1.1"): "Public DNS resolver used as a documented example."}
+            allowlist = {
+                ("docs/example.md", "1.1.1.1"): "Public DNS resolver used as a documented example."
+            }
             violations, empty = cpi.scan(["docs/example.md"], allowlist, root=root)
             self.assertEqual(violations, [])
             self.assertEqual(empty, [])
@@ -105,7 +109,9 @@ class TestAllowlistAndScan(unittest.TestCase):
     def test_unallowlisted_globally_routable_literal_is_a_violation(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._write(root, "internal/collector/example_test.go", '"current_ip": "86.31.203.106",\n')
+            self._write(
+                root, "internal/collector/example_test.go", '"current_ip": "86.31.203.106",\n'
+            )
             violations, empty = cpi.scan(["internal/collector/example_test.go"], {}, root=root)
             self.assertEqual(len(violations), 1)
             self.assertEqual(violations[0].literal, "86.31.203.106")

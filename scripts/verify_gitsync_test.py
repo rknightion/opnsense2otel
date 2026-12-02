@@ -20,9 +20,7 @@ SPEC.loader.exec_module(VERIFY_GITSYNC)
 
 class GitSyncRepositoryTest(unittest.TestCase):
     def test_canonical_url_matches_workflow_checkout(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "grafana-sync.yml").read_text(
-            encoding="utf-8"
-        )
+        workflow = (ROOT / ".github" / "workflows" / "grafana-sync.yml").read_text(encoding="utf-8")
         match = re.search(r"^\s+repository:\s+(\S+)\s*$", workflow, re.MULTILINE)
         self.assertIsNotNone(match)
         self.assertEqual(
@@ -35,9 +33,7 @@ class GitSyncRepositoryTest(unittest.TestCase):
             "metadata": {"name": "repository-generated"},
             "spec": {"github": {"url": "https://github.com/m7kni/gc-gitsync-m7kni"}},
         }
-        with mock.patch.object(
-            VERIFY_GITSYNC, "gcx", return_value={"items": [expected]}
-        ):
+        with mock.patch.object(VERIFY_GITSYNC, "gcx", return_value={"items": [expected]}):
             self.assertIs(VERIFY_GITSYNC.find_repository("stacks-test"), expected)
 
 

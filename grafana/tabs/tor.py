@@ -29,51 +29,67 @@ def build(b: Builder):
     control_port_up = b.stat(
         "Control Port",
         t("control_port_up"),
-        mappings=RUNSTOP, color_mode="background",
+        mappings=RUNSTOP,
+        color_mode="background",
         thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
-        w=4, h=4,
+        w=4,
+        h=4,
         desc="Whether the Tor control port answered the last circuit/stream "
-             "query (1 = up, 0 = unreachable or misconfigured). This is the "
-             "primary health signal — a wedged Tor still reports its OPNsense "
-             "service as running.",
+        "query (1 = up, 0 = unreachable or misconfigured). This is the "
+        "primary health signal — a wedged Tor still reports its OPNsense "
+        "service as running.",
     )
     built_expr = t("circuits", 'status="BUILT"')
     circuits_built = b.stat(
         "Built Circuits",
-        f'sum({built_expr}) or vector(0)',
-        unit="short", w=4, h=4,
+        f"sum({built_expr}) or vector(0)",
+        unit="short",
+        w=4,
+        h=4,
         thresholds=[
             {"color": "red", "value": None},
             {"color": "green", "value": 1},
         ],
         color_mode="background",
-        desc=("Number of fully-built (3-hop, BUILT) circuits. Zero while the "
-             "control port is up is the actual wedged-Tor signal — a running "
-             "service with no usable circuits."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        desc=(
+            "Number of fully-built (3-hop, BUILT) circuits. Zero while the "
+            "control port is up is the actual wedged-Tor signal — a running "
+            "service with no usable circuits."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
     circuits_total = b.stat(
         "Total Circuits",
-        f'sum({t("circuits")}) or vector(0)',
-        unit="short", w=4, h=4,
-        desc=("Total circuits across every build status (LAUNCHED/BUILT/"
-             "GUARD_WAIT/EXTENDED/FAILED/CLOSED/other)."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        f"sum({t('circuits')}) or vector(0)",
+        unit="short",
+        w=4,
+        h=4,
+        desc=(
+            "Total circuits across every build status (LAUNCHED/BUILT/"
+            "GUARD_WAIT/EXTENDED/FAILED/CLOSED/other)."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
     streams_total = b.stat(
         "Total Streams",
-        f'sum({t("streams")}) or vector(0)',
-        unit="short", w=4, h=4,
-        desc=("Total streams across every status (NEW/SUCCEEDED/FAILED/"
-             "CLOSED/other). Never labeled by destination."
-             "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."),
+        f"sum({t('streams')}) or vector(0)",
+        unit="short",
+        w=4,
+        h=4,
+        desc=(
+            "Total streams across every status (NEW/SUCCEEDED/FAILED/"
+            "CLOSED/other). Never labeled by destination."
+            "Fleet total: this is a deliberate sum across every selected firewall (#468) — with two boxes picked, the number is both boxes' together."
+        ),
     )
     hidden_services_total = b.stat(
         "Hidden Services",
-        f'{t("hidden_services")} or vector(0)',
-        unit="short", w=4, h=4,
+        f"{t('hidden_services')} or vector(0)",
+        unit="short",
+        w=4,
+        h=4,
         desc="Number of configured Tor hidden services. Hostnames are never "
-             "collected or displayed.",
+        "collected or displayed.",
     )
 
     # ------------------------------------------------------------------ #
@@ -81,21 +97,25 @@ def build(b: Builder):
     # ------------------------------------------------------------------ #
     circuits_by_status = b.bargauge(
         "Circuits by Status",
-        [(f'sum {grp("status")} ({t("circuits")})', "{{status}}")],
-        unit="short", w=12, h=8,
+        [(f"sum {grp('status')} ({t('circuits')})", "{{status}}")],
+        unit="short",
+        w=12,
+        h=8,
         orient="horizontal",
         desc="opnsense_tor_circuits: circuit counts by build status. An "
-             "unrecognised status value from a plugin parsing regression is "
-             "bucketed as \"other\", never shown verbatim.",
+        "unrecognised status value from a plugin parsing regression is "
+        'bucketed as "other", never shown verbatim.',
     )
     circuits_by_purpose = b.bargauge(
         "Circuits by Purpose",
-        [(f'sum {grp("purpose")} ({t("circuits_by_purpose")})', "{{purpose}}")],
-        unit="short", w=12, h=8,
+        [(f"sum {grp('purpose')} ({t('circuits_by_purpose')})", "{{purpose}}")],
+        unit="short",
+        w=12,
+        h=8,
         orient="horizontal",
         desc="opnsense_tor_circuits_by_purpose: circuit counts by purpose "
-             "(GENERAL, HS_CLIENT_INTRO, HS_VANGUARDS, TESTING, ...). An "
-             "unrecognised purpose is bucketed as \"other\".",
+        "(GENERAL, HS_CLIENT_INTRO, HS_VANGUARDS, TESTING, ...). An "
+        'unrecognised purpose is bucketed as "other".',
     )
 
     # ------------------------------------------------------------------ #
@@ -103,14 +123,16 @@ def build(b: Builder):
     # ------------------------------------------------------------------ #
     streams_by_status = b.bargauge(
         "Streams by Status",
-        [(f'sum {grp("status")} ({t("streams")})', "{{status}}")],
-        unit="short", w=24, h=8,
+        [(f"sum {grp('status')} ({t('streams')})", "{{status}}")],
+        unit="short",
+        w=24,
+        h=8,
         orient="horizontal",
         desc="opnsense_tor_streams: stream counts by status (NEW/SUCCEEDED/"
-             "FAILED/CLOSED/DETACHED/...). Never labeled by destination host "
-             "or port. A row whose fields the plugin's GETINFO parser shifted "
-             "into the wrong columns lands in \"other\" rather than leaking "
-             "the raw (potentially relay-descriptor-shaped) value as a label.",
+        "FAILED/CLOSED/DETACHED/...). Never labeled by destination host "
+        "or port. A row whose fields the plugin's GETINFO parser shifted "
+        'into the wrong columns lands in "other" rather than leaking '
+        "the raw (potentially relay-descriptor-shaped) value as a label.",
     )
 
     # ------------------------------------------------------------------ #
@@ -119,25 +141,31 @@ def build(b: Builder):
     hidden_service_table = b.table(
         "Hidden Service Availability",
         [t("hidden_service_hostname_available")],
-        w=24, h=8,
+        w=24,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={"service": "Service", "Value": "Hostname Available"},
         desc="Per configured hidden service: whether a .onion hostname has "
-             "been provisioned (1 = available, 0 = not available). The "
-             "hostname itself is never collected or shown.",
+        "been provisioned (1 = available, 0 = not available). The "
+        "hostname itself is never collected or shown.",
     )
 
-    b.tab("Tor", [
-        b.autogrid_row("Tor Overview",
-              [control_port_up, circuits_built, circuits_total, streams_total, hidden_services_total],
-              present="has_tor"),
-        b.row("Circuits",
-              [circuits_by_status, circuits_by_purpose],
-              present="has_tor"),
-        b.row("Streams",
-              [streams_by_status],
-              present="has_tor"),
-        b.row("Hidden Services",
-              [hidden_service_table],
-              present="has_tor"),
-    ])
+    b.tab(
+        "Tor",
+        [
+            b.autogrid_row(
+                "Tor Overview",
+                [
+                    control_port_up,
+                    circuits_built,
+                    circuits_total,
+                    streams_total,
+                    hidden_services_total,
+                ],
+                present="has_tor",
+            ),
+            b.row("Circuits", [circuits_by_status, circuits_by_purpose], present="has_tor"),
+            b.row("Streams", [streams_by_status], present="has_tor"),
+            b.row("Hidden Services", [hidden_service_table], present="has_tor"),
+        ],
+    )

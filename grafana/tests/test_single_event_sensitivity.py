@@ -56,18 +56,12 @@ _UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 # list is a statement that one event is worth alerting on; if that is not true, fix the
 # rule's numbers instead.
 SINGLE_EVENT_OK = {
-    "OPNsenseDHCPClientNak":
-        "any NAK at all is abnormal on a stable WAN",
-    "OPNsenseDHCPClientScriptFailure":
-        "the healthy script reasons are excluded, so any remaining one is a fault",
-    "OPNsenseKernelZoneAllocationFailure":
-        "scoped to zones that must never fail; one failure in those is real",
-    "OPNsenseLogShipCountedLoss":
-        "for_min=0 on purpose - any counted loss is worth knowing about",
-    "OPNsenseLogShipResourceCapped":
-        "for_min=0 on purpose - a cap being hit is a discrete fact, not a rate",
-    "OPNsenseNetFlowHookDead":
-        "a dead hook is a state, not a rate; one observation is the whole signal",
+    "OPNsenseDHCPClientNak": "any NAK at all is abnormal on a stable WAN",
+    "OPNsenseDHCPClientScriptFailure": "the healthy script reasons are excluded, so any remaining one is a fault",
+    "OPNsenseKernelZoneAllocationFailure": "scoped to zones that must never fail; one failure in those is real",
+    "OPNsenseLogShipCountedLoss": "for_min=0 on purpose - any counted loss is worth knowing about",
+    "OPNsenseLogShipResourceCapped": "for_min=0 on purpose - a cap being hit is a discrete fact, not a rate",
+    "OPNsenseNetFlowHookDead": "a dead hook is a state, not a rate; one observation is the whole signal",
 }
 
 # Must NOT fire on a single occurrence: the pending period has to exceed the widest
@@ -75,20 +69,13 @@ SINGLE_EVENT_OK = {
 # window under a LONG pending period, so the condition holds only while every rolling
 # window stays non-empty. #594's fix follows it.
 SUSTAINED = {
-    "OPNsenseDHCP6AllocationFailures":
-        "#594 - one IA_PD solicit from a Thread border router is not a lease outage",
-    "OPNsenseEndpointErrors":
-        "a router reboot clears the 2m window before the 15m pending period (#94)",
-    "OPNsenseFlowCorrelatorEvicting":
-        "runbook: gt 0 sustained for 15m",
-    "OPNsenseFlowLogsTruncated":
-        "runbook: gt 0 sustained for 10m",
-    "OPNsenseLogShipSinkErrors":
-        "runbook: gt 0 sustained for 10m",
-    "OPNsenseNetisrQueueDrops":
-        "runbook: gt 0 (any sustained drop rate) for 10m",
-    "OPNsenseNetmapRingFull":
-        "#675 - two occurrences 15m apart during a traffic spike are a burst, not a full ring",
+    "OPNsenseDHCP6AllocationFailures": "#594 - one IA_PD solicit from a Thread border router is not a lease outage",
+    "OPNsenseEndpointErrors": "a router reboot clears the 2m window before the 15m pending period (#94)",
+    "OPNsenseFlowCorrelatorEvicting": "runbook: gt 0 sustained for 15m",
+    "OPNsenseFlowLogsTruncated": "runbook: gt 0 sustained for 10m",
+    "OPNsenseLogShipSinkErrors": "runbook: gt 0 sustained for 10m",
+    "OPNsenseNetisrQueueDrops": "runbook: gt 0 (any sustained drop rate) for 10m",
+    "OPNsenseNetmapRingFull": "#675 - two occurrences 15m apart during a traffic spike are a burst, not a full ring",
 }
 
 
@@ -114,7 +101,8 @@ def _windowed_gt_zero_rules() -> dict:
         windows = [int(n) * _UNIT_SECONDS[u] for n, u in _WINDOW.findall(expr)]
         assert windows, (
             f"{rule.title}: uses a rate-like function but no literal range selector was "
-            f"found in {expr!r}; this test cannot reason about its sensitivity")
+            f"found in {expr!r}; this test cannot reason about its sensitivity"
+        )
         out[rule.title] = (rule, max(windows))
     return out
 
@@ -126,27 +114,34 @@ class ClassificationCompletenessTest(unittest.TestCase):
     """Every rule a lone event can satisfy has to declare which behaviour it wants."""
 
     def test_the_harness_found_windowed_rules_at_all(self):
-        self.assertTrue(WINDOWED, f"no windowed gt-0 rules found in {MANIFEST_DIR}; the "
-                                  "detector is broken, not the rules")
+        self.assertTrue(
+            WINDOWED,
+            f"no windowed gt-0 rules found in {MANIFEST_DIR}; the "
+            "detector is broken, not the rules",
+        )
 
     def test_every_windowed_gt_zero_rule_is_classified(self):
         classified = set(SINGLE_EVENT_OK) | set(SUSTAINED)
         unclassified = sorted(set(WINDOWED) - classified)
         self.assertEqual(
-            unclassified, [],
+            unclassified,
+            [],
             "these rules can fire on one isolated event and have not said whether that "
             "is intended. Add each to SINGLE_EVENT_OK (with the reason from its runbook "
             "threshold text) or to SUSTAINED (and give it a pending period longer than "
-            f"its window): {unclassified}")
+            f"its window): {unclassified}",
+        )
 
     def test_no_classification_names_a_rule_that_no_longer_qualifies(self):
         """A stale entry is worse than a missing one: it reads as a considered decision
         while guarding nothing."""
         stale = sorted((set(SINGLE_EVENT_OK) | set(SUSTAINED)) - set(WINDOWED))
         self.assertEqual(
-            stale, [],
+            stale,
+            [],
             "these rules are classified here but are no longer windowed gt-0 rules. "
-            f"Remove them: {stale}")
+            f"Remove them: {stale}",
+        )
 
     def test_a_rule_is_not_in_both_lists(self):
         self.assertEqual(sorted(set(SINGLE_EVENT_OK) & set(SUSTAINED)), [])
@@ -165,10 +160,12 @@ class SustainedRulesTest(unittest.TestCase):
             rule, window = WINDOWED[title]
             with self.subTest(title=title):
                 self.assertGreater(
-                    rule.for_seconds, window,
+                    rule.for_seconds,
+                    window,
                     f"{title} claims to need a sustained failure but its pending period "
                     f"({rule.for_seconds}s) does not exceed its {window}s window, so a "
-                    "single event reaches Alerting before the window slides off")
+                    "single event reaches Alerting before the window slides off",
+                )
 
     def test_one_isolated_event_never_reaches_alerting(self):
         """The same property through the state machine, so a future shape that satisfies
@@ -183,15 +180,16 @@ class SustainedRulesTest(unittest.TestCase):
         for title in sorted(SUSTAINED):
             rule, window = WINDOWED[title]
             ticks = max(1, window // rule.interval_seconds)
-            timeline = ([{"fw1": 1} for _ in range(ticks)]
-                        + [{"fw1": 0} for _ in range(5)])
+            timeline = [{"fw1": 1} for _ in range(ticks)] + [{"fw1": 0} for _ in range(5)]
             with self.subTest(title=title):
                 states = ruleeval.evaluate(rule, timeline)
                 self.assertNotIn(
-                    ALERTING, [s.states.get("fw1") for s in states],
+                    ALERTING,
+                    [s.states.get("fw1") for s in states],
                     f"{title} fired on a single isolated event: one failure kept the "
                     f"{window}s window non-empty for {ticks} evaluations, which outlasted "
-                    f"its {rule.for_seconds}s pending period")
+                    f"its {rule.for_seconds}s pending period",
+                )
 
     def test_a_genuinely_sustained_failure_still_fires(self):
         """The other half. A rule that cannot fire at all is not a fix."""
@@ -203,8 +201,10 @@ class SustainedRulesTest(unittest.TestCase):
             with self.subTest(title=title):
                 states = ruleeval.evaluate(rule, [{"fw1": breaching} for _ in range(ticks)])
                 self.assertEqual(
-                    states[-1].states.get("fw1"), ALERTING,
-                    f"{title} never fires even on a sustained breach")
+                    states[-1].states.get("fw1"),
+                    ALERTING,
+                    f"{title} never fires even on a sustained breach",
+                )
 
 
 class DHCP6AllocationFailuresTest(unittest.TestCase):
@@ -244,9 +244,12 @@ class DHCP6AllocationFailuresTest(unittest.TestCase):
         rule, window = WINDOWED[self.TITLE]
         per_hour = 3600 // rule.interval_seconds
         positive_ticks = max(1, window // rule.interval_seconds)
-        self.assertLess(positive_ticks, per_hour,
-                        "the window is an hour or wider; this model assumes the trickle "
-                        "leaves the window empty between events")
+        self.assertLess(
+            positive_ticks,
+            per_hour,
+            "the window is an hour or wider; this model assumes the trickle "
+            "leaves the window empty between events",
+        )
 
         timeline = []
         for _ in range(6):
@@ -255,9 +258,11 @@ class DHCP6AllocationFailuresTest(unittest.TestCase):
 
         states = ruleeval.evaluate(rule, timeline)
         self.assertNotIn(
-            ALERTING, [s.states.get("fw1") for s in states],
+            ALERTING,
+            [s.states.get("fw1") for s in states],
             "the observed prod pattern - one refused IA_PD solicit per hour from one "
-            "Thread border router - still pages someone")
+            "Thread border router - still pages someone",
+        )
 
     def test_border_routers_restarting_once_each_do_not_fire(self):
         """The #1202 case: five IA_PD-only border routers, one restart burst.
@@ -271,16 +276,19 @@ class DHCP6AllocationFailuresTest(unittest.TestCase):
         positive_ticks = max(1, window // rule.interval_seconds)
         pending_ticks = rule.for_seconds // rule.interval_seconds
         self.assertLess(
-            positive_ticks, pending_ticks,
-            "one window of breach must not reach the pending period")
+            positive_ticks, pending_ticks, "one window of breach must not reach the pending period"
+        )
         # All five routers plus the restart inside one window, then 16 hours of the same
         # transactions retransmitting, which the counter no longer sees.
-        timeline = ([{"fw1": 6} for _ in range(positive_ticks)]
-                    + [{"fw1": 0} for _ in range(16 * 3600 // rule.interval_seconds)])
+        timeline = [{"fw1": 6} for _ in range(positive_ticks)] + [
+            {"fw1": 0} for _ in range(16 * 3600 // rule.interval_seconds)
+        ]
         states = ruleeval.evaluate(rule, timeline)
         self.assertNotIn(
-            ALERTING, [s.states.get("fw1") for s in states],
-            "five border routers and one restart still page someone")
+            ALERTING,
+            [s.states.get("fw1") for s in states],
+            "five border routers and one restart still page someone",
+        )
 
     def test_a_real_refusal_storm_fires(self):
         """Pool exhaustion or a genuinely missing address pool refuses every request,
@@ -298,7 +306,9 @@ def _manifest_rule(title: str):
         with open(path) as f:
             doc = json.load(f)
         if doc.get("kind") == "AlertRule" and doc["spec"]["title"] == title:
-            return ruleeval.rule_from_manifest(doc), doc["spec"]["expressions"]["A"]["model"]["expr"]
+            return ruleeval.rule_from_manifest(doc), doc["spec"]["expressions"]["A"]["model"][
+                "expr"
+            ]
     raise AssertionError(f"no committed alert rule titled {title!r} in {MANIFEST_DIR}")
 
 
@@ -323,7 +333,8 @@ class DHCP6ClientsStuckInSolicitTest(unittest.TestCase):
         self.assertIn("opnsense_log_events_dhcp6_solicit_stuck_clients", self.expr)
         self.assertIsNone(
             _WINDOWED_FN.search(self.expr),
-            "a rate window under the pending period would reintroduce the single-event trap")
+            "a rate window under the pending period would reintroduce the single-event trap",
+        )
         self.assertNotIn(self.TITLE, WINDOWED)
 
     def test_one_scrape_with_a_stuck_client_never_pages(self):
@@ -333,14 +344,15 @@ class DHCP6ClientsStuckInSolicitTest(unittest.TestCase):
 
     def test_a_client_that_recovers_inside_the_pending_period_never_pages(self):
         pending_ticks = self.rule.for_seconds // self.rule.interval_seconds
-        timeline = ([{"fw1": 1} for _ in range(pending_ticks - 1)]
-                    + [{"fw1": 0} for _ in range(5)])
+        timeline = [{"fw1": 1} for _ in range(pending_ticks - 1)] + [{"fw1": 0} for _ in range(5)]
         states = ruleeval.evaluate(self.rule, timeline)
         self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states])
 
     def test_a_gauge_that_flaps_never_pages(self):
-        timeline = [{"fw1": 1 if i % 2 == 0 else 0}
-                    for i in range(4 * self.rule.for_seconds // self.rule.interval_seconds)]
+        timeline = [
+            {"fw1": 1 if i % 2 == 0 else 0}
+            for i in range(4 * self.rule.for_seconds // self.rule.interval_seconds)
+        ]
         states = ruleeval.evaluate(self.rule, timeline)
         self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states])
 
@@ -383,9 +395,11 @@ class NetmapRingFullTest(unittest.TestCase):
         positive_ticks = max(1, window // rule.interval_seconds)
         per_min = 60 // rule.interval_seconds
         self.assertLess(
-            window, 10 * 60,
+            window,
+            10 * 60,
             "the window is 10m or wider, so the observed 10m gap no longer empties it "
-            "and this model is not testing what it claims")
+            "and this model is not testing what it claims",
+        )
 
         timeline = []
         for start in self.OBSERVED_OFFSETS_MIN:
@@ -396,9 +410,11 @@ class NetmapRingFullTest(unittest.TestCase):
 
         states = ruleeval.evaluate(rule, timeline)
         self.assertNotIn(
-            ALERTING, [s.states.get("fw1") for s in states],
+            ALERTING,
+            [s.states.get("fw1") for s in states],
             "the observed prod pattern - a handful of occurrences on short traffic "
-            "bursts, the nearest pair 10m apart - still pages someone")
+            "bursts, the nearest pair 10m apart - still pages someone",
+        )
 
     def test_two_occurrences_one_window_apart_do_not_chain(self):
         """The exact defect: back-to-back bursts spaced by the window itself.
@@ -410,13 +426,14 @@ class NetmapRingFullTest(unittest.TestCase):
         rule, window = WINDOWED[self.TITLE]
         positive_ticks = max(1, window // rule.interval_seconds)
         pending_ticks = rule.for_seconds // rule.interval_seconds
-        timeline = ([{"fw1": 1} for _ in range(positive_ticks * 2)]
-                    + [{"fw1": 0} for _ in range(5)])
+        timeline = [{"fw1": 1} for _ in range(positive_ticks * 2)] + [{"fw1": 0} for _ in range(5)]
         self.assertLess(
-            positive_ticks * 2, pending_ticks,
+            positive_ticks * 2,
+            pending_ticks,
             f"{self.TITLE}: two occurrences one window apart span {positive_ticks * 2} "
             f"evaluations, which reaches its {pending_ticks}-evaluation pending period. "
-            "The window must be well under half the pending period, not merely under it")
+            "The window must be well under half the pending period, not merely under it",
+        )
 
         states = ruleeval.evaluate(rule, timeline)
         self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states])

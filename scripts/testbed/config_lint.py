@@ -115,8 +115,12 @@ def duplicate_interface_keys(root: ET.Element) -> list:
 def disabled_gateways(root: ET.Element) -> list:
     """Fault 4: a disabled gateway item leaves the interface with no default route."""
     return [
-        Finding("WARN", "gateway-disabled", gw.findtext("name") or "?",
-                f"gateway on interface {gw.findtext('interface') or '?'}")
+        Finding(
+            "WARN",
+            "gateway-disabled",
+            gw.findtext("name") or "?",
+            f"gateway on interface {gw.findtext('interface') or '?'}",
+        )
         for gw in root.findall("./OPNsense/Gateways/gateway_item")
         if (gw.findtext("disabled") or "0") == "1"
     ]
@@ -137,13 +141,24 @@ def plugin_list_drift(root: ET.Element, installed: set) -> list:
     is still worth seeing, so it is reported at INFO - and --compare surfaces the case
     that actually matters, where the two boxes' lists disagree with each other.
     """
-    listed = {p.strip() for p in (root.findtext("./system/firmware/plugins") or "").split(",") if p.strip()}
+    listed = {
+        p.strip()
+        for p in (root.findtext("./system/firmware/plugins") or "").split(",")
+        if p.strip()
+    }
     out = [
-        Finding("WARN", "plugin-listed-not-installed", p, "will be installed by the next firmware sync")
+        Finding(
+            "WARN", "plugin-listed-not-installed", p, "will be installed by the next firmware sync"
+        )
         for p in sorted(listed - installed)
     ]
     out += [
-        Finding("INFO", "plugin-installed-not-listed", p, "not registered; a firmware sync will not restore it")
+        Finding(
+            "INFO",
+            "plugin-installed-not-listed",
+            p,
+            "not registered; a firmware sync will not restore it",
+        )
         for p in sorted(installed - listed)
     ]
     return out
@@ -214,8 +229,16 @@ def compare(a_root: ET.Element, b_root: ET.Element, a_name: str, b_name: str, ou
         for x in sorted(b - a):
             print(f"      only {b_name}: {x}", file=out)
 
-    a_p = {p.strip() for p in (a_root.findtext("./system/firmware/plugins") or "").split(",") if p.strip()}
-    b_p = {p.strip() for p in (b_root.findtext("./system/firmware/plugins") or "").split(",") if p.strip()}
+    a_p = {
+        p.strip()
+        for p in (a_root.findtext("./system/firmware/plugins") or "").split(",")
+        if p.strip()
+    }
+    b_p = {
+        p.strip()
+        for p in (b_root.findtext("./system/firmware/plugins") or "").split(",")
+        if p.strip()
+    }
     label = "registered plugins"
     if a_p == b_p:
         print(f"  {label:22} {len(a_p):3} both", file=out)
@@ -229,13 +252,16 @@ def compare(a_root: ET.Element, b_root: ET.Element, a_name: str, b_name: str, ou
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description=__doc__,
-                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     p.add_argument("configs", nargs="+", help="path(s) to config.xml")
-    p.add_argument("--compare", action="store_true",
-                   help="compare exactly two configs instead of linting")
-    p.add_argument("--plugins", default=None,
-                   help="whitespace/comma-separated list of installed os-* packages")
+    p.add_argument(
+        "--compare", action="store_true", help="compare exactly two configs instead of linting"
+    )
+    p.add_argument(
+        "--plugins", default=None, help="whitespace/comma-separated list of installed os-* packages"
+    )
     p.add_argument("-v", "--verbose", action="store_true", help="also show INFO findings")
     args = p.parse_args(argv)
 

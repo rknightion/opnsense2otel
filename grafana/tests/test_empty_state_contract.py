@@ -73,8 +73,7 @@ _SECTION = re.compile(r"^##\s+(.*?)\s*$")
 # `$opnsense_instance` interpolated as its value (excluded by the lookbehind for
 # `$`). Without both, every panel appears to chart a metric named
 # "opnsense_instance" and the whole gate resolves to `<unknown>`.
-_METRIC_IN_EXPR = re.compile(
-    r"(?<![$\w])(opnsense_[a-z0-9_]+)\b(?!\s*(?:=|!=|=~|!~))")
+_METRIC_IN_EXPR = re.compile(r"(?<![$\w])(opnsense_[a-z0-9_]+)\b(?!\s*(?:=|!=|=~|!~))")
 
 
 def metric_owners() -> dict:
@@ -147,9 +146,11 @@ def _gate_variables(spec: dict) -> list:
     items = group.get("items", [])
     if group.get("condition") == "or" and len(items) > 1:
         return []
-    return [item["spec"]["variable"] for item in items
-            if item.get("spec", {}).get("variable")
-            and item["spec"].get("operator") != "notMatches"]
+    return [
+        item["spec"]["variable"]
+        for item in items
+        if item.get("spec", {}).get("variable") and item["spec"].get("operator") != "notMatches"
+    ]
 
 
 def zero_fill_panels() -> list:
@@ -189,18 +190,27 @@ def _walk(uid, builder, spec, gates, found):
             f"{path} > {rspec.get('title') or '(unnamed row)'}: read as having zero "
             f"panels from a {rspec['layout']['kind']} layout. The generator cannot "
             "build an empty row, so this walker does not understand that layout and "
-            "every check below it has passed vacuously.")
+            "every check below it has passed vacuously."
+        )
         for item in items:
             name = item["spec"]["element"]["name"]
             panel = builder.elements[name]["spec"]
-            exprs = [q["spec"]["query"]["spec"].get("expr", "")
-                     for q in panel["data"]["spec"]["queries"]]
+            exprs = [
+                q["spec"]["query"]["spec"].get("expr", "") for q in panel["data"]["spec"]["queries"]
+            ]
             zero = [e for e in exprs if ZERO_FILL in e]
             if not zero:
                 continue
             metrics = sorted({m for e in zero for m in _METRIC_IN_EXPR.findall(e)})
-            found.append((uid, panel["title"], metrics, row_gates,
-                          f"{path} > {rspec.get('title') or '(unnamed row)'}"))
+            found.append(
+                (
+                    uid,
+                    panel["title"],
+                    metrics,
+                    row_gates,
+                    f"{path} > {rspec.get('title') or '(unnamed row)'}",
+                )
+            )
 
 
 def violations(panels) -> list:
@@ -213,16 +223,19 @@ def violations(panels) -> list:
         panel_owners = {owner_of(m) for m in metrics} - {SHARED}
         if not panel_owners:
             continue  # cross-cutting metric: co-exists with every collector
-        gate_owners = {owner_of(SENTINEL_METRIC[g])
-                       for g in gates if g in SENTINEL_METRIC}
+        gate_owners = {owner_of(SENTINEL_METRIC[g]) for g in gates if g in SENTINEL_METRIC}
         if gate_owners & panel_owners:
             continue
-        gated_by = (str(sorted(gate_owners)) if gate_owners
-                    else "nothing that proves that collector is running")
+        gated_by = (
+            str(sorted(gate_owners))
+            if gate_owners
+            else "nothing that proves that collector is running"
+        )
         out.append(
             f"{uid} :: {path} :: {title!r} zero-fills {sorted(panel_owners)} data "
             f"but is gated by {gated_by} — if that collector is disabled the panel "
-            "shows a green 0 meaning 'never checked'")
+            "shows a green 0 meaning 'never checked'"
+        )
     return out
 
 
@@ -234,8 +247,11 @@ class OwnershipDerivationTest(unittest.TestCase):
         self.assertEqual(owner_of("opnsense_crowdsec_hub_items"), "CrowdSec")
 
     def test_cross_cutting_metrics_resolve_to_shared(self):
-        for metric in ("opnsense_up", "opnsense_system_status_code",
-                       "opnsense_exporter_scrapes_total"):
+        for metric in (
+            "opnsense_up",
+            "opnsense_system_status_code",
+            "opnsense_exporter_scrapes_total",
+        ):
             with self.subTest(metric=metric):
                 self.assertEqual(owner_of(metric), SHARED)
 
@@ -253,11 +269,12 @@ class OwnershipDerivationTest(unittest.TestCase):
         #   has_recording_rules probes a NAME REGEX (`instance:opnsense_.+`) over the
         #                    recording-rule namespace, so it names no single metric
         #                    and belongs to no collector.
-        unresolved = named - set(SENTINEL_METRIC) - {"has_go_runtime",
-                                                     "has_recording_rules"}
-        self.assertEqual(unresolved, set(),
-                         "a sentinel's query names no opnsense_ metric, so its "
-                         "provenance cannot be checked")
+        unresolved = named - set(SENTINEL_METRIC) - {"has_go_runtime", "has_recording_rules"}
+        self.assertEqual(
+            unresolved,
+            set(),
+            "a sentinel's query names no opnsense_ metric, so its provenance cannot be checked",
+        )
 
 
 class ZeroFillProvenanceTest(unittest.TestCase):
@@ -270,9 +287,11 @@ class ZeroFillProvenanceTest(unittest.TestCase):
     def test_the_scan_finds_the_zero_filled_panels(self):
         """Control. A scan that found nothing would pass the gate vacuously."""
         self.assertGreaterEqual(
-            len(self.panels), 5,
+            len(self.panels),
+            5,
             "the zero-fill scan found almost nothing; `or vector(0)` is still in "
-            "the tab sources, so the tree walk is broken rather than the tree clean")
+            "the tab sources, so the tree walk is broken rather than the tree clean",
+        )
 
     def test_every_zero_fill_is_gated_by_its_own_collector(self):
         found = violations(self.panels)
@@ -287,10 +306,20 @@ class GateFailsOnAMismatchTest(unittest.TestCase):
     would fail here too.
     """
 
-    MISMATCH = ("opnsense2otel", "Built Circuits", ["opnsense_tor_circuits"],
-                ["has_crowdsec"], "Security > CrowdSec")
-    MATCH = ("opnsense2otel", "Built Circuits", ["opnsense_tor_circuits"],
-             ["has_tor"], "VPN & remote access > Tor")
+    MISMATCH = (
+        "opnsense2otel",
+        "Built Circuits",
+        ["opnsense_tor_circuits"],
+        ["has_crowdsec"],
+        "Security > CrowdSec",
+    )
+    MATCH = (
+        "opnsense2otel",
+        "Built Circuits",
+        ["opnsense_tor_circuits"],
+        ["has_tor"],
+        "VPN & remote access > Tor",
+    )
 
     def test_a_tor_panel_gated_by_a_crowdsec_sentinel_is_a_violation(self):
         found = violations([self.MISMATCH])
@@ -304,8 +333,13 @@ class GateFailsOnAMismatchTest(unittest.TestCase):
         self.assertEqual(violations([self.MATCH]), [])
 
     def test_a_zero_fill_gated_by_nothing_at_all_is_a_violation(self):
-        ungated = ("opnsense2otel", "Built Circuits", ["opnsense_tor_circuits"],
-                   [], "Overview > Health")
+        ungated = (
+            "opnsense2otel",
+            "Built Circuits",
+            ["opnsense_tor_circuits"],
+            [],
+            "Overview > Health",
+        )
         self.assertEqual(len(violations([ungated])), 1)
 
     def test_an_exemption_suppresses_the_failure(self):

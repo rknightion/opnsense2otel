@@ -98,7 +98,8 @@ class SentinelScopingTest(unittest.TestCase):
             if n in self.modes and self.modes[n] not in KNOWN_MODES
         )
         self.assertEqual(
-            [], undeclared,
+            [],
+            undeclared,
             f"{len(undeclared)} sentinel(s) declare no scope mode: {undeclared}",
         )
         self.assertEqual([], unknown, f"sentinel(s) with an unknown scope mode: {unknown}")
@@ -107,11 +108,11 @@ class SentinelScopingTest(unittest.TestCase):
         unscoped = sorted(
             f"{name} -> {query}"
             for name, query in self.sentinels.items()
-            if self.modes.get(name) not in MATCHER_EXEMPT_MODES
-            and INSTANCE_SEL not in query
+            if self.modes.get(name) not in MATCHER_EXEMPT_MODES and INSTANCE_SEL not in query
         )
         self.assertEqual(
-            [], unscoped,
+            [],
+            unscoped,
             f"{len(unscoped)} sentinel(s) are fleet-wide instead of scoped to "
             f"$opnsense_instance:\n  " + "\n  ".join(unscoped),
         )
@@ -125,18 +126,21 @@ class SentinelScopingTest(unittest.TestCase):
             if missing:
                 broken.append(f"{name} missing {missing} -> {query}")
         self.assertEqual(
-            [], sorted(broken),
+            [],
+            sorted(broken),
             "target_join sentinel(s) do not scope via a join to opnsense_up:\n  "
             + "\n  ".join(sorted(broken)),
         )
 
     def test_global_sentinels_are_individually_allowlisted(self):
         unjustified = sorted(
-            name for name, mode in self.modes.items()
+            name
+            for name, mode in self.modes.items()
             if mode == "global" and name not in GLOBAL_SENTINEL_ALLOWLIST
         )
         self.assertEqual(
-            [], unjustified,
+            [],
+            unjustified,
             "fleet-wide sentinel(s) with no documented exception: "
             f"{unjustified} (add to GLOBAL_SENTINEL_ALLOWLIST with a reason, or "
             "pick collector/self_labeled/target_join)",

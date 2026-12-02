@@ -21,10 +21,10 @@ def query_model(spec, index=0):
 class RichVisualizationBuilderTest(unittest.TestCase):
     def setUp(self):
         self.b = Builder()
-        self.prom = f'sum {"by (opnsense_instance, protocol)"} ({sel("opnsense_flow_bytes_total")})'
+        self.prom = f"sum {'by (opnsense_instance, protocol)'} ({sel('opnsense_flow_bytes_total')})"
         self.log = (
-            f'topk {loki_grp()} (20, sum {loki_grp("src_scope", "dst_scope")} '
-            f'(count_over_time({loki_sel("opnsense_source=\"netflow\"")}[$__range])))'
+            f"topk {loki_grp()} (20, sum {loki_grp('src_scope', 'dst_scope')} "
+            f"(count_over_time({loki_sel('opnsense_source="netflow"')}[$__range])))"
         )
 
     def assert_panel(self, name, group, size, datasource, instant):
@@ -53,8 +53,7 @@ class RichVisualizationBuilderTest(unittest.TestCase):
 
         self.assert_panel(names["bar"], "barchart", (12, 8), "prometheus", True)
         self.assert_panel(names["heatmap"], "heatmap", (12, 8), "prometheus", False)
-        self.assertEqual(query_model(panel(self.b, names["heatmap"]))["spec"]["format"],
-                         "heatmap")
+        self.assertEqual(query_model(panel(self.b, names["heatmap"]))["spec"]["format"], "heatmap")
         self.assert_panel(names["histogram"], "histogram", (12, 8), "prometheus", False)
         self.assert_panel(names["geomap"], "geomap", (12, 10), "prometheus", True)
         self.assert_panel(names["xy"], "xychart", (12, 8), "prometheus", False)
@@ -76,7 +75,9 @@ class RichVisualizationBuilderTest(unittest.TestCase):
         self.assert_panel(names["sankey"], "netsage-sankey-panel", (24, 10), "loki", True)
         self.assert_panel(names["treemap"], "marcusolsson-treemap-panel", (12, 10), "loki", True)
         self.assert_panel(names["polystat"], "grafana-polystat-panel", (12, 8), "prometheus", True)
-        self.assertEqual(panel(self.b, names["sankey"])["data"]["spec"]["transformations"], transforms)
+        self.assertEqual(
+            panel(self.b, names["sankey"])["data"]["spec"]["transformations"], transforms
+        )
 
 
 class FlowRichVisualizationTest(unittest.TestCase):
@@ -117,14 +118,20 @@ class FlowRichVisualizationTest(unittest.TestCase):
         rows = self.b.tabs[-1]["spec"]["layout"]["spec"]["rows"]
         groups = []
         for row in rows:
-            names = [item["spec"]["element"]["name"]
-                     for item in row["spec"]["layout"]["spec"]["items"]]
+            names = [
+                item["spec"]["element"]["name"] for item in row["spec"]["layout"]["spec"]["items"]
+            ]
             titles = {self.b.elements[name]["spec"]["title"] for name in names}
             groups.append(titles)
-        self.assertTrue(any({"Traffic Paths by Scope", "Raw Flow Records"} <= titles
-                            for titles in groups))
-        self.assertTrue(any({"Applications by Bytes", "Top Flow Applications by Bytes"} <= titles
-                            for titles in groups))
+        self.assertTrue(
+            any({"Traffic Paths by Scope", "Raw Flow Records"} <= titles for titles in groups)
+        )
+        self.assertTrue(
+            any(
+                {"Applications by Bytes", "Top Flow Applications by Bytes"} <= titles
+                for titles in groups
+            )
+        )
 
 
 if __name__ == "__main__":

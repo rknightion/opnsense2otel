@@ -26,7 +26,8 @@ def build(b: Builder):
     engine_info = b.table(
         "ClamAV Engine Version",
         [sel("opnsense_clamav_version_info")],
-        w=12, h=4,
+        w=12,
+        h=4,
         excludes=["Value", "__name__", "job", "instance"],
         renames={
             "version": "Engine Version",
@@ -37,7 +38,9 @@ def build(b: Builder):
     signatures_total = b.stat(
         "Total Signatures Loaded",
         sel("opnsense_clamav_signatures"),
-        unit="short", w=6, h=4,
+        unit="short",
+        w=6,
+        h=4,
         thresholds=[{"color": "red", "value": None}, {"color": "blue", "value": 1}],
         desc=(
             "Total number of virus signatures loaded across all databases. "
@@ -51,13 +54,16 @@ def build(b: Builder):
     db_version = b.bargauge(
         "Signature Database Versions",
         [(sel("opnsense_clamav_signature_db_version"), "{{db}}")],
-        unit="short", w=8, h=8,
+        unit="short",
+        w=8,
+        h=8,
         desc="Numeric version of each signature database (daily/main/bytecode); increments on every freshclam update.",
     )
     db_age = b.table(
         "Signature Database Freshness",
         [f"(time() - {sel('opnsense_clamav_signature_db_built_timestamp_seconds')}) / 3600"],
-        w=16, h=8,
+        w=16,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={
             "db": "Database",
@@ -76,7 +82,8 @@ def build(b: Builder):
     db_built = b.table(
         "Signature Database Built",
         [epoch_ms(sel("opnsense_clamav_signature_db_built_timestamp_seconds"))],
-        w=8, h=8,
+        w=8,
+        h=8,
         excludes=["__name__", "job", "instance"],
         renames={
             "db": "Database",
@@ -91,11 +98,10 @@ def build(b: Builder):
     # ================================================================
     # Tab assembly
     # ================================================================
-    b.tab("ClamAV", [
-        b.row("Engine & Signatures",
-              [engine_info, signatures_total],
-              present="has_clamav"),
-        b.row("Signature Databases",
-              [db_version, db_age, db_built],
-              present="has_clamav"),
-    ])
+    b.tab(
+        "ClamAV",
+        [
+            b.row("Engine & Signatures", [engine_info, signatures_total], present="has_clamav"),
+            b.row("Signature Databases", [db_version, db_age, db_built], present="has_clamav"),
+        ],
+    )

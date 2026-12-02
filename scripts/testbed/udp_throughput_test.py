@@ -18,30 +18,66 @@ def digest(value):
 def observation(target_os, phase):
     role = f"udp-throughput-{target_os}-receiver"
     return {
-        "phase": phase, "receiver_os": target_os, "harness": harness.harness_shape(),
-        "receiver": {"role": role, "instance_identity_sha256": digest(target_os),
-                     "method_identity_sha256": digest(f"method-{target_os}")},
-        "binary": {"sha256": digest(f"binary-{target_os}-{phase}"),
-                   "source_revision_sha256": digest(f"source-{phase}"), "version": f"test-{phase}"},
-        "socket_buffer": {"state": "observed", "method": "getsockopt_so_rcvbuf",
-                          "requested_bytes": 4 * 1024 * 1024,
-                          "effective_bytes": 8 * 1024 * 1024 if target_os == "linux" else 4 * 1024 * 1024,
-                          "linux_readback_is_doubled": target_os == "linux",
-                          "evidence_sha256": digest(f"buffer-{target_os}-{phase}")},
-        "isolation": {"state": "observed", "receiver_role": role,
-                      "scope": "dedicated-host-and-exclusive-udp-traffic",
-                      "statement": "The role had exclusive UDP traffic for the captured interval.",
-                      "evidence_sha256": digest(f"isolation-{target_os}-{phase}")},
-        "socket_drop": {"state": "observed", "scope": "receiver_socket" if target_os == "linux" else "system_udp",
-                        "method": "fixture-counter", "start": 10, "end": 10,
-                        "evidence_sha256": digest(f"socket-{target_os}-{phase}")},
-        "worker_queue_drop": {"state": "observed", "metric": harness.QUEUE_DROP_METRIC,
-                              "start": 20, "end": 20, "evidence_sha256": digest(f"queue-{target_os}-{phase}")},
-        "receiver_accepted": {"state": "observed", "metric": harness.RECEIVER_ACCEPTED_METRIC,
-                              "start": 30, "end": 300030, "evidence_sha256": digest(f"accepted-{target_os}-{phase}")},
-        "sender": {"schema_version": harness.SCHEMA_VERSION, "state": "observed", "sent_packets": 300000,
-                   "elapsed_seconds": 60, "packet_size_bytes": 256, "duration_seconds": 60,
-                   "payload_sha256": harness.PAYLOAD_SHA256, "offered_rate_packets_per_second": 5000},
+        "phase": phase,
+        "receiver_os": target_os,
+        "harness": harness.harness_shape(),
+        "receiver": {
+            "role": role,
+            "instance_identity_sha256": digest(target_os),
+            "method_identity_sha256": digest(f"method-{target_os}"),
+        },
+        "binary": {
+            "sha256": digest(f"binary-{target_os}-{phase}"),
+            "source_revision_sha256": digest(f"source-{phase}"),
+            "version": f"test-{phase}",
+        },
+        "socket_buffer": {
+            "state": "observed",
+            "method": "getsockopt_so_rcvbuf",
+            "requested_bytes": 4 * 1024 * 1024,
+            "effective_bytes": 8 * 1024 * 1024 if target_os == "linux" else 4 * 1024 * 1024,
+            "linux_readback_is_doubled": target_os == "linux",
+            "evidence_sha256": digest(f"buffer-{target_os}-{phase}"),
+        },
+        "isolation": {
+            "state": "observed",
+            "receiver_role": role,
+            "scope": "dedicated-host-and-exclusive-udp-traffic",
+            "statement": "The role had exclusive UDP traffic for the captured interval.",
+            "evidence_sha256": digest(f"isolation-{target_os}-{phase}"),
+        },
+        "socket_drop": {
+            "state": "observed",
+            "scope": "receiver_socket" if target_os == "linux" else "system_udp",
+            "method": "fixture-counter",
+            "start": 10,
+            "end": 10,
+            "evidence_sha256": digest(f"socket-{target_os}-{phase}"),
+        },
+        "worker_queue_drop": {
+            "state": "observed",
+            "metric": harness.QUEUE_DROP_METRIC,
+            "start": 20,
+            "end": 20,
+            "evidence_sha256": digest(f"queue-{target_os}-{phase}"),
+        },
+        "receiver_accepted": {
+            "state": "observed",
+            "metric": harness.RECEIVER_ACCEPTED_METRIC,
+            "start": 30,
+            "end": 300030,
+            "evidence_sha256": digest(f"accepted-{target_os}-{phase}"),
+        },
+        "sender": {
+            "schema_version": harness.SCHEMA_VERSION,
+            "state": "observed",
+            "sent_packets": 300000,
+            "elapsed_seconds": 60,
+            "packet_size_bytes": 256,
+            "duration_seconds": 60,
+            "payload_sha256": harness.PAYLOAD_SHA256,
+            "offered_rate_packets_per_second": 5000,
+        },
     }
 
 
@@ -69,7 +105,9 @@ class TestHarnessContract(unittest.TestCase):
         sample = observation("linux", "before")
         sample["worker_queue_drop"] = {"state": "unobserved"}
         _, errors = harness.validate_observation(sample, "linux", "before")
-        self.assertIn("worker_queue_drop must be an observed counter, not skipped or unobserved", errors)
+        self.assertIn(
+            "worker_queue_drop must be an observed counter, not skipped or unobserved", errors
+        )
 
     def test_nonconforming_offered_load_fails_closed(self):
         sample = observation("linux", "before")
@@ -95,7 +133,10 @@ class TestHarnessContract(unittest.TestCase):
         sample = observation("freebsd", "before")
         sample["isolation"]["scope"] = "port-only"
         _, errors = harness.validate_observation(sample, "freebsd", "before")
-        self.assertIn("a system_udp counter requires dedicated-host-and-exclusive-udp-traffic isolation", errors)
+        self.assertIn(
+            "a system_udp counter requires dedicated-host-and-exclusive-udp-traffic isolation",
+            errors,
+        )
 
     def test_before_phase_may_cite_the_pre_worker_pool_counters(self):
         # A pre-OPN-0035 binary has no udp_accepted_total or queue_full series; the
@@ -115,17 +156,26 @@ class TestHarnessContract(unittest.TestCase):
         sample = observation("linux", "before")
         sample["worker_queue_drop"]["legacy_metric"] = "opnsense_exporter_logs_dropped_total"
         _, errors = harness.validate_observation(sample, "linux", "before")
-        self.assertIn("worker_queue_drop.legacy_metric must name the documented pre-worker-pool counter", errors)
+        self.assertIn(
+            "worker_queue_drop.legacy_metric must name the documented pre-worker-pool counter",
+            errors,
+        )
 
     def test_bsd_shared_host_system_counter_needs_background_udp_delta(self):
         sample = observation("freebsd", "current")
         sample["isolation"]["scope"] = "shared-host-background-udp-observed"
         _, errors = harness.validate_observation(sample, "freebsd", "current")
-        self.assertIn("shared-host isolation must record isolation.background_udp_datagrams as an integer", errors)
+        self.assertIn(
+            "shared-host isolation must record isolation.background_udp_datagrams as an integer",
+            errors,
+        )
         sample["isolation"]["background_udp_datagrams"] = 412
         value, errors = harness.validate_observation(sample, "freebsd", "current")
         self.assertEqual(errors, [])
-        self.assertEqual(value["socket_drop_attribution"], "system-wide on a shared host; background UDP datagrams 412")
+        self.assertEqual(
+            value["socket_drop_attribution"],
+            "system-wide on a shared host; background UDP datagrams 412",
+        )
 
     def test_changed_method_and_same_binary_reject_pair_without_partial_result(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -143,7 +193,9 @@ class TestHarnessContract(unittest.TestCase):
         self.assertEqual(result["status"], "rejected")
         self.assertIsNone(result["comparison"])
         self.assertTrue(any("methods differ" in x["error"] for x in result["violations"]))
-        self.assertTrue(any("binary identities must differ" in x["error"] for x in result["violations"]))
+        self.assertTrue(
+            any("binary identities must differ" in x["error"] for x in result["violations"])
+        )
 
     def test_changed_socket_drop_scope_rejects_pair(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -156,13 +208,21 @@ class TestHarnessContract(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(result["status"], "rejected")
         self.assertIsNone(result["comparison"])
-        self.assertTrue(any("socket-drop scopes differ" in x["error"] for x in result["violations"]))
+        self.assertTrue(
+            any("socket-drop scopes differ" in x["error"] for x in result["violations"])
+        )
 
     def test_sender_failure_is_machine_readable_without_target(self):
         failing_socket = mock.MagicMock()
-        failing_socket.__enter__.return_value.sendto.side_effect = OSError(55, "private target detail")
-        with mock.patch.object(harness.socket, "getaddrinfo", return_value=[(2, 2, 17, "", ("192.0.2.1", 5514))]), \
-             mock.patch.object(harness.socket, "socket", return_value=failing_socket):
+        failing_socket.__enter__.return_value.sendto.side_effect = OSError(
+            55, "private target detail"
+        )
+        with (
+            mock.patch.object(
+                harness.socket, "getaddrinfo", return_value=[(2, 2, 17, "", ("192.0.2.1", 5514))]
+            ),
+            mock.patch.object(harness.socket, "socket", return_value=failing_socket),
+        ):
             code, result = harness.send("receiver.internal", 5514)
         self.assertEqual(code, 2)
         self.assertEqual(result["state"], "nonconforming")

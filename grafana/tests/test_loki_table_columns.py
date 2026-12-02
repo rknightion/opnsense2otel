@@ -110,11 +110,12 @@ class LokiTableHelperTest(unittest.TestCase):
 
     def _panel(self, **kwargs):
         builder = Builder()
-        expr = ('topk by (service_instance_id) (25, sum by (service_instance_id, app_name) '
-                '(count_over_time({service_instance_id=~"$opnsense_instance"} '
-                '| app_name!="" [$__auto])))')
-        name = builder.loki_table("Top Applications", [expr],
-                                  field_title="Application", **kwargs)
+        expr = (
+            "topk by (service_instance_id) (25, sum by (service_instance_id, app_name) "
+            '(count_over_time({service_instance_id=~"$opnsense_instance"} '
+            '| app_name!="" [$__auto])))'
+        )
+        name = builder.loki_table("Top Applications", [expr], field_title="Application", **kwargs)
         return builder.elements[name]
 
     def test_the_ranked_label_becomes_its_own_titled_column(self):
@@ -126,8 +127,9 @@ class LokiTableHelperTest(unittest.TestCase):
         self.assertNotIn(INSTANCE_LABEL, columns)
 
     def test_the_table_renders_exactly_label_instance_value(self):
-        self.assertEqual(rendered_columns(self._panel()),
-                         ["Application", INSTANCE_COLUMN, VALUE_COLUMN])
+        self.assertEqual(
+            rendered_columns(self._panel()), ["Application", INSTANCE_COLUMN, VALUE_COLUMN]
+        )
 
     def test_the_label_set_reduce_is_gone(self):
         panel = self._panel()
@@ -175,8 +177,10 @@ class LokiTableHelperTest(unittest.TestCase):
         cannot drift from what is ranked. Two candidate labels have no single key
         column, and silently picking one would mislabel every row."""
         builder = Builder()
-        expr = ('topk by (service_instance_id) (25, sum by (service_instance_id, app_name, host) '
-                '(count_over_time({service_instance_id=~"$opnsense_instance"} [$__auto])))')
+        expr = (
+            "topk by (service_instance_id) (25, sum by (service_instance_id, app_name, host) "
+            '(count_over_time({service_instance_id=~"$opnsense_instance"} [$__auto])))'
+        )
         with self.assertRaises(ValueError):
             builder.loki_table("Ambiguous", [expr], field_title="Application")
 
@@ -195,8 +199,7 @@ class BuiltDashboardLokiTablesTest(unittest.TestCase):
         self.assertGreaterEqual(len(self.panels), 12)
 
     def test_no_loki_table_still_reduces_a_label_set_into_its_key_column(self):
-        offenders = [t for t, p in self.panels
-                     if "seriesToRows" in str(transformations(p))]
+        offenders = [t for t, p in self.panels if "seriesToRows" in str(transformations(p))]
         self.assertEqual(offenders, [])
 
     def test_every_loki_table_shows_a_titled_key_an_instance_and_a_value(self):
@@ -306,17 +309,17 @@ class UnboundedLabelTablesPinTheirOwnWindowTest(unittest.TestCase):
     """
 
     UNBOUNDED = {
-        "Top DNS Queries",            # DNS names
+        "Top DNS Queries",  # DNS names
         "Top TLS Server Names (SNI)",  # SNI values
-        "Top JA3 Fingerprints",       # JA3 hashes
-        "Top URIs",                   # request paths
+        "Top JA3 Fingerprints",  # JA3 hashes
+        "Top URIs",  # request paths
         # #591 item 5 / #592 item 1 — the same two shapes on the new log-stream
         # tables. Query names are the Unbound lane's own copy of the DNS-name
         # cardinality already pinned above, and endpoint ADDRESSES are worse: the
         # flow lane emits one record per connection-window, so a busy WAN mints
         # distinct dst_ip values continuously.
-        "Top Blocked Query Names",           # DNS names, unbound per-query lane
-        "Top Flow Destinations by Bytes",    # remote addresses, flow-log lane
+        "Top Blocked Query Names",  # DNS names, unbound per-query lane
+        "Top Flow Destinations by Bytes",  # remote addresses, flow-log lane
     }
 
     @classmethod
@@ -331,12 +334,18 @@ class UnboundedLabelTablesPinTheirOwnWindowTest(unittest.TestCase):
             seen.add(title)
             with self.subTest(panel=title):
                 qopts = panel["spec"]["data"]["spec"]["queryOptions"]
-                self.assertIn("timeFrom", qopts,
-                              f"{title} ranks an unbounded label but follows the "
-                              "dashboard picker, so it breaks past the cliff")
-        self.assertEqual(seen, self.UNBOUNDED,
-                         "a pinned table was renamed — update UNBOUNDED, do not "
-                         "let this guard silently check nothing")
+                self.assertIn(
+                    "timeFrom",
+                    qopts,
+                    f"{title} ranks an unbounded label but follows the "
+                    "dashboard picker, so it breaks past the cliff",
+                )
+        self.assertEqual(
+            seen,
+            self.UNBOUNDED,
+            "a pinned table was renamed — update UNBOUNDED, do not "
+            "let this guard silently check nothing",
+        )
 
     def test_bounded_label_tables_are_left_on_the_dashboard_picker(self):
         """The pin is a cost, not a default: it decouples the panel from the time

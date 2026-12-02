@@ -15,6 +15,7 @@ This suite regenerates runbooks.md into a temp path for its own assertions rathe
 trusting the checked-in copy is fresh - `just grafana-check` is what enforces the
 checked-in copy is not stale (same pattern as dashboard.json).
 """
+
 import importlib.util
 import re
 import sys
@@ -61,7 +62,9 @@ class RunbookContentContractTest(unittest.TestCase):
                     if isinstance(value, list):
                         self.assertTrue(value, f"{r['name']}.runbook[{key}] is empty")
                         for item in value:
-                            self.assertTrue(item.strip(), f"{r['name']}.runbook[{key}] has a blank entry")
+                            self.assertTrue(
+                                item.strip(), f"{r['name']}.runbook[{key}] has a blank entry"
+                            )
                     else:
                         self.assertTrue(value.strip(), f"{r['name']}.runbook[{key}] is empty")
 
@@ -149,9 +152,10 @@ class RunbookDocumentParityTest(unittest.TestCase):
         for title in alert_titles:
             with self.subTest(title=title):
                 self.assertEqual(
-                    h2_titles.count(title), 1,
+                    h2_titles.count(title),
+                    1,
                     f"{title!r} appears {h2_titles.count(title)} times as an h2 heading "
-                    "in runbooks.md, expected exactly once"
+                    "in runbooks.md, expected exactly once",
                 )
 
     def test_no_duplicate_h2_headings(self):
@@ -174,7 +178,9 @@ class RunbookDocumentParityTest(unittest.TestCase):
             if t == "Recording rules":
                 continue
             with self.subTest(heading=t):
-                self.assertIn(t, alert_titles, f"{t!r} is an h2 heading with no matching RULES entry")
+                self.assertIn(
+                    t, alert_titles, f"{t!r} is an h2 heading with no matching RULES entry"
+                )
 
     def test_every_recording_metric_has_exactly_one_h3_section(self):
         h3_titles = [text for level, text in self.headings if level == 3]
@@ -209,9 +215,10 @@ class RunbookAnchorResolutionTest(unittest.TestCase):
             anchor = url.rsplit("#", 1)[1]
             with self.subTest(rule=r["name"]):
                 self.assertIn(
-                    anchor, self.slugs,
+                    anchor,
+                    self.slugs,
                     f"{r['name']}: runbook_url anchor #{anchor} has no matching heading "
-                    "in the generated runbooks.md"
+                    "in the generated runbooks.md",
                 )
 
     def test_every_alert_has_a_distinct_anchor(self):
@@ -223,8 +230,9 @@ class RunbookAnchorResolutionTest(unittest.TestCase):
         # this test documents the expectation and gives a clear local signal too.
         checked_in = (GRAFANA_DIR / "runbooks.md").read_text()
         self.assertEqual(
-            checked_in, self.markdown,
-                          "grafana/runbooks.md is stale relative to build_rules.py - run `just rules`"
+            checked_in,
+            self.markdown,
+            "grafana/runbooks.md is stale relative to build_rules.py - run `just rules`",
         )
 
 
@@ -245,16 +253,19 @@ class SummaryInstanceIdentityTest(unittest.TestCase):
                 continue
             with self.subTest(rule=r["name"]):
                 self.assertIn(
-                    "{{ $labels.opnsense_instance }}", r["summary"],
+                    "{{ $labels.opnsense_instance }}",
+                    r["summary"],
                     f"{r['name']}: summary does not identify opnsense_instance and is "
-                    "not in SUMMARY_INSTANCE_EXEMPT"
+                    "not in SUMMARY_INSTANCE_EXEMPT",
                 )
 
     def test_every_exemption_names_a_real_alert_and_has_a_reason(self):
         names = {r["name"] for r in build_rules.RULES}
         for name, reason in build_rules.SUMMARY_INSTANCE_EXEMPT.items():
             with self.subTest(name=name):
-                self.assertIn(name, names, f"{name!r} in SUMMARY_INSTANCE_EXEMPT is not a real rule")
+                self.assertIn(
+                    name, names, f"{name!r} in SUMMARY_INSTANCE_EXEMPT is not a real rule"
+                )
                 self.assertTrue(reason.strip(), f"{name!r} exemption has an empty reason")
 
     def test_an_exempted_rules_query_genuinely_cannot_carry_the_label(self):
@@ -267,15 +278,18 @@ class SummaryInstanceIdentityTest(unittest.TestCase):
             with self.subTest(rule=r["name"]):
                 by_clauses = vm._agg_by_label_sets(r["A"])
                 self.assertEqual(
-                    by_clauses, [],
+                    by_clauses,
+                    [],
                     f"{r['name']} is exempt from carrying opnsense_instance in its summary, "
                     "but its query aggregates explicitly - if opnsense_instance is in a by() "
-                    "clause the exemption is wrong and the summary should be fixed instead"
+                    "clause the exemption is wrong and the summary should be fixed instead",
                 )
 
     def test_a_summary_missing_the_instance_token_would_fail_without_an_exemption(self):
         # Prove the gate fires: take a real non-exempt rule and strip the token.
-        r = next(r for r in build_rules.RULES if r["name"] not in build_rules.SUMMARY_INSTANCE_EXEMPT)
+        r = next(
+            r for r in build_rules.RULES if r["name"] not in build_rules.SUMMARY_INSTANCE_EXEMPT
+        )
         stripped = r["summary"].replace("{{ $labels.opnsense_instance }}", "")
         self.assertNotIn("{{ $labels.opnsense_instance }}", stripped)
 

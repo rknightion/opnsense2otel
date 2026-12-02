@@ -42,15 +42,11 @@ def decide(*args: str) -> str:
         check=False,
     )
     if result.returncode != 0:
-        raise AssertionError(
-            f"decide-only {args} exited {result.returncode}: {result.stderr}"
-        )
+        raise AssertionError(f"decide-only {args} exited {result.returncode}: {result.stderr}")
     return result.stdout.strip()
 
 
-def run_script(
-    *args: str, env: dict[str, str] | None = None
-) -> subprocess.CompletedProcess[str]:
+def run_script(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Run a production command without allowing it to touch a real guest."""
     process_env = os.environ.copy()
     if env is not None:
@@ -202,7 +198,7 @@ class TestGuestRoutes(unittest.TestCase):
                 directory,
                 "pct",
                 "#!/bin/sh\n"
-                "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
+                'printf \'%s\\n\' "$@" > "$ARGS_FILE"\n'
                 "printf 'ct stdout\\n'\n"
                 "printf 'ct stderr\\n' >&2\n"
                 "exit 7\n",
@@ -231,8 +227,8 @@ class TestGuestRoutes(unittest.TestCase):
                 directory,
                 "qm",
                 "#!/bin/sh\n"
-                "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
-                "printf '%s' '{\"exitcode\":0,\"out-data\":\"vm stdout\",\"err-data\":\"vm stderr\"}'\n",
+                'printf \'%s\\n\' "$@" > "$ARGS_FILE"\n'
+                'printf \'%s\' \'{"exitcode":0,"out-data":"vm stdout","err-data":"vm stderr"}\'\n',
             )
             result = run_script(
                 "exec",
@@ -270,7 +266,7 @@ class TestGuestRoutes(unittest.TestCase):
                 directory,
                 "qm",
                 "#!/bin/sh\n"
-                "printf '%s' '{\"exitcode\":23,\"out-data\":\"guest out\\n\",\"err-data\":\"guest err\\n\"}'\n",
+                'printf \'%s\' \'{"exitcode":23,"out-data":"guest out\\n","err-data":"guest err\\n"}\'\n',
             )
             result = run_script(
                 "exec",
@@ -289,8 +285,7 @@ class TestGuestRoutes(unittest.TestCase):
             self._tool(
                 directory,
                 "qm",
-                "#!/bin/sh\n"
-                "printf '%s' '{\"exitcode\":0}'\n",
+                "#!/bin/sh\nprintf '%s' '{\"exitcode\":0}'\n",
             )
             result = run_script(
                 "exec",
@@ -320,8 +315,7 @@ class TestGuestRoutes(unittest.TestCase):
             self._tool(
                 directory,
                 "pct",
-                "#!/bin/sh\n"
-                "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n",
+                '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$ARGS_FILE"\n',
             )
             result = run_script(
                 "put",
@@ -357,8 +351,7 @@ class TestGuestRoutes(unittest.TestCase):
                     self._tool(
                         directory,
                         "qm",
-                        "#!/bin/sh\n"
-                        "printf '%s' \"$ENVELOPE\"\n",
+                        "#!/bin/sh\nprintf '%s' \"$ENVELOPE\"\n",
                     )
                     result = run_script(
                         "exec",
@@ -381,9 +374,7 @@ class TestGuestRoutes(unittest.TestCase):
             self._tool(
                 directory,
                 "qm",
-                "#!/bin/sh\n"
-                "printf 'timed out\\n' >&2\n"
-                "exit 124\n",
+                "#!/bin/sh\nprintf 'timed out\\n' >&2\nexit 124\n",
             )
             result = run_script(
                 "exec",
@@ -403,7 +394,6 @@ class TestGuestRoutes(unittest.TestCase):
             "refusing to touch guest 100 — not in the testbed allowlist",
             result.stderr,
         )
-
 
 
 class VerdictHelpers:
@@ -459,10 +449,12 @@ class UpdateVerdict(VerdictHelpers, unittest.TestCase):
 
     def test_pending_base_and_kernel_upgrades_are_pending(self):
         # The exact shape both lab boxes reported on 2026-09-20.
-        payload = self.healthy(upgrade_packages=[
-            {"name": "base", "current_version": "26.7", "new_version": "26.7.4"},
-            {"name": "kernel", "current_version": "26.7", "new_version": "26.7.4"},
-        ])
+        payload = self.healthy(
+            upgrade_packages=[
+                {"name": "base", "current_version": "26.7", "new_version": "26.7.4"},
+                {"name": "kernel", "current_version": "26.7", "new_version": "26.7.4"},
+            ]
+        )
         self.assertEqual(self.verdict_for(payload), "pending")
 
     def test_every_work_list_counts_as_pending(self):
@@ -487,8 +479,11 @@ class UpdateVerdict(VerdictHelpers, unittest.TestCase):
         'current' would let the canary certify a box as fresh precisely when it
         has no idea, which is the failure this whole task exists to fix.
         """
-        for broken in ({"connection": "error"}, {"repository": "error"},
-                       {"connection": "", "repository": "ok"}):
+        for broken in (
+            {"connection": "error"},
+            {"repository": "error"},
+            {"connection": "", "repository": "ok"},
+        ):
             with self.subTest(broken=broken):
                 self.assertEqual(self.verdict_for(self.healthy(**broken)), "unusable")
 
@@ -536,16 +531,12 @@ class NeedsRebootIsNotCurrent(VerdictHelpers, unittest.TestCase):
     def test_a_pending_reboot_is_not_current(self):
         for flag in ("1", 1, "true", "True", "yes"):
             with self.subTest(flag=flag):
-                self.assertEqual(
-                    self.verdict_for(self.healthy(needs_reboot=flag)), "pending"
-                )
+                self.assertEqual(self.verdict_for(self.healthy(needs_reboot=flag)), "pending")
 
     def test_no_pending_reboot_is_current(self):
         for flag in ("0", 0, "", "false", None):
             with self.subTest(flag=flag):
-                self.assertEqual(
-                    self.verdict_for(self.healthy(needs_reboot=flag)), "current"
-                )
+                self.assertEqual(self.verdict_for(self.healthy(needs_reboot=flag)), "current")
 
     def test_an_absent_needs_reboot_key_is_current(self):
         payload = self.healthy()
@@ -626,9 +617,7 @@ class MalformedWorkListsAreUnusable(VerdictHelpers, unittest.TestCase):
     def test_a_wrong_shaped_work_list_is_unusable(self):
         for bogus in ("", "some string", 0, {}, None):
             with self.subTest(bogus=bogus):
-                self.assertEqual(
-                    self.verdict_for(self.healthy(upgrade_packages=bogus)), "unusable"
-                )
+                self.assertEqual(self.verdict_for(self.healthy(upgrade_packages=bogus)), "unusable")
 
     def test_a_well_formed_empty_check_is_still_current(self):
         """The guard must not make every clean box unusable."""

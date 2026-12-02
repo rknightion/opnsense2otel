@@ -35,48 +35,72 @@ def build(b: Builder):
     pkt_pass_in = b.ts(
         "Inbound Pass Packets/s",
         [
-            (f'rate({sel("opnsense_firewall_in_ipv4_pass_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 pass-in"),
-            (f'rate({sel("opnsense_firewall_in_ipv6_pass_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 pass-in"),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv4_pass_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 pass-in",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv6_pass_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 pass-in",
+            ),
         ],
-        unit="pps", w=12, h=8,
+        unit="pps",
+        w=12,
+        h=8,
         desc="Rate of inbound IPv4/IPv6 packets permitted by the firewall, per interface.",
     )
 
     pkt_block_in = b.ts(
         "Inbound Block Packets/s",
         [
-            (f'rate({sel("opnsense_firewall_in_ipv4_block_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 block-in"),
-            (f'rate({sel("opnsense_firewall_in_ipv6_block_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 block-in"),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv4_block_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 block-in",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv6_block_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 block-in",
+            ),
         ],
-        unit="pps", w=12, h=8,
+        unit="pps",
+        w=12,
+        h=8,
         desc="Rate of inbound IPv4/IPv6 packets blocked by the firewall, per interface.",
     )
 
     pkt_pass_out = b.ts(
         "Outbound Pass Packets/s",
         [
-            (f'rate({sel("opnsense_firewall_out_ipv4_pass_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 pass-out"),
-            (f'rate({sel("opnsense_firewall_out_ipv6_pass_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 pass-out"),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv4_pass_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 pass-out",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv6_pass_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 pass-out",
+            ),
         ],
-        unit="pps", w=12, h=8,
+        unit="pps",
+        w=12,
+        h=8,
         desc="Rate of outbound IPv4/IPv6 packets permitted by the firewall, per interface.",
     )
 
     pkt_block_out = b.ts(
         "Outbound Block Packets/s",
         [
-            (f'rate({sel("opnsense_firewall_out_ipv4_block_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 block-out"),
-            (f'rate({sel("opnsense_firewall_out_ipv6_block_packets_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 block-out"),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv4_block_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 block-out",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv6_block_packets_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 block-out",
+            ),
         ],
-        unit="pps", w=12, h=8,
+        unit="pps",
+        w=12,
+        h=8,
         desc="Rate of outbound IPv4/IPv6 packets blocked by the firewall, per interface.",
     )
 
@@ -86,48 +110,72 @@ def build(b: Builder):
     bw_pass_in = b.ts(
         "Inbound Pass Throughput",
         [
-            (f'rate({sel("opnsense_firewall_in_ipv4_pass_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 pass-in"),
-            (f'rate({sel("opnsense_firewall_in_ipv6_pass_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 pass-in"),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv4_pass_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 pass-in",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv6_pass_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 pass-in",
+            ),
         ],
-        unit="Bps", w=12, h=8,
+        unit="Bps",
+        w=12,
+        h=8,
         desc="Rate of inbound bytes permitted by the firewall, per interface.",
     )
 
     bw_block_in = b.ts(
         "Inbound Block Throughput",
         [
-            (f'rate({sel("opnsense_firewall_in_ipv4_block_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 block-in"),
-            (f'rate({sel("opnsense_firewall_in_ipv6_block_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 block-in"),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv4_block_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 block-in",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_in_ipv6_block_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 block-in",
+            ),
         ],
-        unit="Bps", w=12, h=8,
+        unit="Bps",
+        w=12,
+        h=8,
         desc="Rate of inbound bytes blocked by the firewall, per interface.",
     )
 
     bw_pass_out = b.ts(
         "Outbound Pass Throughput",
         [
-            (f'rate({sel("opnsense_firewall_out_ipv4_pass_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 pass-out"),
-            (f'rate({sel("opnsense_firewall_out_ipv6_pass_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 pass-out"),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv4_pass_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 pass-out",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv6_pass_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 pass-out",
+            ),
         ],
-        unit="Bps", w=12, h=8,
+        unit="Bps",
+        w=12,
+        h=8,
         desc="Rate of outbound bytes permitted by the firewall, per interface.",
     )
 
     bw_block_out = b.ts(
         "Outbound Block Throughput",
         [
-            (f'rate({sel("opnsense_firewall_out_ipv4_block_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv4 block-out"),
-            (f'rate({sel("opnsense_firewall_out_ipv6_block_bytes_total", DEV)}[{RATE}])',
-             "{{interface}} IPv6 block-out"),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv4_block_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv4 block-out",
+            ),
+            (
+                f"rate({sel('opnsense_firewall_out_ipv6_block_bytes_total', DEV)}[{RATE}])",
+                "{{interface}} IPv6 block-out",
+            ),
         ],
-        unit="Bps", w=12, h=8,
+        unit="Bps",
+        w=12,
+        h=8,
         desc="Rate of outbound bytes blocked by the firewall, per interface.",
     )
 
@@ -137,20 +185,28 @@ def build(b: Builder):
     iface_hits = b.ts(
         "Recent Firewall Log Entries per Interface",
         [
-            (sel("opnsense_firewall_interface_log_entries_recent", "interface=~\"$interface\""),
-             "{{interface}}"),
+            (
+                sel("opnsense_firewall_interface_log_entries_recent", 'interface=~"$interface"'),
+                "{{interface}}",
+            ),
         ],
-        unit="short", w=12, h=8,
+        unit="short",
+        w=12,
+        h=8,
         desc="Firewall log entries per interface in the most recent ~5000-record log window. "
-             "This is a sliding-window gauge (not a counter): plotted directly, never rate()d. "
-             "interface=\"other\" aggregates interfaces beyond the top 10.",
+        "This is a sliding-window gauge (not a counter): plotted directly, never rate()d. "
+        'interface="other" aggregates interfaces beyond the top 10.',
     )
 
     pf_states_gauge = b.gauge(
         "PF States Used %",
-        f'100 * {sel("opnsense_firewall_pf_states_current")} / '
-        f'clamp_min({sel("opnsense_firewall_pf_states_limit")}, 1)',
-        unit="percent", mn=0, mx=100, w=6, h=8,
+        f"100 * {sel('opnsense_firewall_pf_states_current')} / "
+        f"clamp_min({sel('opnsense_firewall_pf_states_limit')}, 1)",
+        unit="percent",
+        mn=0,
+        mx=100,
+        w=6,
+        h=8,
         desc="Current PF states as a percentage of the configured limit.",
         # Already explicit before #467 — it merely happened to match the triple
         # gauge() used to inject, so nothing here changes. Meaning: PF drops new
@@ -169,22 +225,25 @@ def build(b: Builder):
             (sel("opnsense_firewall_pf_states_current"), "current states"),
             (sel("opnsense_firewall_pf_states_limit"), "limit"),
         ],
-        unit="short", w=6, h=8,
+        unit="short",
+        w=6,
+        h=8,
         desc="Absolute current and limit values for active PF state table entries.",
     )
 
     pf_iface_refs = b.ts(
         "PF State References by Interface",
         [
-            (sel("opnsense_firewall_pf_interface_references"),
-             "{{interface}}{{skipped}}"),
+            (sel("opnsense_firewall_pf_interface_references"), "{{interface}}{{skipped}}"),
         ],
-        unit="short", w=12, h=8,
+        unit="short",
+        w=12,
+        h=8,
         desc=(
             "PF state-table references held per interface — the only per-interface breakdown of "
             "state usage the API exposes, and the answer to 'which interface is consuming the "
             "state table', which otherwise needs a shell on the box. A gauge, not a counter: "
-            "plot it directly, never rate() it. skipped=\"true\" marks an interface on pf's skip "
+            'plot it directly, never rate() it. skipped="true" marks an interface on pf\'s skip '
             "list, which pf does not filter at all. The API's aggregate 'all' key is deliberately "
             "not emitted — sum() these instead, or every total counts twice."
         ),
@@ -199,9 +258,14 @@ def build(b: Builder):
     pf_counters_cleared = b.table(
         "PF Counters Reset (Cleared) — by Interface",
         [epoch_ms(sel("opnsense_firewall_pf_counters_cleared_timestamp_seconds"))],
-        w=12, h=8,
+        w=12,
+        h=8,
         excludes=["__name__", "job", "instance"],
-        renames={"interface": "Interface", "opnsense_instance": "Instance", "Value": "Counters Reset At"},
+        renames={
+            "interface": "Interface",
+            "opnsense_instance": "Instance",
+            "Value": "Counters Reset At",
+        },
         unit_overrides={"Counters Reset At": "dateTimeAsIso"},
         desc=(
             "When pf's own pass/block packet and byte counters (the traffic panels above) were "
@@ -224,18 +288,22 @@ def build(b: Builder):
             (sel("opnsense_pf_stats_state_table_entries"), "state table entries"),
             (sel("opnsense_pf_stats_source_tracking_entries"), "source tracking entries"),
         ],
-        unit="short", w=12, h=8,
+        unit="short",
+        w=12,
+        h=8,
         desc="Current entries in the PF state table and source tracking table.",
     )
 
     pf_state_ops = b.ts(
         "PF State Table Operations/s",
         [
-            (f'rate({sel("opnsense_pf_stats_state_table_searches_total")}[{RATE}])', "searches"),
-            (f'rate({sel("opnsense_pf_stats_state_table_inserts_total")}[{RATE}])', "inserts"),
-            (f'rate({sel("opnsense_pf_stats_state_table_removals_total")}[{RATE}])', "removals"),
+            (f"rate({sel('opnsense_pf_stats_state_table_searches_total')}[{RATE}])", "searches"),
+            (f"rate({sel('opnsense_pf_stats_state_table_inserts_total')}[{RATE}])", "inserts"),
+            (f"rate({sel('opnsense_pf_stats_state_table_removals_total')}[{RATE}])", "removals"),
         ],
-        unit="ops", w=12, h=8,
+        unit="ops",
+        w=12,
+        h=8,
         desc="Rate of PF state table operations: searches, inserts, and removals.",
     )
 
@@ -245,29 +313,35 @@ def build(b: Builder):
     pf_counters_ts = b.ts(
         "PF Counters (rate)",
         [
-            (f'rate({sel("opnsense_pf_stats_counter_total")}[{RATE}])', "{{counter}}"),
+            (f"rate({sel('opnsense_pf_stats_counter_total')}[{RATE}])", "{{counter}}"),
         ],
-        unit="ops", w=16, h=8,
+        unit="ops",
+        w=16,
+        h=8,
         desc="Per-counter rate of PF statistics (match, bad-offset, fragment, etc.).",
     )
 
     pf_counters_tbl = b.table(
         "PF Counters (total)",
-        [f'sort_desc(sum {grp("counter")} ({sel("opnsense_pf_stats_counter_total")}))'],
+        [f"sort_desc(sum {grp('counter')} ({sel('opnsense_pf_stats_counter_total')}))"],
         renames={"counter": "Counter", "Value": "Total", "opnsense_instance": "Instance"},
         excludes=["Time"],
-        sort_by="Total", sort_desc=True,
-        w=8, h=8,
+        sort_by="Total",
+        sort_desc=True,
+        w=8,
+        h=8,
         desc="Cumulative totals for all named PF counters.",
     )
 
     pf_limit_tbl = b.table(
         "PF Limit Counters",
-        [f'sort_desc(sum {grp("counter")} ({sel("opnsense_pf_stats_limit_counter_total")}))'],
+        [f"sort_desc(sum {grp('counter')} ({sel('opnsense_pf_stats_limit_counter_total')}))"],
         renames={"counter": "Counter", "Value": "Total", "opnsense_instance": "Instance"},
         excludes=["Time"],
-        sort_by="Total", sort_desc=True,
-        w=24, h=8,
+        sort_by="Total",
+        sort_desc=True,
+        w=24,
+        h=8,
         desc="Cumulative totals for PF limit counters (memory, state-limit, etc.).",
     )
 
@@ -279,7 +353,10 @@ def build(b: Builder):
         [
             (sel("opnsense_pf_stats_memory_limit"), "{{pool}}"),
         ],
-        unit="short", orient="horizontal", w=12, h=8,
+        unit="short",
+        orient="horizontal",
+        w=12,
+        h=8,
         desc="PF memory pool limits by pool name.",
     )
 
@@ -288,8 +365,10 @@ def build(b: Builder):
         [sel("opnsense_pf_stats_timeout_seconds")],
         renames={"name": "Timeout Name", "Value": "Seconds", "opnsense_instance": "Instance"},
         excludes=["Time"],
-        sort_by="Timeout Name", sort_desc=False,
-        w=12, h=8,
+        sort_by="Timeout Name",
+        sort_desc=False,
+        w=12,
+        h=8,
         desc="PF timeout values in seconds, by name.",
     )
 
@@ -299,12 +378,13 @@ def build(b: Builder):
     pftop_states = b.table(
         "pfTop State Board",
         [
-            f'sort_desc({sel("opnsense_pftop_state_bytes")})',
+            f"sort_desc({sel('opnsense_pftop_state_bytes')})",
             sel("opnsense_pftop_state_packets"),
             sel("opnsense_pftop_state_records"),
         ],
         excludes=["Time", "job", "instance"],
-        w=24, h=10,
+        w=24,
+        h=10,
         desc=(
             "The current deterministic top-100 PF state identities. Bytes and packets are "
             "current per-state gauges, not process-lifetime counters; duplicate endpoint rows "
@@ -314,9 +394,10 @@ def build(b: Builder):
 
     pftop_talkers = b.table(
         "pfTop Traffic-Sample Talkers",
-        [f'sort_desc({sel("opnsense_pftop_talker_rate_bits")})'],
+        [f"sort_desc({sel('opnsense_pftop_talker_rate_bits')})"],
         excludes=["Time", "job", "instance"],
-        w=24, h=10,
+        w=24,
+        h=10,
         desc=(
             "The current deterministic top-100 host/interface identities from OPNsense's "
             "two-second iftop sample, split into in, out and total directions. This sampled "
@@ -334,7 +415,8 @@ def build(b: Builder):
             sel("opnsense_pftop_talker_overflow_records"),
         ],
         excludes=["Time", "job", "instance"],
-        w=16, h=8,
+        w=16,
+        h=8,
         desc=(
             "Current-snapshot values outside the named top-100 boards or refused by the "
             "five-minute identity inventories. Named values plus overflow account for the "
@@ -349,7 +431,8 @@ def build(b: Builder):
             sel("opnsense_pftop_cardinality_capped_total"),
         ],
         excludes=["Time", "job", "instance"],
-        w=8, h=8,
+        w=8,
+        h=8,
         desc=(
             "Live five-minute inventory keys and cumulative novel identities refused at the "
             "100-key state or talker cap. The simultaneous collector ceiling is 611 series per "
@@ -364,84 +447,128 @@ def build(b: Builder):
     fw_rules_count = b.stat(
         "Firewall Rules Total",
         sel("opnsense_firewall_rule_rules"),
-        unit="short", w=4, h=4,
+        unit="short",
+        w=4,
+        h=4,
         desc="Total number of firewall rules with statistics (instantaneous count, not a rate).",
     )
 
     rules_configured = b.piechart(
         "Configured Rules (enabled vs disabled)",
         [(sel("opnsense_firewall_rule_configured_rules"), "enabled={{enabled}}")],
-        unit="short", w=4, h=6,
+        unit="short",
+        w=4,
+        h=6,
     )
 
     fw_rule_evals = b.table(
         "Top 20 Rules — Evaluations/s",
         [
-            f'topk {grp()} (20, sum {grp("description", "action", "interface", "direction")}'
-            f'(rate({sel("opnsense_firewall_rule_evaluations_total")}[{RATE}])))',
+            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+            f"(rate({sel('opnsense_firewall_rule_evaluations_total')}[{RATE}])))",
         ],
-        renames={"description": "Rule", "action": "Action",
-                 "interface": "Interface", "direction": "Direction", "Value": "Evals/s", "opnsense_instance": "Instance"},
+        renames={
+            "description": "Rule",
+            "action": "Action",
+            "interface": "Interface",
+            "direction": "Direction",
+            "Value": "Evals/s",
+            "opnsense_instance": "Instance",
+        },
         excludes=["Time"],
-        sort_by="Evals/s", sort_desc=True,
-        w=24, h=10,
+        sort_by="Evals/s",
+        sort_desc=True,
+        w=24,
+        h=10,
         desc="Top 20 rules by evaluation rate. UUID labels are dropped to reduce cardinality.",
     )
 
     fw_rule_pkts = b.table(
         "Top 20 Rules — Packets/s",
         [
-            f'topk {grp()} (20, sum {grp("description", "action", "interface", "direction")}'
-            f'(rate({sel("opnsense_firewall_rule_packets_total")}[{RATE}])))',
+            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+            f"(rate({sel('opnsense_firewall_rule_packets_total')}[{RATE}])))",
         ],
-        renames={"description": "Rule", "action": "Action",
-                 "interface": "Interface", "direction": "Direction", "Value": "Pkts/s", "opnsense_instance": "Instance"},
+        renames={
+            "description": "Rule",
+            "action": "Action",
+            "interface": "Interface",
+            "direction": "Direction",
+            "Value": "Pkts/s",
+            "opnsense_instance": "Instance",
+        },
         excludes=["Time"],
-        sort_by="Pkts/s", sort_desc=True,
-        w=12, h=10,
+        sort_by="Pkts/s",
+        sort_desc=True,
+        w=12,
+        h=10,
         desc="Top 20 rules by matched packet rate.",
     )
 
     fw_rule_bytes = b.table(
         "Top 20 Rules — Bytes/s",
         [
-            f'topk {grp()} (20, sum {grp("description", "action", "interface", "direction")}'
-            f'(rate({sel("opnsense_firewall_rule_bytes_total")}[{RATE}])))',
+            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+            f"(rate({sel('opnsense_firewall_rule_bytes_total')}[{RATE}])))",
         ],
-        renames={"description": "Rule", "action": "Action",
-                 "interface": "Interface", "direction": "Direction", "Value": "Bps", "opnsense_instance": "Instance"},
+        renames={
+            "description": "Rule",
+            "action": "Action",
+            "interface": "Interface",
+            "direction": "Direction",
+            "Value": "Bps",
+            "opnsense_instance": "Instance",
+        },
         excludes=["Time"],
         unit_overrides={"Bps": "Bps"},
-        sort_by="Bps", sort_desc=True,
-        w=12, h=10,
+        sort_by="Bps",
+        sort_desc=True,
+        w=12,
+        h=10,
         desc="Top 20 rules by matched byte rate.",
     )
 
     fw_rule_states = b.table(
         "Top 20 Rules — Active States",
         [
-            f'topk {grp()} (20, sum {grp("description", "action", "interface", "direction")}'
-            f'({sel("opnsense_firewall_rule_states")}))',
+            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+            f"({sel('opnsense_firewall_rule_states')}))",
         ],
-        renames={"description": "Rule", "action": "Action",
-                 "interface": "Interface", "direction": "Direction", "Value": "States", "opnsense_instance": "Instance"},
+        renames={
+            "description": "Rule",
+            "action": "Action",
+            "interface": "Interface",
+            "direction": "Direction",
+            "Value": "States",
+            "opnsense_instance": "Instance",
+        },
         excludes=["Time"],
-        sort_by="States", sort_desc=True,
-        w=12, h=10,
+        sort_by="States",
+        sort_desc=True,
+        w=12,
+        h=10,
         desc="Top 20 rules by current active state count.",
     )
 
     fw_rule_pf = b.table(
         "Top 20 Rules — PF Rules Generated",
         [
-            f'topk {grp()} (20, sum {grp("description", "action", "interface", "direction")}'
-            f'({sel("opnsense_firewall_rule_pf_rules")}))',
+            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+            f"({sel('opnsense_firewall_rule_pf_rules')}))",
         ],
-        renames={"description": "Rule", "action": "Action",
-                 "interface": "Interface", "direction": "Direction", "Value": "PF Rules", "opnsense_instance": "Instance"},
+        renames={
+            "description": "Rule",
+            "action": "Action",
+            "interface": "Interface",
+            "direction": "Direction",
+            "Value": "PF Rules",
+            "opnsense_instance": "Instance",
+        },
         excludes=["Time"],
-        sort_by="PF Rules", sort_desc=True,
-        w=12, h=10,
+        sort_by="PF Rules",
+        sort_desc=True,
+        w=12,
+        h=10,
         desc="Top 20 rules by number of PF rules generated.",
     )
 
@@ -450,14 +577,19 @@ def build(b: Builder):
     # a bounded (tcp/udp/icmp/any/...) breakdown of rule hits.
     fw_rule_proto = b.piechart(
         "Rule Hits by Protocol",
-        [(f'sum {grp("protocol")} (rate({sel("opnsense_firewall_rule_packets_total")}[{RATE}]))',
-          "{{protocol}}")],
+        [
+            (
+                f"sum {grp('protocol')} (rate({sel('opnsense_firewall_rule_packets_total')}[{RATE}]))",
+                "{{protocol}}",
+            )
+        ],
         unit="pps",
-        w=8, h=10,
+        w=8,
+        h=10,
         desc="opnsense_firewall_rule_packets_total matched-packet rate grouped by the rule's "
-             "configured protocol (tcp/udp/icmp/esp/any/...). A rule with no search-result match "
-             "(the 'system' rows) or an empty protocol value reports as 'unknown' rather than an "
-             "empty label.",
+        "configured protocol (tcp/udp/icmp/esp/any/...). A rule with no search-result match "
+        "(the 'system' rows) or an empty protocol value reports as 'unknown' rather than an "
+        "empty label.",
     )
 
     # ══════════════════════════════════════════════════════════════════════
@@ -466,29 +598,39 @@ def build(b: Builder):
     geoip_usages = b.stat(
         "GeoIP Alias Usages",
         sel("opnsense_firewall_geoip_alias_usages"),
-        unit="short", w=6, h=4,
+        unit="short",
+        w=6,
+        h=4,
         desc="Number of configured firewall aliases of type GeoIP, regardless of whether the GeoIP database itself has ever downloaded.",
     )
     geoip_addresses = b.stat(
         "GeoIP Addresses Loaded",
         sel("opnsense_firewall_geoip_addresses"),
-        unit="short", w=6, h=4,
+        unit="short",
+        w=6,
+        h=4,
         thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
         desc="Number of GeoIP addresses/networks currently loaded from the downloaded database. 0 until a MaxMind/ipinfo key is configured and a download has succeeded.",
     )
     geoip_files = b.stat(
         "GeoIP Table Files",
         sel("opnsense_firewall_geoip_files"),
-        unit="short", w=6, h=4,
+        unit="short",
+        w=6,
+        h=4,
         desc="Number of per-country GeoIP alias table files currently written. 0 until a MaxMind/ipinfo key is configured and a download has succeeded.",
     )
     geoip_age = b.stat(
         "GeoIP Database Age",
         f"(time() - {sel('opnsense_firewall_geoip_last_update_timestamp_seconds')}) / 3600",
-        unit="h", w=6, h=4,
-        thresholds=[{"color": "green", "value": None},
-                    {"color": "orange", "value": 24},
-                    {"color": "red", "value": 168}],
+        unit="h",
+        w=6,
+        h=4,
+        thresholds=[
+            {"color": "green", "value": None},
+            {"color": "orange", "value": 24},
+            {"color": "red", "value": 168},
+        ],
         desc=(
             "Hours since the GeoIP database last downloaded successfully. Absent "
             "entirely until the first successful download. A large or growing "
@@ -500,7 +642,8 @@ def build(b: Builder):
     geoip_last_update = b.table(
         "GeoIP Database Last Update",
         [epoch_ms(sel("opnsense_firewall_geoip_last_update_timestamp_seconds"))],
-        w=24, h=4,
+        w=24,
+        h=4,
         excludes=["__name__", "job", "instance"],
         renames={"opnsense_instance": "Instance", "Value": "Last Update"},
         unit_overrides={"Last Update": "dateTimeAsIso"},
@@ -513,9 +656,15 @@ def build(b: Builder):
     # ══════════════════════════════════════════════════════════════════════
     nat_rules = b.bargauge(
         "NAT Rules by Type",
-        [(f'sum {grp("type", "enabled")} ({sel("opnsense_firewall_nat_rules")})',
-          "{{type}} enabled={{enabled}}")],
-        unit="short", w=12, h=8,
+        [
+            (
+                f"sum {grp('type', 'enabled')} ({sel('opnsense_firewall_nat_rules')})",
+                "{{type}} enabled={{enabled}}",
+            )
+        ],
+        unit="short",
+        w=12,
+        h=8,
         desc=(
             "MVC-managed NAT rule counts by type (source_nat, d_nat, one_to_one, "
             "npt) and enabled state. Rules created before an admin migrated to the "
@@ -525,11 +674,16 @@ def build(b: Builder):
     )
     nat_rules_table = b.table(
         "NAT Rules — Detail",
-        [f'{sel("opnsense_firewall_nat_rules")}'],
-        w=12, h=8,
+        [f"{sel('opnsense_firewall_nat_rules')}"],
+        w=12,
+        h=8,
         excludes=["__name__", "job", "instance"],
-        renames={"type": "Type", "enabled": "Enabled",
-                 "opnsense_instance": "Instance", "Value": "Rules"},
+        renames={
+            "type": "Type",
+            "enabled": "Enabled",
+            "opnsense_instance": "Instance",
+            "Value": "Rules",
+        },
         sort_by="Type",
         desc="NAT rule counts by type and enabled state, one row per (type, enabled) pair.",
     )
@@ -537,7 +691,9 @@ def build(b: Builder):
     migration_rules = b.stat(
         "Legacy Firewall Rules",
         sel("opnsense_firewall_migration_legacy_rules"),
-        unit="short", w=12, h=4,
+        unit="short",
+        w=12,
+        h=4,
         desc=(
             "Rules still waiting for OPNsense's 26.7 MVC migration. The panel is empty "
             "on releases that do not expose the migration API."
@@ -546,7 +702,9 @@ def build(b: Builder):
     migration_outbound = b.stat(
         "Legacy Outbound NAT Rules",
         sel("opnsense_firewall_migration_legacy_outbound_nat_rules"),
-        unit="short", w=12, h=4,
+        unit="short",
+        w=12,
+        h=4,
         desc=(
             "Outbound NAT rules still waiting for OPNsense's 26.7 MVC migration. "
             "Zero means the migration debt is clear; no data means the API is absent."
@@ -562,14 +720,25 @@ def build(b: Builder):
     # navigate to a selection that matches nothing, which is precisely the #98 trap
     # this module's DEV constant exists for. The log-entries panel is the one panel
     # here in description space, so it gets the other one.
-    for panel in (pkt_pass_in, pkt_block_in, pkt_pass_out, pkt_block_out,
-                  bw_pass_in, bw_block_in, bw_pass_out, bw_block_out):
+    for panel in (
+        pkt_pass_in,
+        pkt_block_in,
+        pkt_pass_out,
+        pkt_block_out,
+        bw_pass_in,
+        bw_block_in,
+        bw_pass_out,
+        bw_block_out,
+    ):
         b.field_links(panel, [focus_device("interface")])
     b.field_links(iface_hits, [focus_interface()])
     for panel in (pkt_pass_in, pkt_block_out):
-        b.panel_links(panel, [
-            to_tab("Interface counters for this selection", "Network", "Interfaces"),
-        ])
+        b.panel_links(
+            panel,
+            [
+                to_tab("Interface counters for this selection", "Network", "Interfaces"),
+            ],
+        )
     # #523 dropped the "Firewall log events (per rule, per action)" links from
     # pkt_block_in and iface_hits. Those events are now two rows further down THIS tab
     # rather than on a separate Log-derived Events tab, so the link would navigate the
@@ -579,43 +748,59 @@ def build(b: Builder):
     # scroll past. The existing rows are regrouped and nothing else changes — no row
     # split, merged, renamed or reordered within its group, no panel moved between
     # rows — so this reads as a move.
-    b.tab("Firewall & PF", [
-        b.row("Traffic — Inbound Pass/Block (packets/s)",
-              [pkt_pass_in, pkt_block_in]),
-        b.row("Traffic — Outbound Pass/Block (packets/s)",
-              [pkt_pass_out, pkt_block_out]),
-        b.row("Traffic — Pass/Block Throughput (inbound)",
-              [bw_pass_in, bw_block_in]),
-        b.row("Traffic — Pass/Block Throughput (outbound)",
-              [bw_pass_out, bw_block_out]),
-        b.row("Interface Hits & PF State Table",
-              [iface_hits, pf_states_gauge, pf_states_ts, pf_iface_refs, pf_counters_cleared]),
-        b.row("PF State Table (pf-stats)",
-              [pf_entries, pf_state_ops]),
-        b.row("PF Counters",
-              [pf_counters_ts, pf_counters_tbl, pf_limit_tbl]),
-        b.row("PF Memory & Timeouts",
-              [pf_memory, pf_timeouts]),
-        b.row("pfTop API Fallback (sampled top 100)",
-              [pftop_states, pftop_talkers, pftop_overflow, pftop_cardinality],
-              present="has_pftop"),
-    ])
-    b.tab("Firewall Rules & NAT", [
-        b.row("Firewall Rules (top 20)",
-              [fw_rules_count, rules_configured, fw_rule_evals,
-               fw_rule_pkts, fw_rule_bytes,
-               fw_rule_states, fw_rule_pf, fw_rule_proto],
-              present="has_firewall_rules"),
-        b.row("GeoIP Alias-Database Freshness",
-              [geoip_usages, geoip_addresses, geoip_files, geoip_age, geoip_last_update]),
-        b.row("NAT Rule Inventory (details flag)",
-              [nat_rules, nat_rules_table],
-              present="has_firewall_nat_counts"),
-        b.row("26.7 Migration Debt", [migration_rules, migration_outbound]),
-        # #523: the filterlog and UPnP/NAT-PMP event rows used to sit on a separate
-        # Log-derived Events tab under an Observability domain. They describe the same
-        # subject as everything above — what pf did, and what state NAT is in — so they
-        # belong here, one scroll from the counters they explain.
-        log_events.firewall_row(b),
-        log_events.upnp_row(b),
-    ])
+    b.tab(
+        "Firewall & PF",
+        [
+            b.row("Traffic — Inbound Pass/Block (packets/s)", [pkt_pass_in, pkt_block_in]),
+            b.row("Traffic — Outbound Pass/Block (packets/s)", [pkt_pass_out, pkt_block_out]),
+            b.row("Traffic — Pass/Block Throughput (inbound)", [bw_pass_in, bw_block_in]),
+            b.row("Traffic — Pass/Block Throughput (outbound)", [bw_pass_out, bw_block_out]),
+            b.row(
+                "Interface Hits & PF State Table",
+                [iface_hits, pf_states_gauge, pf_states_ts, pf_iface_refs, pf_counters_cleared],
+            ),
+            b.row("PF State Table (pf-stats)", [pf_entries, pf_state_ops]),
+            b.row("PF Counters", [pf_counters_ts, pf_counters_tbl, pf_limit_tbl]),
+            b.row("PF Memory & Timeouts", [pf_memory, pf_timeouts]),
+            b.row(
+                "pfTop API Fallback (sampled top 100)",
+                [pftop_states, pftop_talkers, pftop_overflow, pftop_cardinality],
+                present="has_pftop",
+            ),
+        ],
+    )
+    b.tab(
+        "Firewall Rules & NAT",
+        [
+            b.row(
+                "Firewall Rules (top 20)",
+                [
+                    fw_rules_count,
+                    rules_configured,
+                    fw_rule_evals,
+                    fw_rule_pkts,
+                    fw_rule_bytes,
+                    fw_rule_states,
+                    fw_rule_pf,
+                    fw_rule_proto,
+                ],
+                present="has_firewall_rules",
+            ),
+            b.row(
+                "GeoIP Alias-Database Freshness",
+                [geoip_usages, geoip_addresses, geoip_files, geoip_age, geoip_last_update],
+            ),
+            b.row(
+                "NAT Rule Inventory (details flag)",
+                [nat_rules, nat_rules_table],
+                present="has_firewall_nat_counts",
+            ),
+            b.row("26.7 Migration Debt", [migration_rules, migration_outbound]),
+            # #523: the filterlog and UPnP/NAT-PMP event rows used to sit on a separate
+            # Log-derived Events tab under an Observability domain. They describe the same
+            # subject as everything above — what pf did, and what state NAT is in — so they
+            # belong here, one scroll from the counters they explain.
+            log_events.firewall_row(b),
+            log_events.upnp_row(b),
+        ],
+    )

@@ -38,10 +38,7 @@ class WrapperCase(unittest.TestCase):
         self.calls = Path(self.tmp.name) / "calls"
         # Stub power script: records its argv instead of touching Proxmox.
         self.power = Path(self.tmp.name) / "opnsense-testbed-power.sh"
-        self.power.write_text(
-            "#!/usr/bin/env bash\n"
-            f'printf "%s\\n" "$*" >> "{self.calls}"\n'
-        )
+        self.power.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "{self.calls}"\n')
         self.power.chmod(0o755)
         self.wrapper = Path(self.tmp.name) / "ci.sh"
         # Point the wrapper at the stubs without editing the shipped file. SELF
@@ -49,12 +46,8 @@ class WrapperCase(unittest.TestCase):
         # follow it to the same copy.
         source = (
             WRAPPER.read_text()
-            .replace(
-                "POWER=/usr/local/bin/opnsense-testbed-power.sh", f"POWER={self.power}"
-            )
-            .replace(
-                "SELF=/usr/local/bin/opnsense-testbed-ci.sh", f"SELF={self.wrapper}"
-            )
+            .replace("POWER=/usr/local/bin/opnsense-testbed-power.sh", f"POWER={self.power}")
+            .replace("SELF=/usr/local/bin/opnsense-testbed-ci.sh", f"SELF={self.wrapper}")
         )
         self.wrapper.write_text(source)
         self.wrapper.chmod(0o755)
@@ -83,9 +76,7 @@ class WrapperCase(unittest.TestCase):
             argv += ["-c", command]
         else:
             env["SSH_ORIGINAL_COMMAND"] = command
-        return subprocess.run(
-            argv, capture_output=True, text=True, env=env, check=False
-        )
+        return subprocess.run(argv, capture_output=True, text=True, env=env, check=False)
 
     def invoked(self):
         if not self.calls.exists():
@@ -206,8 +197,6 @@ class RefusedEverythingElse(WrapperCase):
                 self.assert_refused(command, "bad hold")
 
 
-
-
 class ReentryIsOnceOnly(WrapperCase):
     """The escalation must be structurally once-only.
 
@@ -238,7 +227,10 @@ class ReentryIsOnceOnly(WrapperCase):
             with self.subTest(bogus=bogus):
                 result = subprocess.run(
                     [str(self.wrapper), *bogus],
-                    capture_output=True, text=True, env=env, check=False,
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    check=False,
                 )
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(self.invoked(), [])

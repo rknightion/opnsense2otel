@@ -28,19 +28,33 @@ import build_dashboard  # noqa: E402
 NO_DESCRIPTION_NEEDED = {
     # A named percentage gauge on a UPS. Title + unit is the whole story, and the
     # threshold colours already encode the interpretation.
-    "NUT Battery Charge", "NUT Load", "APC Battery Charge", "APC Load",
+    "NUT Battery Charge",
+    "NUT Load",
+    "APC Battery Charge",
+    "APC Load",
     "Shared Memory Utilization",
     # Plain inventory counts: the title names the thing and the value is how many.
-    "Alias Tables", "Configured Feeds", "Total Entries", "Addresses Blocked",
-    "Peers Known", "Relays Known",
+    "Alias Tables",
+    "Configured Feeds",
+    "Total Entries",
+    "Addresses Blocked",
+    "Peers Known",
+    "Relays Known",
     # Binary service-state stats with value mappings already showing Running/Stopped.
-    "Service Running", "Plugin Service", "Backend (tailscaled)",
+    "Service Running",
+    "Plugin Service",
+    "Backend (tailscaled)",
     # Info tables: every column is a self-labelling string from the API.
-    "Node Info", "License",
+    "Node Info",
+    "License",
     # Direct read-outs of one metric whose title states the metric and whose unit
     # states the scale. Nothing about them is derived, aggregated or conditional.
-    "Gateway RTT", "Per-Peer Latency", "Memory Usage", "Message Size",
-    "Feed Entries / Addresses Blocked", "Configured Rules (enabled vs disabled)",
+    "Gateway RTT",
+    "Per-Peer Latency",
+    "Memory Usage",
+    "Message Size",
+    "Feed Entries / Addresses Blocked",
+    "Configured Rules (enabled vs disabled)",
     # Requests/sec per endpoint. The row it sits in ("API Requests (per endpoint)")
     # and the latency panel beside it carry the context.
     "API Request Rate (by endpoint)",
@@ -61,18 +75,20 @@ class PanelDescriptionTest(unittest.TestCase):
         cls.panels = [p for b in cls.builders for p in panels(b)]
 
     def test_every_panel_is_described_or_recorded_as_not_needing_one(self):
-        undecided = sorted({
-            p["title"] for p in self.panels
-            if not (p.get("description") or "").strip()
-            and p["title"] not in NO_DESCRIPTION_NEEDED
-        })
+        undecided = sorted(
+            {
+                p["title"]
+                for p in self.panels
+                if not (p.get("description") or "").strip()
+                and p["title"] not in NO_DESCRIPTION_NEEDED
+            }
+        )
         self.assertEqual(undecided, [])
 
     def test_the_no_description_list_is_not_stale(self):
         """An entry left behind after a panel gains a description (or is deleted)
         silently exempts a title that no longer needs exempting."""
-        empty = {p["title"] for p in self.panels
-                 if not (p.get("description") or "").strip()}
+        empty = {p["title"] for p in self.panels if not (p.get("description") or "").strip()}
         self.assertEqual(sorted(NO_DESCRIPTION_NEEDED - empty), [])
 
     def test_described_panels_are_a_large_majority(self):

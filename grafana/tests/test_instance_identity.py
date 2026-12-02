@@ -61,8 +61,22 @@ LOKI_LABEL = "service_instance_id"
 # `sort_desc(sum by (reason) (...))` drop tables whose inner `sum` was already
 # correct, which is a false positive that would have been "fixed" by wrapping a
 # clause round a function that does not take one.
-AGG_OPS = ("sum", "min", "max", "avg", "group", "stddev", "stdvar", "count",
-           "count_values", "bottomk", "topk", "quantile", "limitk", "limit_ratio")
+AGG_OPS = (
+    "sum",
+    "min",
+    "max",
+    "avg",
+    "group",
+    "stddev",
+    "stdvar",
+    "count",
+    "count_values",
+    "bottomk",
+    "topk",
+    "quantile",
+    "limitk",
+    "limit_ratio",
+)
 _AGG_RE = re.compile(r"\b(" + "|".join(AGG_OPS) + r")\b\s*(?:(by|without)\s*\(([^)]*)\))?\s*\(")
 
 # `Builder._query()` wraps EVERY Prometheus target in
@@ -109,7 +123,7 @@ FLEET_TOTAL_PANELS = {
     # it was previously counting instances the variable does not even select, which is
     # fleet-wide by omission, not the declaration this entry makes.
     "Plugins Installed But Not Scraped": "plugin-availability inventory; the per-instance "
-                                        "breakdown is the table in the same row",
+    "breakdown is the table in the same row",
 }
 
 # The phrase every fleet-total panel must carry, so the label is greppable and
@@ -146,7 +160,7 @@ def _postfix_clause(expr: str, open_paren: int):
         elif expr[i] == ")":
             depth -= 1
             if depth == 0:
-                tail = re.match(r"\s*(by|without)\s*\(([^)]*)\)", expr[i + 1:])
+                tail = re.match(r"\s*(by|without)\s*\(([^)]*)\)", expr[i + 1 :])
                 return (tail.group(1), tail.group(2)) if tail else (None, None)
     return None, None
 
@@ -203,9 +217,15 @@ def hidden_instance_tables(builder):
 # it), so a shared fixture would keep two boxes apart via the OTHER label space's
 # identity and pass a genuinely merging `without (opnsense_instance)` clause.
 def _fixture(label):
-    shared = {"interface": "LAN", "interface_description": "LAN", "mountpoint": "/",
-              "host": "192.168.1.10", "protocol": "tcp", "source": "netflow",
-              "counter": "state-mismatch"}
+    shared = {
+        "interface": "LAN",
+        "interface_description": "LAN",
+        "mountpoint": "/",
+        "host": "192.168.1.10",
+        "protocol": "tcp",
+        "source": "netflow",
+        "counter": "state-mismatch",
+    }
     return [{label: "fw-a", **shared}, {label: "fw-b", **shared}]
 
 
@@ -245,16 +265,20 @@ class InstanceIdentityTest(unittest.TestCase):
         cls.targets_by_uid = {spec.uid: panel_targets(b) for spec, b in cls.built}
         # Flat, but carrying the uid: a failure message has to name the dashboard, or
         # the reader greps a title that exists on the other file.
-        cls.targets = [(uid, title, is_loki, expr)
-                       for uid, targets in cls.targets_by_uid.items()
-                       for title, is_loki, expr in targets]
+        cls.targets = [
+            (uid, title, is_loki, expr)
+            for uid, targets in cls.targets_by_uid.items()
+            for title, is_loki, expr in targets
+        ]
 
     def panels(self):
         """Every panel element across the family, as (uid, element)."""
-        return [(spec.uid, element)
-                for spec, b in self.built
-                for element in b.elements.values()
-                if element["kind"] == "Panel"]
+        return [
+            (spec.uid, element)
+            for spec, b in self.built
+            for element in b.elements.values()
+            if element["kind"] == "Panel"
+        ]
 
     def _offenders(self, is_loki: bool):
         label = LOKI_LABEL if is_loki else PROM_LABEL
@@ -273,8 +297,7 @@ class InstanceIdentityTest(unittest.TestCase):
         make every assertion below vacuously pass on an empty scan."""
         self.assertGreater(len(self.targets), 900)
         self.assertTrue(any(loki for _, _, loki, _ in self.targets))
-        self.assertTrue(any(tuple(aggregations(expr))
-                            for _, _, _, expr in self.targets))
+        self.assertTrue(any(tuple(aggregations(expr)) for _, _, _, expr in self.targets))
 
     def test_the_scan_covers_every_dashboard_the_family_builds(self):
         """The guard for the #597 bug itself: a fixture that silently sees less than
@@ -313,9 +336,11 @@ class InstanceIdentityTest(unittest.TestCase):
         self.assertTrue(wrapped)
         for expr in wrapped[:50]:
             self.assertFalse(
-                any(destroys_identity(op, kind, labels, PROM_LABEL)
+                any(
+                    destroys_identity(op, kind, labels, PROM_LABEL)
                     for op, kind, labels in aggregations(expr)
-                    if (op, kind, labels) == WRAPPER),
+                    if (op, kind, labels) == WRAPPER
+                ),
                 f"wrapper treated as a merge in {expr}",
             )
 
@@ -356,14 +381,18 @@ class InstanceIdentityTest(unittest.TestCase):
         that gained a per-instance clause should leave the list, or the next reader
         believes a merge is happening that no longer is."""
         titles = {e["spec"]["title"] for _, e in self.panels()}
-        self.assertEqual(set(FLEET_TOTAL_PANELS) - titles, set(),
-                         "allowlisted panel titles that no longer exist")
+        self.assertEqual(
+            set(FLEET_TOTAL_PANELS) - titles, set(), "allowlisted panel titles that no longer exist"
+        )
         for title in FLEET_TOTAL_PANELS:
             exprs = [e for _, t, loki, e in self.targets if t == title and not loki]
             with self.subTest(title=title):
                 self.assertTrue(
-                    any(destroys_identity(op, kind, labels, PROM_LABEL)
-                        for expr in exprs for op, kind, labels in aggregations(expr)),
+                    any(
+                        destroys_identity(op, kind, labels, PROM_LABEL)
+                        for expr in exprs
+                        for op, kind, labels in aggregations(expr)
+                    ),
                     "allowlisted as a fleet total but no longer aggregates away "
                     "the instance — remove the entry",
                 )
@@ -403,10 +432,16 @@ class InstanceIdentityTest(unittest.TestCase):
         # emitted manifests against the same lists. A second copy here only ever meant
         # two files to bump for one change.
         self.assertEqual(len(exprs), len(RECORDING) + len(RULES))
-        self.assertGreater(len(RULES), 50, "RULES looks emptied or truncated; the "
-                                          "offender scan below would pass vacuously")
-        self.assertGreater(len(RECORDING), 10, "RECORDING looks emptied or truncated; the "
-                                              "offender scan below would pass vacuously")
+        self.assertGreater(
+            len(RULES),
+            50,
+            "RULES looks emptied or truncated; the offender scan below would pass vacuously",
+        )
+        self.assertGreater(
+            len(RECORDING),
+            10,
+            "RECORDING looks emptied or truncated; the offender scan below would pass vacuously",
+        )
         offenders = {
             name: f"{op} {kind or 'no-clause'}({','.join(sorted(labels))})"
             for name, expr in exprs
@@ -434,7 +469,8 @@ class InstanceIdentityTest(unittest.TestCase):
                 with self.subTest(dashboard=uid, panel=title, clause=f"{op} {kind}"):
                     series = output_series(fixture, kind, labels)
                     self.assertEqual(
-                        len(series), 2,
+                        len(series),
+                        2,
                         f"{title!r}: `{op} {kind} ({','.join(sorted(labels))})` fuses "
                         f"two appliances into one series; group by {label} as well",
                     )

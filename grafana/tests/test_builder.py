@@ -12,9 +12,7 @@ import builder as builder_mod  # noqa: E402
 from builder import Builder, sel  # noqa: E402
 
 
-STABLE_PREFIX = (
-    "max without (job, service_instance_id, service_name, service_version) ("
-)
+STABLE_PREFIX = "max without (job, service_instance_id, service_name, service_version) ("
 
 
 def query_model(panel):
@@ -40,27 +38,20 @@ class QuerySemanticsTest(unittest.TestCase):
     def test_prometheus_query_preserves_exporter_instance_while_removing_deployment_labels(self):
         builder = Builder()
 
-        query = builder._query(
-            'opnsense_up{opnsense_instance="edge",instance="exporter-a"}'
-        )
+        query = builder._query('opnsense_up{opnsense_instance="edge",instance="exporter-a"}')
 
         model = query["spec"]["query"]["spec"]
         self.assertEqual(
             model["expr"],
-            STABLE_PREFIX
-            + 'opnsense_up{opnsense_instance="edge",instance="exporter-a"})',
+            STABLE_PREFIX + 'opnsense_up{opnsense_instance="edge",instance="exporter-a"})',
         )
         self.assertNotIn("without (instance,", model["expr"])
 
     def test_stat_query_mode_follows_whether_the_panel_has_a_sparkline(self):
         builder = Builder()
         default_area = builder.stat("Default sparkline", "opnsense_load")
-        explicit_area = builder.stat(
-            "Explicit sparkline", "opnsense_temperature", graph="area"
-        )
-        current_card = builder.stat(
-            "Current status", "opnsense_up", graph="none"
-        )
+        explicit_area = builder.stat("Explicit sparkline", "opnsense_temperature", graph="area")
+        current_card = builder.stat("Current status", "opnsense_up", graph="none")
 
         for name in (default_area, explicit_area):
             model = query_model(builder.elements[name])
@@ -89,11 +80,15 @@ class QuerySemanticsTest(unittest.TestCase):
             builder.bargauge("Bar gauge", [(raw_expr, "up")], dedupe=False),
             builder.table("Table", [raw_expr], dedupe=False),
             builder.statetimeline(
-                "State timeline", [(raw_expr, "up")], {"1": ("Up", "green")},
+                "State timeline",
+                [(raw_expr, "up")],
+                {"1": ("Up", "green")},
                 dedupe=False,
             ),
             builder.statushistory(
-                "Status history", [(raw_expr, "up")], {"1": ("Up", "green")},
+                "Status history",
+                [(raw_expr, "up")],
+                {"1": ("Up", "green")},
                 dedupe=False,
             ),
             builder.piechart("Pie", [(raw_expr, "up")], dedupe=False),
@@ -121,10 +116,7 @@ class QuerySemanticsTest(unittest.TestCase):
                     for keyword in node.keywords
                     if keyword.arg in {"graph", "instant"}
                 }
-                if (
-                    keywords.get("graph", "area") == "area"
-                    and keywords.get("instant") is True
-                ):
+                if keywords.get("graph", "area") == "area" and keywords.get("instant") is True:
                     violations.append(f"{path.name}:{node.lineno}")
 
         self.assertEqual(violations, [])
@@ -220,7 +212,7 @@ class InstantQueryFormatTest(unittest.TestCase):
                 for q in el["spec"]["data"]["spec"]["queries"]:
                     model = q["spec"]["query"]["spec"]
                     if model.get("instant") and model.get("format") == "table":
-                        violations.append(f'{viz_group} {el["spec"]["title"]!r}')
+                        violations.append(f"{viz_group} {el['spec']['title']!r}")
         self.assertEqual(violations, [])
 
 
@@ -289,8 +281,11 @@ class TableValueColumnKeyTest(unittest.TestCase):
         header because each call site had to remember the rename."""
         b = Builder()
         name = b.table("T", [sel("opnsense_up")], renames={"Value": "V"})
-        org = next(t for t in b.elements[name]["spec"]["data"]["spec"]["transformations"]
-                   if t["group"] == "organize")
+        org = next(
+            t
+            for t in b.elements[name]["spec"]["data"]["spec"]["transformations"]
+            if t["group"] == "organize"
+        )
         self.assertEqual(org["spec"]["options"]["renameByName"]["opnsense_instance"], "Instance")
 
 
@@ -303,8 +298,11 @@ class StateTimelinePolarityTest(unittest.TestCase):
     def test_per_series_mapping_overrides_the_panel_wide_one(self):
         b = Builder()
         name = b.statetimeline(
-            "UPS", [(sel("opnsense_nut_status_online"), "online"),
-                    (sel("opnsense_nut_status_on_battery"), "on battery")],
+            "UPS",
+            [
+                (sel("opnsense_nut_status_online"), "online"),
+                (sel("opnsense_nut_status_on_battery"), "on battery"),
+            ],
             {"0": ("No", "green"), "1": ("Yes", "orange")},
             series_mappings={"online": {"0": ("No", "red"), "1": ("Yes", "green")}},
         )
@@ -316,9 +314,12 @@ class StateTimelinePolarityTest(unittest.TestCase):
 
     def test_a_series_mapping_for_a_legend_that_does_not_exist_fails_the_build(self):
         b = Builder()
-        b.statetimeline("UPS", [(sel("opnsense_nut_status_online"), "online")],
-                        {"0": ("No", "green"), "1": ("Yes", "orange")},
-                        series_mappings={"typo": {"0": ("No", "red")}})
+        b.statetimeline(
+            "UPS",
+            [(sel("opnsense_nut_status_online"), "online")],
+            {"0": ("No", "green"), "1": ("Yes", "orange")},
+            series_mappings={"typo": {"0": ("No", "red")}},
+        )
         self.assertTrue(b._table_key_violations)
 
     def test_an_empty_mapping_emits_no_dead_mapping_object(self):
@@ -344,23 +345,30 @@ class CoverageSourceTest(unittest.TestCase):
         b = Builder()
         b.sentinel("has_thing", metric="opnsense_thing_present")
         self.assertNotIn(
-            "opnsense_thing_present", "\n".join(b._exprs),
+            "opnsense_thing_present",
+            "\n".join(b._exprs),
             "a presence sentinel's query reached _exprs, which is what coverage() "
             "reads — the metric now satisfies the coverage gate without appearing "
-            "on any panel an operator can look at")
+            "on any panel an operator can look at",
+        )
         self.assertTrue(
             any("opnsense_thing_present" in str(v) for v in b.variables),
-            "the sentinel was not registered at all, so this test proves nothing")
+            "the sentinel was not registered at all, so this test proves nothing",
+        )
 
     def test_a_loki_sentinel_does_not_count_as_panel_coverage(self):
         b = Builder()
-        b.loki_sentinel("has_stream", label="opnsense_subsystem",
-                        matchers='opnsense_subsystem="thing"')
+        b.loki_sentinel(
+            "has_stream", label="opnsense_subsystem", matchers='opnsense_subsystem="thing"'
+        )
         self.assertNotIn("opnsense_subsystem", "\n".join(b._exprs))
-        self.assertNotIn("opnsense_subsystem", "\n".join(b._loki_exprs),
-                         "a Loki sentinel reached _loki_exprs; the log-stream "
-                         "coverage gate would then be satisfied by the probe for a "
-                         "stream rather than by a panel selecting it")
+        self.assertNotIn(
+            "opnsense_subsystem",
+            "\n".join(b._loki_exprs),
+            "a Loki sentinel reached _loki_exprs; the log-stream "
+            "coverage gate would then be satisfied by the probe for a "
+            "stream rather than by a panel selecting it",
+        )
 
     def test_a_panel_query_does_count(self):
         """The control. Without it the two tests above pass on an empty builder."""
@@ -445,9 +453,11 @@ class MinStepTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.panels = [p for _, b in build_dashboard.build_family()
-                      for p in (e["spec"] for e in b.elements.values()
-                                if e["kind"] == "Panel")]
+        cls.panels = [
+            p
+            for _, b in build_dashboard.build_family()
+            for p in (e["spec"] for e in b.elements.values() if e["kind"] == "Panel")
+        ]
 
     @staticmethod
     def _facts(panel):
@@ -460,8 +470,13 @@ class MinStepTest(unittest.TestCase):
     def test_no_prometheus_panel_pins_a_min_step(self):
         """The datasource owns this figure. A panel that pins one has silently
         forked from it and will not follow when it changes."""
-        pinned = sorted({p["title"] for p in self.panels
-                         if "prometheus" in self._facts(p)[0] and self._facts(p)[2]})
+        pinned = sorted(
+            {
+                p["title"]
+                for p in self.panels
+                if "prometheus" in self._facts(p)[0] and self._facts(p)[2]
+            }
+        )
         self.assertEqual(pinned, [])
 
     def test_loki_range_panels_keep_their_floor(self):

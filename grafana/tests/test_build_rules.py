@@ -83,7 +83,8 @@ class TierAwareStalenessToleranceTest(unittest.TestCase):
             with self.subTest(tier=tier):
                 fires_at = self.threshold * interval + self.slack
                 self.assertGreater(
-                    missed_intervals(fires_at + 1, interval, self.slack), self.threshold)
+                    missed_intervals(fires_at + 1, interval, self.slack), self.threshold
+                )
                 # And it must be reachable in bounded time, not "eventually".
                 self.assertLess(fires_at, 60 * 60)
 
@@ -103,7 +104,9 @@ class TierAwareStalenessToleranceTest(unittest.TestCase):
         self.assertIn("collector_last_poll_timestamp_seconds", never["A"])
         self.assertIn(
             "unless on(opnsense_instance, collector) "
-            "opnsense_exporter_collector_snapshot_timestamp_seconds", never["A"])
+            "opnsense_exporter_collector_snapshot_timestamp_seconds",
+            never["A"],
+        )
 
     def test_endpoint_errors_window_stays_short(self):
         # #94: an increase() window as long as `for` keeps the condition true for a
@@ -172,7 +175,7 @@ class CARPTransitionAlertTest(unittest.TestCase):
         # interface, so grouping by vhid alone would merge two independent VIPs.
         self.assertEqual(
             rule["A"],
-            'sum by (opnsense_instance, interface, vhid) '
+            "sum by (opnsense_instance, interface, vhid) "
             '(increase(opnsense_log_events_carp_total{event="state_changed"}[15m]))',
         )
         # Strict >3 means four or more state changes in the window. A single clean
@@ -190,7 +193,7 @@ class CARPTransitionAlertTest(unittest.TestCase):
 
         self.assertEqual(
             rule["A"],
-            'sum by (opnsense_instance) '
+            "sum by (opnsense_instance) "
             '(increase(opnsense_log_events_carp_total{event="demoted"}[15m]))',
         )
         # Strict >3 means four or more demotions in the window. NOT >0: the #405 capture
@@ -207,13 +210,16 @@ class CARPTransitionAlertTest(unittest.TestCase):
         any threshold >= 1 on a bare rate() of a rare transition event can never fire and
         the alert is silently dead forever. A count-over-window threshold must therefore
         use increase(). Guards both CARP rules and the dpinger sibling they were modelled on."""
-        for title in ("OPNsenseCARPStateFlapping",
-                      "OPNsenseCARPUnexpectedDemotion",
-                      "OPNsenseGatewayAlarmFlapping"):
+        for title in (
+            "OPNsenseCARPStateFlapping",
+            "OPNsenseCARPUnexpectedDemotion",
+            "OPNsenseGatewayAlarmFlapping",
+        ):
             rule = rule_by_title(title)
             if rule["params"][0] >= 1:
                 self.assertIn(
-                    "increase(", rule["A"],
+                    "increase(",
+                    rule["A"],
                     f"{title} applies a threshold of {rule['params'][0]} to an expression "
                     "that is not an increase() over the window; a per-second rate of a rare "
                     "event never reaches 1, so this alert could never fire",
@@ -234,7 +240,7 @@ class CARPTransitionAlertTest(unittest.TestCase):
         for title in ("OPNsenseCARPStateFlapping", "OPNsenseCARPUnexpectedDemotion"):
             expr = rule_by_title(title)["A"]
             for forbidden in ("reason", "reason_class", "cause", "delta"):
-                self.assertNotIn(f'{forbidden}=', expr)
+                self.assertNotIn(f"{forbidden}=", expr)
 
 
 class GatewayAlarmFlapAlertTest(unittest.TestCase):
@@ -243,7 +249,7 @@ class GatewayAlarmFlapAlertTest(unittest.TestCase):
 
         self.assertEqual(
             rule["A"],
-            'sum by (opnsense_instance, gateway) '
+            "sum by (opnsense_instance, gateway) "
             '(increase(opnsense_log_events_gateway_total{event="alarm_started"}[15m]))',
         )
         # Grafana's strict greater-than comparator with 2 means three or more
@@ -275,17 +281,24 @@ def _flow_doc_dead_hook_query():
     match = re.search(
         r"```promql\n(max by \(opnsense_instance, interface, device\) \(.*?"
         r"opnsense_netflow_capture_active_timeout_seconds < 2700\).*?)\n```",
-        text, re.DOTALL,
+        text,
+        re.DOTALL,
     )
     if not match:
         raise AssertionError(
             "docs/flow.md no longer contains the #368 dead-hook detector query in the "
-            "expected form - update this extractor or restore the doc")
+            "expected form - update this extractor or restore the doc"
+        )
     return match.group(1)
 
 
-def _dead_hook_clauses(capture_expected, has_interface_info, packets_increase_45m,
-                        firewall_bytes_increase_45m, active_timeout_seconds):
+def _dead_hook_clauses(
+    capture_expected,
+    has_interface_info,
+    packets_increase_45m,
+    firewall_bytes_increase_45m,
+    active_timeout_seconds,
+):
     """Python mirror of the four `and`-chained PromQL clauses (no Prometheus engine is
     available to this test suite - see the tier-aware staleness tests above for the
     established pattern). Returns whether a row would exist for the candidate
@@ -342,11 +355,15 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
         self.assertIn("opnsense_netflow_capture_expected == 1", a)
         self.assertIn("group_left (device) opnsense_flow_interface_info", a)
         self.assertIn(
-            'label_join(increase(opnsense_netflow_cache_packets_total[45m]), '
-            '"device", "", "interface") == 0', a)
+            "label_join(increase(opnsense_netflow_cache_packets_total[45m]), "
+            '"device", "", "interface") == 0',
+            a,
+        )
         self.assertIn(
-            'label_join(increase(opnsense_firewall_in_ipv4_pass_bytes_total[45m]), '
-            '"device", "", "interface") > 0', a)
+            "label_join(increase(opnsense_firewall_in_ipv4_pass_bytes_total[45m]), "
+            '"device", "", "interface") > 0',
+            a,
+        )
         self.assertIn("opnsense_netflow_capture_active_timeout_seconds < 2700", a)
 
     def test_never_infers_loss_from_netflow_source_id(self):
@@ -363,9 +380,12 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
         # The exact #368 finding: AAISP/pppoe0 configured, joined, its own cache node
         # flat, pf still passing bytes, default 1800s active timeout.
         cond = _dead_hook_clauses(
-            capture_expected=1, has_interface_info=True,
-            packets_increase_45m=0, firewall_bytes_increase_45m=100_000,
-            active_timeout_seconds=1800)
+            capture_expected=1,
+            has_interface_info=True,
+            packets_increase_45m=0,
+            firewall_bytes_increase_45m=100_000,
+            active_timeout_seconds=1800,
+        )
         self.assertTrue(cond)
         states = _simulate_for_duration([cond] * (self.for_min + 5), self.for_min)
         self.assertEqual(states[0], "Pending")
@@ -376,9 +396,12 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
         # Configured and joined, own cache node flat too - but pf shows nothing
         # crossed the device either, so it's quiet, not dead.
         cond = _dead_hook_clauses(
-            capture_expected=1, has_interface_info=True,
-            packets_increase_45m=0, firewall_bytes_increase_45m=0,
-            active_timeout_seconds=1800)
+            capture_expected=1,
+            has_interface_info=True,
+            packets_increase_45m=0,
+            firewall_bytes_increase_45m=0,
+            active_timeout_seconds=1800,
+        )
         self.assertFalse(cond)
         states = _simulate_for_duration([cond] * (self.for_min + 5), self.for_min)
         self.assertTrue(all(s == "Normal" for s in states))
@@ -386,9 +409,12 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
     def test_disabled_hook_stays_normal(self):
         # Not configured for capture at all - clause 1 excludes it up front.
         cond = _dead_hook_clauses(
-            capture_expected=0, has_interface_info=True,
-            packets_increase_45m=0, firewall_bytes_increase_45m=100_000,
-            active_timeout_seconds=1800)
+            capture_expected=0,
+            has_interface_info=True,
+            packets_increase_45m=0,
+            firewall_bytes_increase_45m=100_000,
+            active_timeout_seconds=1800,
+        )
         self.assertFalse(cond)
         states = _simulate_for_duration([cond] * (self.for_min + 5), self.for_min)
         self.assertTrue(all(s == "Normal" for s in states))
@@ -398,9 +424,12 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
         # never gets published and the group_left join has nothing to match -
         # clause 1 drops the series before the rest of the chain ever runs.
         cond = _dead_hook_clauses(
-            capture_expected=1, has_interface_info=False,
-            packets_increase_45m=0, firewall_bytes_increase_45m=100_000,
-            active_timeout_seconds=1800)
+            capture_expected=1,
+            has_interface_info=False,
+            packets_increase_45m=0,
+            firewall_bytes_increase_45m=100_000,
+            active_timeout_seconds=1800,
+        )
         self.assertFalse(cond)
         states = _simulate_for_duration([cond] * (self.for_min + 5), self.for_min)
         self.assertTrue(all(s == "Normal" for s in states))
@@ -410,9 +439,12 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
         # active timeout (here 3600s) is at least the 45m/2700s observation window,
         # so clause 4 withdraws the query rather than call 45m of silence proven.
         cond = _dead_hook_clauses(
-            capture_expected=1, has_interface_info=True,
-            packets_increase_45m=0, firewall_bytes_increase_45m=100_000,
-            active_timeout_seconds=3600)
+            capture_expected=1,
+            has_interface_info=True,
+            packets_increase_45m=0,
+            firewall_bytes_increase_45m=100_000,
+            active_timeout_seconds=3600,
+        )
         self.assertFalse(cond)
         states = _simulate_for_duration([cond] * (self.for_min + 5), self.for_min)
         self.assertTrue(all(s == "Normal" for s in states))
@@ -422,13 +454,19 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
         # _simulate_for_duration never changes labels mid-run, so "resolves" here
         # is the SAME alert instance clearing, not a different one going quiet.
         dead = _dead_hook_clauses(
-            capture_expected=1, has_interface_info=True,
-            packets_increase_45m=0, firewall_bytes_increase_45m=100_000,
-            active_timeout_seconds=1800)
+            capture_expected=1,
+            has_interface_info=True,
+            packets_increase_45m=0,
+            firewall_bytes_increase_45m=100_000,
+            active_timeout_seconds=1800,
+        )
         recovered = _dead_hook_clauses(
-            capture_expected=1, has_interface_info=True,
-            packets_increase_45m=500, firewall_bytes_increase_45m=100_000,
-            active_timeout_seconds=1800)
+            capture_expected=1,
+            has_interface_info=True,
+            packets_increase_45m=500,
+            firewall_bytes_increase_45m=100_000,
+            active_timeout_seconds=1800,
+        )
         self.assertTrue(dead)
         self.assertFalse(recovered)
 
@@ -440,19 +478,15 @@ class NetFlowHookDeadAlertTest(unittest.TestCase):
 
 class GrafanaManagedRuleGenerationTest(unittest.TestCase):
     def test_vpn_down_counts_preserve_zero_for_healthy_configured_instances(self):
-        expressions = {
-            rule["metric"]: rule["expr"] for rule in build_rules.RECORDING
-        }
+        expressions = {rule["metric"]: rule["expr"] for rule in build_rules.RECORDING}
 
         self.assertEqual(
             expressions["instance:opnsense_ipsec_tunnels_down:count"],
-            "sum by (opnsense_instance) "
-            "(opnsense_ipsec_phase1_status == bool 0)",
+            "sum by (opnsense_instance) (opnsense_ipsec_phase1_status == bool 0)",
         )
         self.assertEqual(
             expressions["instance:opnsense_wireguard_peers_down:count"],
-            "sum by (opnsense_instance) "
-            "(opnsense_wireguard_peer_status == bool 0)",
+            "sum by (opnsense_instance) (opnsense_wireguard_peer_status == bool 0)",
         )
 
     def test_recording_rules_use_instant_queries_without_changing_rule_inventory(self):
@@ -461,8 +495,10 @@ class GrafanaManagedRuleGenerationTest(unittest.TestCase):
             try:
                 build_rules.HERE = tmp
                 outdir, written = build_rules.emit_grafana_managed(
-                    "test-prometheus", "test-opnsense2otel-alerts", stack=False,
-        health_folder="test-opnsense-health-alerts"
+                    "test-prometheus",
+                    "test-opnsense2otel-alerts",
+                    stack=False,
+                    health_folder="test-opnsense-health-alerts",
                 )
             finally:
                 build_rules.HERE = original_here
@@ -470,9 +506,7 @@ class GrafanaManagedRuleGenerationTest(unittest.TestCase):
             manifests = [json.loads(Path(path).read_text()) for path in written]
 
         alerts = [manifest for manifest in manifests if manifest["kind"] == "AlertRule"]
-        recordings = [
-            manifest for manifest in manifests if manifest["kind"] == "RecordingRule"
-        ]
+        recordings = [manifest for manifest in manifests if manifest["kind"] == "RecordingRule"]
 
         # One manifest per source rule, no more and no fewer. This used to pin
         # literal counts (29 and 13) and simply rotted: adding a rule failed a
@@ -486,13 +520,9 @@ class GrafanaManagedRuleGenerationTest(unittest.TestCase):
         self.assertGreaterEqual(len(build_rules.RECORDING), 12)
         self.assertEqual(Path(outdir).name, "grafana-managed")
 
-        expected_expressions = {
-            rule["metric"]: rule["expr"] for rule in build_rules.RECORDING
-        }
+        expected_expressions = {rule["metric"]: rule["expr"] for rule in build_rules.RECORDING}
         actual_expressions = {
-            manifest["spec"]["metric"]: manifest["spec"]["expressions"]["A"][
-                "model"
-            ]["expr"]
+            manifest["spec"]["metric"]: manifest["spec"]["expressions"]["A"]["model"]["expr"]
             for manifest in recordings
         }
         self.assertEqual(actual_expressions, expected_expressions)
@@ -555,9 +585,12 @@ class ExporterDisappearanceTest(unittest.TestCase):
         expr = rule_by_title("OPNsenseExporterInstanceMissing")["A"]
         self.assertIn("present_over_time(opnsense_up[", expr)
         self.assertIn("unless", expr)
-        self.assertIn("opnsense_instance", expr,
-                      "the surviving series must be keyed on instance, or the alert "
-                      "cannot say WHICH exporter went away")
+        self.assertIn(
+            "opnsense_instance",
+            expr,
+            "the surviving series must be keyed on instance, or the alert "
+            "cannot say WHICH exporter went away",
+        )
 
     def test_it_raises_one_alert_per_instance_not_per_historical_label_set(self):
         """present_over_time yields one series per distinct LABEL SET, not per
@@ -598,11 +631,16 @@ class ExporterDisappearanceTest(unittest.TestCase):
         removal. That is a real operational cost, so the description must state the
         window rather than leaving an operator to discover it from a page."""
         desc = rule_by_title("OPNsenseExporterInstanceMissing")["description"]
-        lookback = re.search(r"present_over_time\(opnsense_up\[(\w+)\]", 
-                             rule_by_title("OPNsenseExporterInstanceMissing")["A"]).group(1)
-        self.assertIn(lookback, desc,
-                      "the description must name the same lookback the expression uses, "
-                      "so the decommission behaviour is discoverable without reading PromQL")
+        lookback = re.search(
+            r"present_over_time\(opnsense_up\[(\w+)\]",
+            rule_by_title("OPNsenseExporterInstanceMissing")["A"],
+        ).group(1)
+        self.assertIn(
+            lookback,
+            desc,
+            "the description must name the same lookback the expression uses, "
+            "so the decommission behaviour is discoverable without reading PromQL",
+        )
 
 
 class SelfHealthFolderRoutingTest(unittest.TestCase):
@@ -632,16 +670,21 @@ class SelfHealthFolderRoutingTest(unittest.TestCase):
             if build_rules.is_self_health_expr(rule["A"]):
                 with self.subTest(rule=rule["title"]):
                     self.assertEqual(
-                        self._folder(rule), self.HEALTH,
+                        self._folder(rule),
+                        self.HEALTH,
                         f"{rule['title']} reads only exporter self-metrics but is "
-                        "routed to the firewall folder")
+                        "routed to the firewall folder",
+                    )
 
     def test_the_two_opnsense_up_rules_are_declared_self_health(self):
         by_title = {r["title"]: r for r in build_rules.RULES}
         for title in ("OPNsenseExporterDown", "OPNsenseExporterInstanceMissing"):
             with self.subTest(title=title):
-                self.assertEqual(self._folder(by_title[title]), self.HEALTH,
-                                 f"{title} is about the exporter, not the firewall")
+                self.assertEqual(
+                    self._folder(by_title[title]),
+                    self.HEALTH,
+                    f"{title} is about the exporter, not the firewall",
+                )
 
     def test_firewall_rules_stay_in_the_firewall_folder(self):
         """The control. Without it, a `rule_folder` that always returned HEALTH
@@ -655,14 +698,14 @@ class SelfHealthFolderRoutingTest(unittest.TestCase):
         """Recording rules are sorted by the same rule; all 14 derive from firewall
         metrics, so the health folder holds none. If that changes, this fails and
         the new rule needs a deliberate decision rather than a default."""
-        moved = [r["metric"] for r in build_rules.RECORDING
-                 if self._folder(r) == self.HEALTH]
+        moved = [r["metric"] for r in build_rules.RECORDING if self._folder(r) == self.HEALTH]
         self.assertEqual(moved, [])
 
     def test_both_folders_are_emitted_and_every_rule_resolves_to_one(self):
         import glob
         import json
         import os
+
         manifest_dir = os.path.join(ALERTS_DIR, "grafana-managed")
         folders, rule_folders = set(), set()
         for path in glob.glob(os.path.join(manifest_dir, "*.json")):
@@ -673,10 +716,15 @@ class SelfHealthFolderRoutingTest(unittest.TestCase):
             else:
                 rule_folders.add(doc["metadata"]["labels"]["grafana.app/folder"])
         self.assertEqual(folders, {self.OPS, self.HEALTH})
-        self.assertTrue(rule_folders <= folders,
-                        f"rules reference folders with no manifest: {rule_folders - folders}")
-        self.assertIn(self.HEALTH, rule_folders,
-                      "the health folder manifest ships but no rule is routed to it")
+        self.assertTrue(
+            rule_folders <= folders,
+            f"rules reference folders with no manifest: {rule_folders - folders}",
+        )
+        self.assertIn(
+            self.HEALTH,
+            rule_folders,
+            "the health folder manifest ships but no rule is routed to it",
+        )
 
 
 class StackRebootToleranceTest(unittest.TestCase):
@@ -690,7 +738,9 @@ class StackRebootToleranceTest(unittest.TestCase):
             try:
                 build_rules.HERE = tmp
                 _, written = build_rules.emit_grafana_managed(
-                    "test-prometheus", "test-ops", stack=stack,
+                    "test-prometheus",
+                    "test-ops",
+                    stack=stack,
                     health_folder="test-health",
                 )
                 manifests = [json.loads(Path(p).read_text()) for p in written]
@@ -710,7 +760,8 @@ class StackRebootToleranceTest(unittest.TestCase):
         # any value of it, including 0, which is the regression it exists to catch.
         self.assertEqual(build_rules.STACK_MIN_FOR_MIN, 10)
         short = [
-            m["metadata"]["name"] for m in self._emit(stack=True)
+            m["metadata"]["name"]
+            for m in self._emit(stack=True)
             if 0 < self._minutes(m["spec"]["for"]) < 10
         ]
         self.assertEqual(short, [], f"below the reboot floor in --stack mode: {short}")
@@ -720,29 +771,23 @@ class StackRebootToleranceTest(unittest.TestCase):
         # Flooring them would turn "flapping" into "flapping continuously for ten
         # minutes", which is a different alert.
         instant = {
-            m["metadata"]["name"] for m in self._emit(stack=False)
-            if m["spec"]["for"] == "0s"
+            m["metadata"]["name"] for m in self._emit(stack=False) if m["spec"]["for"] == "0s"
         }
         self.assertTrue(instant, "no instant rules left to guard the floor against")
         still_instant = {
-            m["metadata"]["name"] for m in self._emit(stack=True)
-            if m["spec"]["for"] == "0s"
+            m["metadata"]["name"] for m in self._emit(stack=True) if m["spec"]["for"] == "0s"
         }
         self.assertEqual(instant, still_instant)
 
     def test_shipped_profile_keeps_its_own_defaults(self):
         # The floor is deployment-specific. Without --stack nothing moves, so the
         # committed manifests and the published runbook stay as authored.
-        generic = {
-            m["metadata"]["name"]: m["spec"]["for"] for m in self._emit(stack=False)
-        }
+        generic = {m["metadata"]["name"]: m["spec"]["for"] for m in self._emit(stack=False)}
         authored = {
-            rule["name"]: build_rules.grafana_for(rule["for_min"])
-            for rule in build_rules.RULES
+            rule["name"]: build_rules.grafana_for(rule["for_min"]) for rule in build_rules.RULES
         }
         self.assertEqual(generic, authored)
         self.assertTrue(
-            any(0 < self._minutes(v) < build_rules.STACK_MIN_FOR_MIN
-                for v in generic.values()),
+            any(0 < self._minutes(v) < build_rules.STACK_MIN_FOR_MIN for v in generic.values()),
             "no sub-floor default left, so this test no longer proves anything",
         )
