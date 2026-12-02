@@ -420,43 +420,6 @@ jobs:
         if: always()
         run: kind delete cluster --name chart-contract
 
-  # Test coverage -> Codacy. Deliberately NOT in ci-success's `needs`: coverage reporting is
-  # informational, so a Codacy outage — or a fork PR with no secret — must never block merges or
-  # Renovate automerge. Generates an atomic coverage profile and uploads via the pinned official
-  # reporter action (no curl|bash, which zizmor flags). The action derives provider/owner/repo from
-  # the GitHub context, so the account token is the only Codacy input needed.
-  coverage:
-    name: Coverage to Codacy
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    needs: [changes]
-    if: >-
-      (github.event_name == 'push' || github.event_name == 'pull_request')
-      && needs.changes.outputs.app == 'true'
-    env:
-      CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-
-      - uses: rknightion/.github/.github/actions/setup-just@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
-
-      - name: Generate coverage profile
-        run: just test-coverage
-
-      - name: Upload coverage to Codacy
-        if: ${{ env.CODACY_PROJECT_TOKEN != '' }}   # skip on fork PRs (secret unavailable)
-        uses: codacy/codacy-coverage-reporter-action@89d6c85cfafaec52c72b6c5e8b2878d33104c699 # v1.3.0
-        with:
-          project-token: ${{ env.CODACY_PROJECT_TOKEN }}
-          coverage-reports: coverage.out
-          force-coverage-parser: go
-
   # Dependency vulnerability scan against the Go vulnerability database.
   # Its pin is declared and Renovate-managed in the justfile with the other tooling.
   govulncheck:
@@ -552,7 +515,7 @@ jobs:
   # Single required status check. Branch protection on `main` requires ONLY this job, so the gate's
   # jobs can be renamed without re-touching protection. It fails if any required job failed or was
   # cancelled; the main-only publish jobs are not depended on here, so a PR still passes. Renovate's
-  # automerge waits for this to go green. NOTE: `coverage` is intentionally absent from `needs`.
+  # automerge waits for this to go green.
   ci-success:
     name: ci-success
     runs-on: ubuntu-26.04
