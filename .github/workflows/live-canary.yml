@@ -447,7 +447,7 @@ jobs:
           printf '\n<!-- canary-fingerprint: %s -->\n' "$combined" >> out/report.md
 
           if [ -z "$existing" ]; then
-            gh issue create --title "$title" --label api-drift --body-file out/report.md
+            gh issue create --title "$title" --label api-drift --label needs-triage --body-file out/report.md
             exit 0
           fi
 
