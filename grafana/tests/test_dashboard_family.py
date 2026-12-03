@@ -16,6 +16,7 @@ that can be *confidently wrong* after a split:
 * nothing may be lost in transit. Every leaf tab and every panel that existed
   before must exist on exactly one of the two dashboards.
 """
+
 import sys
 import unittest
 from pathlib import Path
@@ -46,17 +47,37 @@ class FamilyShapeTest(unittest.TestCase):
 
     def test_self_observability_tabs_live_on_the_health_dashboard(self):
         _, health = self.by_uid[uids.HEALTH_UID]
-        self.assertEqual(set(leaf_titles(health)), {
-            "Overview", "Scrape & Poll", "OPNsense API", "Metrics & OTLP",
-            "Log Shipping", "Flow Pipeline", "Exporter Runtime", "Recording rules"})
+        self.assertEqual(
+            set(leaf_titles(health)),
+            {
+                "Overview",
+                "Scrape & Poll",
+                "OPNsense API",
+                "Metrics & OTLP",
+                "Log Shipping",
+                "Flow Pipeline",
+                "Exporter Runtime",
+                "Recording rules",
+            },
+        )
 
     def test_they_are_gone_from_the_main_dashboard(self):
         _, main = self.by_uid[uids.MAIN_UID]
-        moved = {"Scrape & Poll", "OPNsense API", "Metrics & OTLP", "Log Shipping",
-                 "Flow Pipeline", "Exporter Runtime", "Recording rules"}
-        self.assertEqual(moved & set(leaf_titles(main)), set(),
-                         "a moved tab is still on the main dashboard; it would be "
-                         "built twice and the two copies would drift")
+        moved = {
+            "Scrape & Poll",
+            "OPNsense API",
+            "Metrics & OTLP",
+            "Log Shipping",
+            "Flow Pipeline",
+            "Exporter Runtime",
+            "Recording rules",
+        }
+        self.assertEqual(
+            moved & set(leaf_titles(main)),
+            set(),
+            "a moved tab is still on the main dashboard; it would be "
+            "built twice and the two copies would drift",
+        )
 
     # "Overview" is the one title both dashboards carry, and it is deliberate: each
     # answers "what should I look at first" for its own reader. Every other leaf title
@@ -69,9 +90,9 @@ class FamilyShapeTest(unittest.TestCase):
             for title in leaf_titles(b):
                 if title in self.SHARED_LEAF_TITLES:
                     continue
-                self.assertNotIn(title, seen,
-                                 f"leaf tab {title!r} is on both {seen.get(title)} "
-                                 f"and {spec.uid}")
+                self.assertNotIn(
+                    title, seen, f"leaf tab {title!r} is on both {seen.get(title)} and {spec.uid}"
+                )
                 seen[title] = spec.uid
 
     def test_a_summary_tile_shared_with_the_health_dashboard_is_the_same_panel(self):
@@ -88,10 +109,14 @@ class FamilyShapeTest(unittest.TestCase):
         _, main = self.by_uid[uids.MAIN_UID]
         _, health = self.by_uid[uids.HEALTH_UID]
         overview = [t for t in main.tabs if t["spec"]["title"] == "Overview"][0]
-        row = [r for r in overview["spec"]["layout"]["spec"]["rows"]
-               if r["spec"]["title"] == "Exporter Health"][0]
-        summary = {item["spec"]["element"]["name"]
-                   for item in row["spec"]["layout"]["spec"]["items"]}
+        row = [
+            r
+            for r in overview["spec"]["layout"]["spec"]["rows"]
+            if r["spec"]["title"] == "Exporter Health"
+        ][0]
+        summary = {
+            item["spec"]["element"]["name"] for item in row["spec"]["layout"]["spec"]["items"]
+        }
         health_by_title = {p["spec"]["title"]: p for p in health.elements.values()}
         shared = 0
         for name in summary:
@@ -100,16 +125,24 @@ class FamilyShapeTest(unittest.TestCase):
             if twin is None:
                 continue
             shared += 1
-            self.assertEqual(panel["spec"]["data"], twin["spec"]["data"],
-                             f"{panel['spec']['title']!r} queries different data on the "
-                             "two dashboards; it is meant to be one definition rendered "
-                             "twice")
-            self.assertEqual(panel["spec"]["description"], twin["spec"]["description"],
-                             f"{panel['spec']['title']!r} has drifted in description "
-                             "between the two dashboards")
-        self.assertEqual(shared, 3,
-                         "expected the three exporter_health_tiles() panels to appear "
-                         f"on both dashboards, found {shared}")
+            self.assertEqual(
+                panel["spec"]["data"],
+                twin["spec"]["data"],
+                f"{panel['spec']['title']!r} queries different data on the "
+                "two dashboards; it is meant to be one definition rendered "
+                "twice",
+            )
+            self.assertEqual(
+                panel["spec"]["description"],
+                twin["spec"]["description"],
+                f"{panel['spec']['title']!r} has drifted in description between the two dashboards",
+            )
+        self.assertEqual(
+            shared,
+            3,
+            "expected the three exporter_health_tiles() panels to appear "
+            f"on both dashboards, found {shared}",
+        )
 
 
 class CoverageSurvivesTheSplitTest(unittest.TestCase):
@@ -122,27 +155,33 @@ class CoverageSurvivesTheSplitTest(unittest.TestCase):
     def test_the_main_dashboard_alone_does_not(self):
         """The control. If this passed, nothing had actually moved."""
         main = build_dashboard.build_family()[0][1]
-        self.assertNotEqual(build_dashboard.coverage(main), [],
-                            "the main dashboard alone still covers the whole "
-                            "catalogue, so no self-metric panel moved")
+        self.assertNotEqual(
+            build_dashboard.coverage(main),
+            [],
+            "the main dashboard alone still covers the whole "
+            "catalogue, so no self-metric panel moved",
+        )
 
 
 class HealthLinkTest(unittest.TestCase):
     """#419's reserved contract, discharged."""
 
     def test_the_health_destination_now_exists(self):
-        self.assertTrue(uids.DESTINATIONS[uids.HEALTH_UID].exists,
-                        "the health dashboard is generated but its registry entry "
-                        "still says exists=False, so no link to it may be emitted")
+        self.assertTrue(
+            uids.DESTINATIONS[uids.HEALTH_UID].exists,
+            "the health dashboard is generated but its registry entry "
+            "still says exists=False, so no link to it may be emitted",
+        )
 
     def test_main_links_to_health_and_health_links_back(self):
         by_uid = {spec.uid: b for spec, b in build_dashboard.build_family()}
-        for source, target in ((uids.MAIN_UID, uids.HEALTH_UID),
-                               (uids.HEALTH_UID, uids.MAIN_UID)):
+        for source, target in ((uids.MAIN_UID, uids.HEALTH_UID), (uids.HEALTH_UID, uids.MAIN_UID)):
             with self.subTest(source=source):
                 urls = [link["url"] for link in by_uid[source].links]
-                self.assertTrue(any(u.startswith(f"/d/{target}?") for u in urls),
-                                f"{source} has no dashboard link to {target}: {urls}")
+                self.assertTrue(
+                    any(u.startswith(f"/d/{target}?") for u in urls),
+                    f"{source} has no dashboard link to {target}: {urls}",
+                )
 
     def test_the_cross_links_carry_context(self):
         """A link that drops the instance lands on another firewall's data (#419)."""
@@ -169,22 +208,31 @@ class MainKeepsAHealthSummaryTest(unittest.TestCase):
         cls.main = build_dashboard.build_family()[0][1]
 
     def test_the_overview_tab_has_an_exporter_health_row(self):
-        overview = [t for t in self.main.tabs
-                    if t["spec"]["title"] == "Overview"]
+        overview = [t for t in self.main.tabs if t["spec"]["title"] == "Overview"]
         self.assertTrue(overview, "the main dashboard lost its Overview tab")
         rows = overview[0]["spec"]["layout"]["spec"]["rows"]
         titles = [r["spec"]["title"] for r in rows]
-        self.assertIn("Exporter Health", titles,
-                      f"no exporter-health summary row on the main Overview: {titles}")
+        self.assertIn(
+            "Exporter Health",
+            titles,
+            f"no exporter-health summary row on the main Overview: {titles}",
+        )
 
     def test_the_summary_row_is_small(self):
         """A summary, not a second Diagnostics tab."""
         overview = [t for t in self.main.tabs if t["spec"]["title"] == "Overview"][0]
-        row = [r for r in overview["spec"]["layout"]["spec"]["rows"]
-               if r["spec"]["title"] == "Exporter Health"][0]
+        row = [
+            r
+            for r in overview["spec"]["layout"]["spec"]["rows"]
+            if r["spec"]["title"] == "Exporter Health"
+        ][0]
         n = len(row["spec"]["layout"]["spec"]["items"])
-        self.assertLessEqual(n, 4, f"the summary row has {n} panels; it is meant to "
-                                   "point at the health dashboard, not replace it")
+        self.assertLessEqual(
+            n,
+            4,
+            f"the summary row has {n} panels; it is meant to "
+            "point at the health dashboard, not replace it",
+        )
 
 
 if __name__ == "__main__":

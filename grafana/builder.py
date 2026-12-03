@@ -34,8 +34,10 @@ def _references_variable(blob: str, name: str) -> bool:
     match a reference to `$has_dhcpv6_isc`, or a variable gets pinned to the union
     of two unrelated tabs and quietly hoisted to the dashboard.
     """
-    return re.search(r"\$\{" + re.escape(name) + r"[:}]", blob) is not None or \
-        re.search(r"\$" + re.escape(name) + r"(?![0-9A-Za-z_])", blob) is not None
+    return (
+        re.search(r"\$\{" + re.escape(name) + r"[:}]", blob) is not None
+        or re.search(r"\$" + re.escape(name) + r"(?![0-9A-Za-z_])", blob) is not None
+    )
 
 
 INSTANCE_LABEL = "opnsense_instance"
@@ -75,7 +77,10 @@ _DERIVE_INTERVAL = object()
 LOKI_MIN_STEP = "30s"
 VIZ_VERSION = "v11.5.0"
 TRANSPORT_LABELS = (
-    "job", "service_instance_id", "service_name", "service_version",
+    "job",
+    "service_instance_id",
+    "service_name",
+    "service_version",
 )
 
 
@@ -85,10 +90,10 @@ TRANSPORT_LABELS = (
 # ANY box in the fleet export this?" while every panel behind it asks "does the
 # SELECTED box?" — the tab lights up because a different firewall runs the plugin
 # and every panel inside reads No data (#414).
-SCOPE_COLLECTOR = "collector"          # domain metric carrying opnsense_instance
-SCOPE_SELF_LABELED = "self_labeled"    # exporter self-metric that carries it too
-SCOPE_TARGET_JOIN = "target_join"      # no appliance label; join to opnsense_up
-SCOPE_GLOBAL = "global"                # deliberately fleet-wide; needs a reason
+SCOPE_COLLECTOR = "collector"  # domain metric carrying opnsense_instance
+SCOPE_SELF_LABELED = "self_labeled"  # exporter self-metric that carries it too
+SCOPE_TARGET_JOIN = "target_join"  # no appliance label; join to opnsense_up
+SCOPE_GLOBAL = "global"  # deliberately fleet-wide; needs a reason
 SENTINEL_SCOPES = (SCOPE_COLLECTOR, SCOPE_SELF_LABELED, SCOPE_TARGET_JOIN, SCOPE_GLOBAL)
 
 # `go_*` / `process_*` and the raw-registry `opnsense_exporter_otlp_*` family have
@@ -97,8 +102,7 @@ SENTINEL_SCOPES = (SCOPE_COLLECTOR, SCOPE_SELF_LABELED, SCOPE_TARGET_JOIN, SCOPE
 # (job, instance)` makes the right-hand side unique — group_left() errors on
 # duplicate match-group entries, and opnsense_up is one series per appliance.
 TARGET_JOIN_TEMPLATE = (
-    "{left} * on(job, instance) group_left() "
-    "max by (job, instance) (opnsense_up{{{instance_sel}}})"
+    "{left} * on(job, instance) group_left() max by (job, instance) (opnsense_up{{{instance_sel}}})"
 )
 
 
@@ -224,10 +228,15 @@ RUNSTOP = {"0": ("Stopped", "red"), "1": ("Running", "green")}
 OKERR = {"0": ("Error", "red"), "1": ("OK", "green")}
 YESNO = {"0": ("No", "green"), "1": ("Yes", "orange")}
 ENABLED = {"0": ("Disabled", "red"), "1": ("Enabled", "green")}
-GW_STATUS = {"0": ("Offline", "red"), "1": ("Online", "green"),
-             "2": ("Unknown", "orange"), "3": ("Pending", "yellow"),
-             "4": ("Packetloss", "orange"), "5": ("Latency", "yellow"),
-             "6": ("Offline (forced)", "red")}
+GW_STATUS = {
+    "0": ("Offline", "red"),
+    "1": ("Online", "green"),
+    "2": ("Unknown", "orange"),
+    "3": ("Pending", "yellow"),
+    "4": ("Packetloss", "orange"),
+    "5": ("Latency", "yellow"),
+    "6": ("Offline (forced)", "red"),
+}
 
 
 class Builder:
@@ -235,16 +244,16 @@ class Builder:
         self.elements: dict = {}
         self.tabs: list = []
         self.variables: list = []
-        self.annotations: list = []            # v2 AnnotationQuery envelopes (#421)
-        self.links: list = []                  # dashboard-level DashboardLinks (#419)
-        self._sentinels: set = set()          # every claimed sentinel name (both datasources)
-        self._sentinel_scopes: dict = {}      # prometheus sentinel name -> declared scope mode
+        self.annotations: list = []  # v2 AnnotationQuery envelopes (#421)
+        self.links: list = []  # dashboard-level DashboardLinks (#419)
+        self._sentinels: set = set()  # every claimed sentinel name (both datasources)
+        self._sentinel_scopes: dict = {}  # prometheus sentinel name -> declared scope mode
         self._id = 0
-        self.size: dict = {}      # element name -> (w, h)
-        self._exprs: list = []    # every PromQL string emitted (for coverage)
+        self.size: dict = {}  # element name -> (w, h)
+        self._exprs: list = []  # every PromQL string emitted (for coverage)
         self._loki_exprs: list = []  # every LogQL string emitted (kept SEPARATE from
-                                      # _exprs — LogQL must never reach the Prometheus
-                                      # metric-coverage gate)
+        # _exprs — LogQL must never reach the Prometheus
+        # metric-coverage gate)
         self._ts_violations: list = []  # dateTimeAsIso fields fed unscaled epoch seconds (#78)
         self._table_key_violations: list = []  # dead metric-name/Value renames+units on multi-expr tables (#97)
         self._table_exclude_conflicts: list = []  # a rename/unit key that is also excluded (#112)
@@ -267,9 +276,16 @@ class Builder:
         self._id += 1
         return f"panel-{self._id}", self._id
 
-    def _query(self, expr: str, ref: str = "A", instant: bool = False,
-               legend: str | None = None, dedupe: bool = True,
-               fmt: str = "table", range_fmt: str | None = None) -> dict:
+    def _query(
+        self,
+        expr: str,
+        ref: str = "A",
+        instant: bool = False,
+        legend: str | None = None,
+        dedupe: bool = True,
+        fmt: str = "table",
+        range_fmt: str | None = None,
+    ) -> dict:
         """`fmt` only matters when `instant=True` — it is inert on a range query.
 
         Chosen by the CALLING VIZ, not derived from `instant` (#661). A Prometheus
@@ -308,14 +324,18 @@ class Builder:
                 "hidden": False,
                 "datasource": {"type": "prometheus", "uid": "${datasource}"},
                 "query": {
-                    "kind": "DataQuery", "version": "v0", "group": "prometheus",
-                    "datasource": DS, "spec": spec,
+                    "kind": "DataQuery",
+                    "version": "v0",
+                    "group": "prometheus",
+                    "datasource": DS,
+                    "spec": spec,
                 },
             },
         }
 
-    def _loki_query(self, expr: str, ref: str = "A", instant: bool = False,
-                     legend: str | None = None) -> dict:
+    def _loki_query(
+        self, expr: str, ref: str = "A", instant: bool = False, legend: str | None = None
+    ) -> dict:
         """Like `_query` but for LogQL against the Loki datasource. Appends to
         `_loki_exprs`, NOT `_exprs` — LogQL must never reach the Prometheus
         metric-coverage gate."""
@@ -334,8 +354,11 @@ class Builder:
                 "hidden": False,
                 "datasource": {"type": "loki", "uid": "${loki_datasource}"},
                 "query": {
-                    "kind": "DataQuery", "version": "v0", "group": "loki",
-                    "datasource": LOKI_DS, "spec": spec,
+                    "kind": "DataQuery",
+                    "version": "v0",
+                    "group": "loki",
+                    "datasource": LOKI_DS,
+                    "spec": spec,
                 },
             },
         }
@@ -358,9 +381,18 @@ class Builder:
             return LOKI_MIN_STEP
         return None
 
-    def _panel(self, title, group, viz_spec, queries, desc="",
-               transformations=None, interval=_DERIVE_INTERVAL, max_dp=None,
-               time_from=None) -> str:
+    def _panel(
+        self,
+        title,
+        group,
+        viz_spec,
+        queries,
+        desc="",
+        transformations=None,
+        interval=_DERIVE_INTERVAL,
+        max_dp=None,
+        time_from=None,
+    ) -> str:
         name, pid = self._next()
         if interval is _DERIVE_INTERVAL:
             interval = self._min_step(queries)
@@ -372,14 +404,24 @@ class Builder:
         self.elements[name] = {
             "kind": "Panel",
             "spec": {
-                "id": pid, "title": title, "description": desc, "links": [],
-                "data": {"kind": "QueryGroup", "spec": {
-                    "queries": queries,
-                    "queryOptions": qopts,
-                    "transformations": transformations or [],
-                }},
-                "vizConfig": {"kind": "VizConfig", "group": group,
-                              "version": VIZ_VERSION, "spec": viz_spec},
+                "id": pid,
+                "title": title,
+                "description": desc,
+                "links": [],
+                "data": {
+                    "kind": "QueryGroup",
+                    "spec": {
+                        "queries": queries,
+                        "queryOptions": qopts,
+                        "transformations": transformations or [],
+                    },
+                },
+                "vizConfig": {
+                    "kind": "VizConfig",
+                    "group": group,
+                    "version": VIZ_VERSION,
+                    "spec": viz_spec,
+                },
             },
         }
         return name
@@ -416,7 +458,8 @@ class Builder:
                 continue
             raise ValueError(
                 "threshold step must be {'value':...,'color':...} or a 2-tuple "
-                f"(value, color); got {step!r}")
+                f"(value, color); got {step!r}"
+            )
         return {"mode": "absolute", "steps": out}
 
     @staticmethod
@@ -448,18 +491,22 @@ class Builder:
         for ov in overrides or []:
             if isinstance(ov, dict):
                 if "matcher" not in ov or "properties" not in ov:
-                    raise ValueError(
-                        f"override dict needs both 'matcher' and 'properties': {ov!r}")
+                    raise ValueError(f"override dict needs both 'matcher' and 'properties': {ov!r}")
                 out.append(ov)
                 continue
             if isinstance(ov, (tuple, list)) and len(ov) == 3:
                 regex, prop_id, value = ov
-                out.append({"matcher": {"id": "byRegexp", "options": regex},
-                            "properties": [{"id": prop_id, "value": value}]})
+                out.append(
+                    {
+                        "matcher": {"id": "byRegexp", "options": regex},
+                        "properties": [{"id": prop_id, "value": value}],
+                    }
+                )
                 continue
             raise ValueError(
                 "override must be {'matcher':...,'properties':[...]} or a 3-tuple "
-                f"(regex, property_id, value); got {ov!r}")
+                f"(regex, property_id, value); got {ov!r}"
+            )
         return out
 
     @staticmethod
@@ -471,19 +518,36 @@ class Builder:
         return [{"type": "value", "options": opts}]
 
     # ---- viz helpers (return element name) -------------------------------
-    def ts(self, title, series, unit="short", desc="", w=12, h=8,
-           stack=False, decimals=None, overrides=None, fill=18,
-           min0=True, legend_calcs=("mean", "max", "lastNotNull"),
-           dedupe=True) -> str:
+    def ts(
+        self,
+        title,
+        series,
+        unit="short",
+        desc="",
+        w=12,
+        h=8,
+        stack=False,
+        decimals=None,
+        overrides=None,
+        fill=18,
+        min0=True,
+        legend_calcs=("mean", "max", "lastNotNull"),
+        dedupe=True,
+    ) -> str:
         """Timeseries. series = list of (expr, legend)."""
-        queries = [self._query(e, ref=chr(65 + i), legend=lg, dedupe=dedupe)
-                   for i, (e, lg) in enumerate(series)]
+        queries = [
+            self._query(e, ref=chr(65 + i), legend=lg, dedupe=dedupe)
+            for i, (e, lg) in enumerate(series)
+        ]
         defaults = {
             "unit": unit,
             "custom": {
-                "axisCenteredZero": False, "fillOpacity": fill,
-                "gradientMode": "opacity", "lineInterpolation": "smooth",
-                "lineWidth": 2, "showPoints": "never",
+                "axisCenteredZero": False,
+                "fillOpacity": fill,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "showPoints": "never",
                 "scaleDistribution": {"type": "linear"},
                 "stacking": {"mode": "normal" if stack else "none"},
             },
@@ -492,20 +556,41 @@ class Builder:
             defaults["decimals"] = decimals
         if min0:
             defaults["min"] = 0
-        spec = {"fieldConfig": {"defaults": defaults,
-                                "overrides": self._overrides(overrides)},
-                "options": {
-                    "legend": {"calcs": list(legend_calcs), "displayMode": "table",
-                               "placement": "bottom"},
-                    "tooltip": {"mode": "multi", "sort": "desc"}}}
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": self._overrides(overrides)},
+            "options": {
+                "legend": {
+                    "calcs": list(legend_calcs),
+                    "displayMode": "table",
+                    "placement": "bottom",
+                },
+                "tooltip": {"mode": "multi", "sort": "desc"},
+            },
+        }
         n = self._panel(title, "timeseries", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def stat(self, title, expr, unit="short", desc="", w=4, h=4, decimals=None,
-             mappings=None, thresholds=None, color="thresholds",
-             color_mode="value", graph="area", text_mode="auto",
-             instant=None, legend=None, reducer="lastNotNull", dedupe=True) -> str:
+    def stat(
+        self,
+        title,
+        expr,
+        unit="short",
+        desc="",
+        w=4,
+        h=4,
+        decimals=None,
+        mappings=None,
+        thresholds=None,
+        color="thresholds",
+        color_mode="value",
+        graph="area",
+        text_mode="auto",
+        instant=None,
+        legend=None,
+        reducer="lastNotNull",
+        dedupe=True,
+    ) -> str:
         """Single-value panel with an optional sparkline.
 
         Query mode follows the visual by default: area graphs receive range data,
@@ -521,23 +606,46 @@ class Builder:
             defaults["thresholds"] = self._thresholds([{"color": "blue", "value": None}])
         if mappings:
             defaults["mappings"] = self._value_mappings(mappings)
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": []},
-                "options": {"colorMode": color_mode, "graphMode": graph,
-                            "justifyMode": "auto", "orientation": "auto",
-                            "reduceOptions": {"calcs": [reducer], "fields": "", "values": False},
-                            "textMode": text_mode, "wideLayout": True}}
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "colorMode": color_mode,
+                "graphMode": graph,
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {"calcs": [reducer], "fields": "", "values": False},
+                "textMode": text_mode,
+                "wideLayout": True,
+            },
+        }
         if unit == "dateTimeAsIso" and "* 1000" not in expr:
             self._ts_violations.append(f"stat {title!r}")
         query_instant = graph == "none" if instant is None else instant
-        q = [self._query(expr, instant=query_instant, legend=legend, dedupe=dedupe,
-                          fmt="time_series")]
+        q = [
+            self._query(
+                expr, instant=query_instant, legend=legend, dedupe=dedupe, fmt="time_series"
+            )
+        ]
         n = self._panel(title, "stat", spec, q, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def gauge(self, title, expr, unit="short", desc="", w=4, h=6, mn=0, mx=None,
-              thresholds=None, decimals=None, instant=True, legend=None,
-              dedupe=True) -> str:
+    def gauge(
+        self,
+        title,
+        expr,
+        unit="short",
+        desc="",
+        w=4,
+        h=6,
+        mn=0,
+        mx=None,
+        thresholds=None,
+        decimals=None,
+        instant=True,
+        legend=None,
+        dedupe=True,
+    ) -> str:
         """Radial gauge.
 
         `thresholds` is neutral by default, for the same reason as `bargauge()`
@@ -568,28 +676,52 @@ class Builder:
                 f"gauge({title!r}): unit={unit!r} needs an explicit mx= — a percentage "
                 f"gauge with an auto-scaling arc renders its thresholds meaningless "
                 f"(#649). Pass mx=100 (or mx=1 for percentunit), or a documented "
-                f"higher ceiling where overshoot is expected.")
-        defaults = {"unit": unit, "color": {"mode": "thresholds"},
-                    "min": mn,
-                    "thresholds": self._thresholds(
-                        thresholds or [{"color": "blue", "value": None}])}
+                f"higher ceiling where overshoot is expected."
+            )
+        defaults = {
+            "unit": unit,
+            "color": {"mode": "thresholds"},
+            "min": mn,
+            "thresholds": self._thresholds(thresholds or [{"color": "blue", "value": None}]),
+        }
         if mx is not None:
             defaults["max"] = mx
         if decimals is not None:
             defaults["decimals"] = decimals
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": []},
-                "options": {"orientation": "auto", "showThresholdLabels": False,
-                            "showThresholdMarkers": True,
-                            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}
-        n = self._panel(title, "gauge", spec,
-                        [self._query(expr, instant=instant, legend=legend,
-                                     dedupe=dedupe, fmt="time_series")], desc=desc)
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "orientation": "auto",
+                "showThresholdLabels": False,
+                "showThresholdMarkers": True,
+                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+            },
+        }
+        n = self._panel(
+            title,
+            "gauge",
+            spec,
+            [self._query(expr, instant=instant, legend=legend, dedupe=dedupe, fmt="time_series")],
+            desc=desc,
+        )
         self.size[n] = (w, h)
         return n
 
-    def bargauge(self, title, series, unit="short", desc="", w=8, h=8,
-                 mode="gradient", orient="horizontal", thresholds=None,
-                 instant=True, mx=None, dedupe=True) -> str:
+    def bargauge(
+        self,
+        title,
+        series,
+        unit="short",
+        desc="",
+        w=8,
+        h=8,
+        mode="gradient",
+        orient="horizontal",
+        thresholds=None,
+        instant=True,
+        mx=None,
+        dedupe=True,
+    ) -> str:
         """Per-series bar gauge.
 
         `thresholds` is neutral by default (#415): most bar gauges are counts,
@@ -600,52 +732,99 @@ class Builder:
         percentage/ratio scale with a defensible boundary (e.g. a percent
         utilization gauge with `mx=100`), and document why at the call site.
         """
-        queries = [self._query(e, ref=chr(65 + i), instant=instant, legend=lg,
-                               dedupe=dedupe, fmt="time_series")
-                   for i, (e, lg) in enumerate(series)]
-        defaults = {"unit": unit, "color": {"mode": "thresholds"},
-                    "thresholds": self._thresholds(
-                        thresholds or [{"color": "blue", "value": None}])}
+        queries = [
+            self._query(
+                e, ref=chr(65 + i), instant=instant, legend=lg, dedupe=dedupe, fmt="time_series"
+            )
+            for i, (e, lg) in enumerate(series)
+        ]
+        defaults = {
+            "unit": unit,
+            "color": {"mode": "thresholds"},
+            "thresholds": self._thresholds(thresholds or [{"color": "blue", "value": None}]),
+        }
         if mx is not None:
             defaults["max"] = mx
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": []},
-                "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                            "orientation": orient, "displayMode": mode, "showUnfilled": True}}
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                "orientation": orient,
+                "displayMode": mode,
+                "showUnfilled": True,
+            },
+        }
         n = self._panel(title, "bargauge", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def table(self, title, exprs, desc="", w=24, h=10, excludes=None,
-              renames=None, unit_overrides=None, sort_by=None, sort_desc=True,
-              footer=False, dedupe=True) -> str:
+    def table(
+        self,
+        title,
+        exprs,
+        desc="",
+        w=24,
+        h=10,
+        excludes=None,
+        renames=None,
+        unit_overrides=None,
+        sort_by=None,
+        sort_desc=True,
+        footer=False,
+        dedupe=True,
+    ) -> str:
         """exprs = list of PromQL strings (instant). excludes/renames operate on field names.
         unit_overrides = {field_name: unit}. sort_by = field name."""
-        queries = [self._query(e, ref=chr(65 + i), instant=True, dedupe=dedupe)
-                   for i, e in enumerate(exprs)]
+        queries = [
+            self._query(e, ref=chr(65 + i), instant=True, dedupe=dedupe)
+            for i, e in enumerate(exprs)
+        ]
         excl = {"Time": True, "__name__": True}
-        for x in (excludes or []):
+        for x in excludes or []:
             excl[x] = True
         # Every sel() expr carries an opnsense_instance filter, so the label reaches the
         # table as a column. Half the tables used to rename it and half shipped the raw
         # Prometheus label name as a header (54 vs 58 at the time of #514) — neither was a
         # convention, just drift. Rename it here so no call site has to remember.
         renames = dict(renames or {})
-        if ("opnsense_instance" not in renames and not excl.get("opnsense_instance")
-                and any("opnsense_instance" in e for e in exprs)):
+        if (
+            "opnsense_instance" not in renames
+            and not excl.get("opnsense_instance")
+            and any("opnsense_instance" in e for e in exprs)
+        ):
             renames["opnsense_instance"] = "Instance"
-        org = {"kind": "Transformation", "group": "organize", "spec": {"options": {
-            "excludeByName": excl, "renameByName": renames, "indexByName": {}}}}
-        transformations = [{"kind": "Transformation", "group": "merge", "spec": {"options": {}}}, org]
+        org = {
+            "kind": "Transformation",
+            "group": "organize",
+            "spec": {
+                "options": {"excludeByName": excl, "renameByName": renames, "indexByName": {}}
+            },
+        }
+        transformations = [
+            {"kind": "Transformation", "group": "merge", "spec": {"options": {}}},
+            org,
+        ]
         overrides = []
         for field, unit in (unit_overrides or {}).items():
-            overrides.append({"matcher": {"id": "byName", "options": field},
-                              "properties": [{"id": "unit", "value": unit}]})
+            overrides.append(
+                {
+                    "matcher": {"id": "byName", "options": field},
+                    "properties": [{"id": "unit", "value": unit}],
+                }
+            )
             # A dateTimeAsIso column must be fed epoch *milliseconds* (#78). Resolve
             # the display field back to its query expr and require the *1000 scaling.
             if unit == "dateTimeAsIso":
                 orig = next((o for o, disp in (renames or {}).items() if disp == field), field)
-                idx = 0 if orig == "Value" else (
-                    ord(orig.split("#", 1)[1].strip()) - ord("A") if orig.startswith("Value #") else None)
+                idx = (
+                    0
+                    if orig == "Value"
+                    else (
+                        ord(orig.split("#", 1)[1].strip()) - ord("A")
+                        if orig.startswith("Value #")
+                        else None
+                    )
+                )
                 if idx is None or not (0 <= idx < len(exprs)) or "* 1000" not in exprs[idx]:
                     self._ts_violations.append(f"table {title!r} column {field!r}")
         # Regression guard (#112): a field listed in `excludes` is dropped from the table, so a
@@ -654,7 +833,9 @@ class Builder:
         excluded = set(excludes or [])
         for key in list((renames or {}).keys()) + list((unit_overrides or {}).keys()):
             if key in excluded:
-                self._table_exclude_conflicts.append(f"table {title!r} key {key!r} is both excluded and renamed/unit-overridden")
+                self._table_exclude_conflicts.append(
+                    f"table {title!r} key {key!r} is both excluded and renamed/unit-overridden"
+                )
         # Regression guard (#97): with multiple exprs the merge transform names the value
         # columns "Value #A".."Value #N" — keying renames/unit_overrides on a metric name (or on
         # bare "Value", or an out-of-range "Value #X") silently matches nothing, leaving unlabeled,
@@ -666,8 +847,11 @@ class Builder:
             referenced.discard("opnsense_instance")  # a real label, legitimately renamable
             valid_value_cols = {f"Value #{chr(65 + i)}" for i in range(len(exprs))}
             for key in list(renames.keys()) + list((unit_overrides or {}).keys()):
-                if key in referenced or key == "Value" or (
-                        key.startswith("Value #") and key not in valid_value_cols):
+                if (
+                    key in referenced
+                    or key == "Value"
+                    or (key.startswith("Value #") and key not in valid_value_cols)
+                ):
                     self._table_key_violations.append(f"table {title!r} key {key!r}")
         else:
             # Mirror image of the #97 guard, and the hole it left (#509). With a SINGLE expr
@@ -679,22 +863,47 @@ class Builder:
             for key in list(renames.keys()) + list((unit_overrides or {}).keys()):
                 if key.startswith("Value #"):
                     self._table_key_violations.append(
-                        f"table {title!r} key {key!r} (single-expr table: the value column is bare \"Value\")")
-        opts = {"showHeader": True, "cellHeight": "sm",
-                "footer": {"show": footer, "reducer": ["sum"], "countRows": False, "fields": ""}}
+                        f'table {title!r} key {key!r} (single-expr table: the value column is bare "Value")'
+                    )
+        opts = {
+            "showHeader": True,
+            "cellHeight": "sm",
+            "footer": {"show": footer, "reducer": ["sum"], "countRows": False, "fields": ""},
+        }
         if sort_by:
             opts["sortBy"] = [{"displayName": sort_by, "desc": sort_desc}]
-        spec = {"fieldConfig": {"defaults": {"custom": {
-                    "align": "auto", "cellOptions": {"type": "auto"},
-                    "inspect": False, "filterable": True}}, "overrides": overrides},
-                "options": opts}
+        spec = {
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "auto",
+                        "cellOptions": {"type": "auto"},
+                        "inspect": False,
+                        "filterable": True,
+                    }
+                },
+                "overrides": overrides,
+            },
+            "options": opts,
+        }
         n = self._panel(title, "table", spec, queries, desc=desc, transformations=transformations)
         self.size[n] = (w, h)
         return n
 
-    def statetimeline(self, title, series, mappings, unit="short", desc="",
-                      w=24, h=8, thresholds=None, dedupe=True,
-                      series_mappings=None, color_mode=None) -> str:
+    def statetimeline(
+        self,
+        title,
+        series,
+        mappings,
+        unit="short",
+        desc="",
+        w=24,
+        h=8,
+        thresholds=None,
+        dedupe=True,
+        series_mappings=None,
+        color_mode=None,
+    ) -> str:
         """series = list of (expr, legend). mappings = {"0":("Down","red"),...}.
 
         series_mappings = {legend: mapping} overrides the panel-wide mapping for one
@@ -702,17 +911,23 @@ class Builder:
         plots `online` (1 = good) beside `on_battery` (1 = bad), and a single mapping
         has to paint one of them the wrong colour (#511).
         """
-        queries = [self._query(e, ref=chr(65 + i), legend=lg, dedupe=dedupe)
-                   for i, (e, lg) in enumerate(series)]
+        queries = [
+            self._query(e, ref=chr(65 + i), legend=lg, dedupe=dedupe)
+            for i, (e, lg) in enumerate(series)
+        ]
         # A census timeline (a count per state) has no two states to paint, so threshold
         # colouring gives it one bit per row. A continuous palette makes the band shade
         # track the count, which is the only thing such a panel has to say (#510).
-        defaults = {"unit": unit, "color": {"mode": color_mode or "thresholds"},
-                    # An empty dict used to emit a bare {"type":"value","options":{}} into
-                    # the shipped JSON — dead config that reads as intent (#510).
-                    "mappings": self._value_mappings(mappings) if mappings else [],
-                    "thresholds": self._thresholds(
-                        thresholds or [{"color": "red", "value": None}, {"color": "green", "value": 1}])}
+        defaults = {
+            "unit": unit,
+            "color": {"mode": color_mode or "thresholds"},
+            # An empty dict used to emit a bare {"type":"value","options":{}} into
+            # the shipped JSON — dead config that reads as intent (#510).
+            "mappings": self._value_mappings(mappings) if mappings else [],
+            "thresholds": self._thresholds(
+                thresholds or [{"color": "red", "value": None}, {"color": "green", "value": 1}]
+            ),
+        }
         if not mappings and thresholds is None and color_mode is None:
             # The default [red@base, green@1] is a two-state DOWN/UP mapping, which is
             # right for a binary metric and wrong for anything else. panel-323 plots a TCP
@@ -721,21 +936,33 @@ class Builder:
             # alarm-coloured (#510). An unmapped timeline must say what its colours mean.
             self._table_key_violations.append(
                 f"statetimeline {title!r} has no value mappings, so the default red@0/green@1 "
-                "would colour it as an up/down flag — pass explicit thresholds")
+                "would colour it as an up/down flag — pass explicit thresholds"
+            )
         legends = {lg for _, lg in series}
         overrides = []
         for legend, mapping in (series_mappings or {}).items():
             if legend not in legends:
                 self._table_key_violations.append(
-                    f"statetimeline {title!r} series_mappings key {legend!r} matches no series legend")
-            overrides.append({"matcher": {"id": "byName", "options": legend},
-                              "properties": [{"id": "mappings",
-                                              "value": self._value_mappings(mapping)}]})
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": overrides},
-                "options": {"showValue": "never", "alignValue": "left", "rowHeight": 0.9,
-                            "fillOpacity": 80, "mergeValues": True,
-                            "legend": {"displayMode": "list", "placement": "bottom"},
-                            "tooltip": {"mode": "single", "sort": "none"}}}
+                    f"statetimeline {title!r} series_mappings key {legend!r} matches no series legend"
+                )
+            overrides.append(
+                {
+                    "matcher": {"id": "byName", "options": legend},
+                    "properties": [{"id": "mappings", "value": self._value_mappings(mapping)}],
+                }
+            )
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": overrides},
+            "options": {
+                "showValue": "never",
+                "alignValue": "left",
+                "rowHeight": 0.9,
+                "fillOpacity": 80,
+                "mergeValues": True,
+                "legend": {"displayMode": "list", "placement": "bottom"},
+                "tooltip": {"mode": "single", "sort": "none"},
+            },
+        }
         # `max_dp` stays, the `interval="1m"` pin does not (#650): it was exactly the
         # Prometheus datasource's own 60s scrape interval, so pinning it changed
         # nothing except making the panel stop tracking the datasource. The bucket
@@ -745,38 +972,69 @@ class Builder:
         self.size[n] = (w, h)
         return n
 
-    def statushistory(self, title, series, mappings, desc="", w=24, h=6,
-                      thresholds=None, dedupe=True) -> str:
-        queries = [self._query(e, ref=chr(65 + i), legend=lg, dedupe=dedupe)
-                   for i, (e, lg) in enumerate(series)]
-        defaults = {"color": {"mode": "thresholds"},
-                    "mappings": self._value_mappings(mappings),
-                    "thresholds": self._thresholds(
-                        thresholds or [{"color": "red", "value": None}, {"color": "green", "value": 1}])}
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": []},
-                "options": {"showValue": "never", "colWidth": 0.9, "rowHeight": 0.9,
-                            "legend": {"displayMode": "list", "placement": "bottom"}}}
+    def statushistory(
+        self, title, series, mappings, desc="", w=24, h=6, thresholds=None, dedupe=True
+    ) -> str:
+        queries = [
+            self._query(e, ref=chr(65 + i), legend=lg, dedupe=dedupe)
+            for i, (e, lg) in enumerate(series)
+        ]
+        defaults = {
+            "color": {"mode": "thresholds"},
+            "mappings": self._value_mappings(mappings),
+            "thresholds": self._thresholds(
+                thresholds or [{"color": "red", "value": None}, {"color": "green", "value": 1}]
+            ),
+        }
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "showValue": "never",
+                "colWidth": 0.9,
+                "rowHeight": 0.9,
+                "legend": {"displayMode": "list", "placement": "bottom"},
+            },
+        }
         n = self._panel(title, "status-history", spec, queries, desc=desc, max_dp=200)
         self.size[n] = (w, h)
         return n
 
-    def piechart(self, title, series, unit="short", desc="", w=8, h=8,
-                 pie="donut", dedupe=True) -> str:
-        queries = [self._query(e, ref=chr(65 + i), instant=True, legend=lg,
-                               dedupe=dedupe, fmt="time_series")
-                   for i, (e, lg) in enumerate(series)]
-        spec = {"fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
-                "options": {"legend": {"displayMode": "table", "placement": "right",
-                                       "values": ["value", "percent"]},
-                            "pieType": pie,
-                            "reduceOptions": {"calcs": ["lastNotNull"], "values": False},
-                            "tooltip": {"mode": "single", "sort": "desc"}}}
+    def piechart(
+        self, title, series, unit="short", desc="", w=8, h=8, pie="donut", dedupe=True
+    ) -> str:
+        queries = [
+            self._query(
+                e, ref=chr(65 + i), instant=True, legend=lg, dedupe=dedupe, fmt="time_series"
+            )
+            for i, (e, lg) in enumerate(series)
+        ]
+        spec = {
+            "fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "values": ["value", "percent"],
+                },
+                "pieType": pie,
+                "reduceOptions": {"calcs": ["lastNotNull"], "values": False},
+                "tooltip": {"mode": "single", "sort": "desc"},
+            },
+        }
         n = self._panel(title, "piechart", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def _rich_queries(self, series, *, datasource="prometheus", instant=False,
-                      dedupe=True, table=False, range_fmt=None):
+    def _rich_queries(
+        self,
+        series,
+        *,
+        datasource="prometheus",
+        instant=False,
+        dedupe=True,
+        table=False,
+        range_fmt=None,
+    ):
         """Build queries for visualizations whose field shape is owned by the panel.
 
         ``series`` is a list of ``(expression, legend)`` pairs.  Table-shaped
@@ -790,210 +1048,429 @@ class Builder:
         for i, (expr, legend) in enumerate(series):
             ref = chr(65 + i)
             if datasource == "loki":
-                queries.append(self._loki_query(
-                    expr, ref=ref, instant=instant, legend=legend
-                ))
+                queries.append(self._loki_query(expr, ref=ref, instant=instant, legend=legend))
             else:
-                queries.append(self._query(
-                    expr, ref=ref, instant=instant, legend=legend,
-                    dedupe=dedupe, fmt="table" if table else "time_series",
-                    range_fmt=range_fmt,
-                ))
+                queries.append(
+                    self._query(
+                        expr,
+                        ref=ref,
+                        instant=instant,
+                        legend=legend,
+                        dedupe=dedupe,
+                        fmt="table" if table else "time_series",
+                        range_fmt=range_fmt,
+                    )
+                )
         return queries
 
-    def barchart(self, title, series, unit="short", desc="", w=12, h=8,
-                 orient="horizontal", stack="none", datasource="prometheus",
-                 instant=True, dedupe=True, category_field=None) -> str:
+    def barchart(
+        self,
+        title,
+        series,
+        unit="short",
+        desc="",
+        w=12,
+        h=8,
+        orient="horizontal",
+        stack="none",
+        datasource="prometheus",
+        instant=True,
+        dedupe=True,
+        category_field=None,
+    ) -> str:
         """Categorical comparison; ``series`` is ``[(expression, legend), ...]``."""
-        spec = {"fieldConfig": {"defaults": {"unit": unit, "custom": {
-                    "axisCenteredZero": False, "axisColorMode": "text",
-                    "axisPlacement": "auto", "fillOpacity": 80,
-                    "gradientMode": "hue", "lineWidth": 1,
-                    "scaleDistribution": {"type": "linear"},
-                    "hideFrom": {"legend": False, "tooltip": False, "viz": False},
-                    "thresholdsStyle": {"mode": "off"}}}, "overrides": []},
-                "options": {"orientation": orient, "stacking": stack,
-                            "barRadius": 0, "barWidth": 0.9, "groupWidth": 0.7,
-                            "showValue": "auto", "fullHighlight": False,
-                            "legend": {"displayMode": "list", "placement": "bottom",
-                                       "showLegend": True},
-                            "tooltip": {"mode": "single", "sort": "desc"}}}
+        spec = {
+            "fieldConfig": {
+                "defaults": {
+                    "unit": unit,
+                    "custom": {
+                        "axisCenteredZero": False,
+                        "axisColorMode": "text",
+                        "axisPlacement": "auto",
+                        "fillOpacity": 80,
+                        "gradientMode": "hue",
+                        "lineWidth": 1,
+                        "scaleDistribution": {"type": "linear"},
+                        "hideFrom": {"legend": False, "tooltip": False, "viz": False},
+                        "thresholdsStyle": {"mode": "off"},
+                    },
+                },
+                "overrides": [],
+            },
+            "options": {
+                "orientation": orient,
+                "stacking": stack,
+                "barRadius": 0,
+                "barWidth": 0.9,
+                "groupWidth": 0.7,
+                "showValue": "auto",
+                "fullHighlight": False,
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                "tooltip": {"mode": "single", "sort": "desc"},
+            },
+        }
         table = instant and datasource == "prometheus"
-        queries = self._rich_queries(series, datasource=datasource, instant=instant,
-                                     dedupe=dedupe, table=table)
+        queries = self._rich_queries(
+            series, datasource=datasource, instant=instant, dedupe=dedupe, table=table
+        )
         transformations = None
         if table:
             index = {category_field: 0} if category_field else {}
             transformations = [
                 {"kind": "Transformation", "group": "merge", "spec": {"options": {}}},
-                {"kind": "Transformation", "group": "organize", "spec": {"options": {
-                    "excludeByName": {"Time": True, "__name__": True},
-                    "renameByName": {"opnsense_instance": "Instance"},
-                    "indexByName": index,
-                }}},
+                {
+                    "kind": "Transformation",
+                    "group": "organize",
+                    "spec": {
+                        "options": {
+                            "excludeByName": {"Time": True, "__name__": True},
+                            "renameByName": {"opnsense_instance": "Instance"},
+                            "indexByName": index,
+                        }
+                    },
+                },
             ]
-        n = self._panel(title, "barchart", spec, queries, desc=desc,
-                        transformations=transformations)
+        n = self._panel(
+            title, "barchart", spec, queries, desc=desc, transformations=transformations
+        )
         self.size[n] = (w, h)
         return n
 
-    def heatmap(self, title, expr, unit="short", desc="", w=12, h=8,
-                datasource="prometheus", legend=None, dedupe=True) -> str:
+    def heatmap(
+        self,
+        title,
+        expr,
+        unit="short",
+        desc="",
+        w=12,
+        h=8,
+        datasource="prometheus",
+        legend=None,
+        dedupe=True,
+    ) -> str:
         """Time-bucket heatmap. Prometheus callers pass a histogram bucket query."""
-        spec = {"fieldConfig": {"defaults": {"unit": unit, "custom": {
-                    "scaleDistribution": {"type": "linear"}}}, "overrides": []},
-                "options": {"calculate": False, "cellGap": 1,
-                            "color": {"mode": "scheme", "scheme": "Oranges",
-                                      "steps": 64},
-                            "legend": {"show": True},
-                            "tooltip": {"mode": "single", "showColorScale": True},
-                            "yAxis": {"axisPlacement": "left", "reverse": False}}}
-        queries = self._rich_queries([(expr, legend)], datasource=datasource,
-                                     instant=False, dedupe=dedupe,
-                                     range_fmt="heatmap" if datasource == "prometheus" else None)
+        spec = {
+            "fieldConfig": {
+                "defaults": {"unit": unit, "custom": {"scaleDistribution": {"type": "linear"}}},
+                "overrides": [],
+            },
+            "options": {
+                "calculate": False,
+                "cellGap": 1,
+                "color": {"mode": "scheme", "scheme": "Oranges", "steps": 64},
+                "legend": {"show": True},
+                "tooltip": {"mode": "single", "showColorScale": True},
+                "yAxis": {"axisPlacement": "left", "reverse": False},
+            },
+        }
+        queries = self._rich_queries(
+            [(expr, legend)],
+            datasource=datasource,
+            instant=False,
+            dedupe=dedupe,
+            range_fmt="heatmap" if datasource == "prometheus" else None,
+        )
         n = self._panel(title, "heatmap", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def histogram(self, title, series, unit="short", desc="", w=12, h=8,
-                  datasource="prometheus", bucket_count=30, dedupe=True) -> str:
+    def histogram(
+        self,
+        title,
+        series,
+        unit="short",
+        desc="",
+        w=12,
+        h=8,
+        datasource="prometheus",
+        bucket_count=30,
+        dedupe=True,
+    ) -> str:
         """Distribution of sample values over the selected dashboard range."""
-        spec = {"fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
-                "options": {"bucketCount": bucket_count, "combine": False,
-                            "legend": {"displayMode": "list", "placement": "bottom",
-                                       "showLegend": True}}}
-        queries = self._rich_queries(series, datasource=datasource, instant=False,
-                                     dedupe=dedupe)
+        spec = {
+            "fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
+            "options": {
+                "bucketCount": bucket_count,
+                "combine": False,
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+            },
+        }
+        queries = self._rich_queries(series, datasource=datasource, instant=False, dedupe=dedupe)
         n = self._panel(title, "histogram", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def geomap(self, title, expr, *, location_field, value_field="Value",
-               location_mode="lookup", unit="short", desc="", w=12, h=10,
-               datasource="prometheus", transformations=None, dedupe=True) -> str:
+    def geomap(
+        self,
+        title,
+        expr,
+        *,
+        location_field,
+        value_field="Value",
+        location_mode="lookup",
+        unit="short",
+        desc="",
+        w=12,
+        h=10,
+        datasource="prometheus",
+        transformations=None,
+        dedupe=True,
+    ) -> str:
         """Spatial values keyed by a gazetteer field such as ISO country code."""
-        layer = {"type": "markers", "name": title,
-                 "location": {"mode": location_mode, "lookup": location_field},
-                 "config": {"style": {"size": {"field": value_field, "min": 4,
-                                                "max": 30},
-                                      "color": {"field": value_field,
-                                                "fixed": "dark-green"}}}}
-        spec = {"fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
-                "options": {"basemap": {"type": "default", "name": "Layer 0"},
-                            "controls": {"showZoom": True, "showAttribution": True},
-                            "layers": [layer], "view": {"id": "fit", "allLayers": True}}}
-        queries = self._rich_queries([(expr, None)], datasource=datasource,
-                                     instant=True, dedupe=dedupe, table=True)
-        n = self._panel(title, "geomap", spec, queries, desc=desc,
-                        transformations=transformations)
+        layer = {
+            "type": "markers",
+            "name": title,
+            "location": {"mode": location_mode, "lookup": location_field},
+            "config": {
+                "style": {
+                    "size": {"field": value_field, "min": 4, "max": 30},
+                    "color": {"field": value_field, "fixed": "dark-green"},
+                }
+            },
+        }
+        spec = {
+            "fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
+            "options": {
+                "basemap": {"type": "default", "name": "Layer 0"},
+                "controls": {"showZoom": True, "showAttribution": True},
+                "layers": [layer],
+                "view": {"id": "fit", "allLayers": True},
+            },
+        }
+        queries = self._rich_queries(
+            [(expr, None)], datasource=datasource, instant=True, dedupe=dedupe, table=True
+        )
+        n = self._panel(title, "geomap", spec, queries, desc=desc, transformations=transformations)
         self.size[n] = (w, h)
         return n
 
-    def xychart(self, title, series, unit="short", desc="", w=12, h=8,
-                datasource="prometheus", dedupe=True) -> str:
+    def xychart(
+        self, title, series, unit="short", desc="", w=12, h=8, datasource="prometheus", dedupe=True
+    ) -> str:
         """Relationship between numeric fields produced by the query frames."""
-        spec = {"fieldConfig": {"defaults": {"unit": unit, "custom": {
-                    "axisCenteredZero": False, "axisColorMode": "text",
-                    "axisPlacement": "auto", "fillOpacity": 20,
-                    "pointShape": "circle", "pointSize": {"fixed": 5},
-                    "pointStrokeWidth": 1, "scaleDistribution": {"type": "linear"},
-                    "show": "points"}}, "overrides": []},
-                "options": {"legend": {"displayMode": "list", "placement": "bottom",
-                                       "showLegend": True},
-                            "tooltip": {"mode": "single", "sort": "none"}}}
-        queries = self._rich_queries(series, datasource=datasource, instant=False,
-                                     dedupe=dedupe)
+        spec = {
+            "fieldConfig": {
+                "defaults": {
+                    "unit": unit,
+                    "custom": {
+                        "axisCenteredZero": False,
+                        "axisColorMode": "text",
+                        "axisPlacement": "auto",
+                        "fillOpacity": 20,
+                        "pointShape": "circle",
+                        "pointSize": {"fixed": 5},
+                        "pointStrokeWidth": 1,
+                        "scaleDistribution": {"type": "linear"},
+                        "show": "points",
+                    },
+                },
+                "overrides": [],
+            },
+            "options": {
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                "tooltip": {"mode": "single", "sort": "none"},
+            },
+        }
+        queries = self._rich_queries(series, datasource=datasource, instant=False, dedupe=dedupe)
         n = self._panel(title, "xychart", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def _table_plugin(self, title, group, expr, *, datasource, desc, w, h,
-                      transformations=None, options=None, dedupe=True) -> str:
-        queries = self._rich_queries([(expr, None)], datasource=datasource,
-                                     instant=True, dedupe=dedupe, table=True)
-        spec = {"fieldConfig": {"defaults": {}, "overrides": []},
-                "options": options or {}}
-        n = self._panel(title, group, spec, queries, desc=desc,
-                        transformations=transformations)
+    def _table_plugin(
+        self,
+        title,
+        group,
+        expr,
+        *,
+        datasource,
+        desc,
+        w,
+        h,
+        transformations=None,
+        options=None,
+        dedupe=True,
+    ) -> str:
+        queries = self._rich_queries(
+            [(expr, None)], datasource=datasource, instant=True, dedupe=dedupe, table=True
+        )
+        spec = {"fieldConfig": {"defaults": {}, "overrides": []}, "options": options or {}}
+        n = self._panel(title, group, spec, queries, desc=desc, transformations=transformations)
         self.size[n] = (w, h)
         return n
 
-    def sankey(self, title, expr, *, datasource="prometheus", desc="", w=24, h=10,
-               transformations=None, options=None, dedupe=True) -> str:
+    def sankey(
+        self,
+        title,
+        expr,
+        *,
+        datasource="prometheus",
+        desc="",
+        w=24,
+        h=10,
+        transformations=None,
+        options=None,
+        dedupe=True,
+    ) -> str:
         """NetSage Sankey panel; input table must expose source, target and value."""
-        return self._table_plugin(title, "netsage-sankey-panel", expr,
-                                  datasource=datasource, desc=desc, w=w, h=h,
-                                  transformations=transformations, options=options,
-                                  dedupe=dedupe)
+        return self._table_plugin(
+            title,
+            "netsage-sankey-panel",
+            expr,
+            datasource=datasource,
+            desc=desc,
+            w=w,
+            h=h,
+            transformations=transformations,
+            options=options,
+            dedupe=dedupe,
+        )
 
-    def treemap(self, title, expr, *, datasource="prometheus", desc="", w=12, h=10,
-                transformations=None, options=None, dedupe=True) -> str:
+    def treemap(
+        self,
+        title,
+        expr,
+        *,
+        datasource="prometheus",
+        desc="",
+        w=12,
+        h=10,
+        transformations=None,
+        options=None,
+        dedupe=True,
+    ) -> str:
         """Marcus Olsson Treemap panel; input is a categorical value table."""
-        return self._table_plugin(title, "marcusolsson-treemap-panel", expr,
-                                  datasource=datasource, desc=desc, w=w, h=h,
-                                  transformations=transformations, options=options,
-                                  dedupe=dedupe)
+        return self._table_plugin(
+            title,
+            "marcusolsson-treemap-panel",
+            expr,
+            datasource=datasource,
+            desc=desc,
+            w=w,
+            h=h,
+            transformations=transformations,
+            options=options,
+            dedupe=dedupe,
+        )
 
-    def polystat(self, title, series, unit="short", desc="", w=12, h=8,
-                 datasource="prometheus", options=None, dedupe=True) -> str:
+    def polystat(
+        self,
+        title,
+        series,
+        unit="short",
+        desc="",
+        w=12,
+        h=8,
+        datasource="prometheus",
+        options=None,
+        dedupe=True,
+    ) -> str:
         """Grafana Polystat panel for dense, independently labelled status values."""
-        queries = self._rich_queries(series, datasource=datasource, instant=True,
-                                     dedupe=dedupe)
-        spec = {"fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
-                "options": options or {}}
+        queries = self._rich_queries(series, datasource=datasource, instant=True, dedupe=dedupe)
+        spec = {
+            "fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
+            "options": options or {},
+        }
         n = self._panel(title, "grafana-polystat-panel", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def nodegraph(self, title, expr, *, datasource="prometheus", desc="", w=24, h=10,
-                  transformations=None, options=None, dedupe=True) -> str:
+    def nodegraph(
+        self,
+        title,
+        expr,
+        *,
+        datasource="prometheus",
+        desc="",
+        w=24,
+        h=10,
+        transformations=None,
+        options=None,
+        dedupe=True,
+    ) -> str:
         """Built-in Node Graph; input table must expose Grafana's node/edge fields."""
-        return self._table_plugin(title, "nodeGraph", expr, datasource=datasource,
-                                  desc=desc, w=w, h=h,
-                                  transformations=transformations, options=options,
-                                  dedupe=dedupe)
+        return self._table_plugin(
+            title,
+            "nodeGraph",
+            expr,
+            datasource=datasource,
+            desc=desc,
+            w=w,
+            h=h,
+            transformations=transformations,
+            options=options,
+            dedupe=dedupe,
+        )
 
     # ---- Loki viz helpers (return element name) --------------------------
     def logs(self, title, expr, desc="", w=24, h=10) -> str:
         """Raw log lines panel. One LogQL range query."""
         q = [self._loki_query(expr)]
-        spec = {"fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
-                "options": {"dedupStrategy": "none", "showTime": True, "sortOrder": "Descending",
-                            "wrapLogMessage": False, "prettifyLogMessage": False,
-                            "enableLogDetails": True, "showControls": False,
-                            "showLabels": False, "enableInfiniteScrolling": True}}
+        spec = {
+            "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
+            "options": {
+                "dedupStrategy": "none",
+                "showTime": True,
+                "sortOrder": "Descending",
+                "wrapLogMessage": False,
+                "prettifyLogMessage": False,
+                "enableLogDetails": True,
+                "showControls": False,
+                "showLabels": False,
+                "enableInfiniteScrolling": True,
+            },
+        }
         n = self._panel(title, "logs", spec, q, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def loki_ts(self, title, series, unit="short", desc="", w=12, h=8, stack=False,
-                legend_calcs=("mean", "max", "lastNotNull")) -> str:
+    def loki_ts(
+        self,
+        title,
+        series,
+        unit="short",
+        desc="",
+        w=12,
+        h=8,
+        stack=False,
+        legend_calcs=("mean", "max", "lastNotNull"),
+    ) -> str:
         """LogQL timeseries. series = list of (logql, legend). Reuses the `ts()` viz
         spec exactly, built with `_loki_query` (range) instead of `_query`."""
-        queries = [self._loki_query(e, ref=chr(65 + i), legend=lg)
-                   for i, (e, lg) in enumerate(series)]
+        queries = [
+            self._loki_query(e, ref=chr(65 + i), legend=lg) for i, (e, lg) in enumerate(series)
+        ]
         defaults = {
             "unit": unit,
             "min": 0,
             "custom": {
-                "axisCenteredZero": False, "fillOpacity": 18,
-                "gradientMode": "opacity", "lineInterpolation": "smooth",
-                "lineWidth": 2, "showPoints": "never",
+                "axisCenteredZero": False,
+                "fillOpacity": 18,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "showPoints": "never",
                 "scaleDistribution": {"type": "linear"},
                 "stacking": {"mode": "normal" if stack else "none"},
             },
         }
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": []},
-                "options": {
-                    "legend": {"calcs": list(legend_calcs), "displayMode": "table",
-                               "placement": "bottom"},
-                    "tooltip": {"mode": "multi", "sort": "desc"}}}
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "legend": {
+                    "calcs": list(legend_calcs),
+                    "displayMode": "table",
+                    "placement": "bottom",
+                },
+                "tooltip": {"mode": "multi", "sort": "desc"},
+            },
+        }
         n = self._panel(title, "timeseries", spec, queries, desc=desc)
         self.size[n] = (w, h)
         return n
 
-    def loki_stat(self, title, expr, unit="short", desc="", w=4, h=4,
-                  thresholds=None, color_mode="value") -> str:
+    def loki_stat(
+        self, title, expr, unit="short", desc="", w=4, h=4, thresholds=None, color_mode="value"
+    ) -> str:
         """LogQL single stat. Reuses the `stat()` viz spec, but CRITICALLY sets
         fieldConfig.defaults.noValue = "0" — Loki returns no series (not a zero
         series) when nothing matched, so an un-annotated stat shows "No data"
@@ -1003,11 +1480,18 @@ class Builder:
             defaults["thresholds"] = self._thresholds(thresholds)
         else:
             defaults["thresholds"] = self._thresholds([{"color": "blue", "value": None}])
-        spec = {"fieldConfig": {"defaults": defaults, "overrides": []},
-                "options": {"colorMode": color_mode, "graphMode": "area",
-                            "justifyMode": "auto", "orientation": "auto",
-                            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                            "textMode": "auto", "wideLayout": True}}
+        spec = {
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "colorMode": color_mode,
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                "textMode": "auto",
+                "wideLayout": True,
+            },
+        }
         q = [self._loki_query(expr)]
         n = self._panel(title, "stat", spec, q, desc=desc)
         self.size[n] = (w, h)
@@ -1050,12 +1534,23 @@ class Builder:
                 f"loki_table {title!r}: expected exactly one ranked label besides "
                 f"{LOKI_INSTANCE_LABEL}, found {sorted(labels) or 'none'} — a table "
                 "keyed on none or several has no single key column; build the "
-                "group-by with loki_grp(\"<label>\")")
+                'group-by with loki_grp("<label>")'
+            )
         return labels.pop()
 
-    def loki_table(self, title, exprs, field_title, desc="", w=24, h=10,
-                   sort_by="Total", sort_desc=True, time_from=None,
-                   value_unit=None) -> str:
+    def loki_table(
+        self,
+        title,
+        exprs,
+        field_title,
+        desc="",
+        w=24,
+        h=10,
+        sort_by="Total",
+        sort_desc=True,
+        time_from=None,
+        value_unit=None,
+    ) -> str:
         """exprs = a one-element list holding the LogQL string, evaluated as an
         INSTANT query over `[$__range]` — the standard "topk over range" shape for
         high-cardinality log fields. `field_title` titles the ranked-label column
@@ -1102,7 +1597,8 @@ class Builder:
                 f"loki_table {title!r}: takes exactly one expression, got {len(exprs)} "
                 "— the label-to-field split merges every query's frames into one "
                 "table, so a second query's values would be summed into the first "
-                "query's rows without saying so")
+                "query's rows without saying so"
+            )
         label = self._ranked_loki_label(exprs[0], title)
         # INSTANT, not range (#479). Loki enforces max_query_series (default 500)
         # on the series a query RETURNS, and for a range query that is the UNION
@@ -1113,59 +1609,110 @@ class Builder:
         # union is taken after topk has run per step. An instant query returns
         # exactly N regardless of the window, and is what a top-N table wants
         # anyway: one aggregate over the selected range, not a time series.
-        queries = [self._loki_query(e, ref=chr(65 + i), instant=True)
-                   for i, e in enumerate(exprs)]
+        queries = [self._loki_query(e, ref=chr(65 + i), instant=True) for i, e in enumerate(exprs)]
         transformations = [
-            {"kind": "Transformation", "group": "labelsToFields",
-             "spec": {"options": {"mode": "columns"}}},
+            {
+                "kind": "Transformation",
+                "group": "labelsToFields",
+                "spec": {"options": {"mode": "columns"}},
+            },
             {"kind": "Transformation", "group": "merge", "spec": {"options": {}}},
-            {"kind": "Transformation", "group": "organize", "spec": {"options": {
-                # Time carries nothing for an instant query — one point per series,
-                # all stamped identically — and rendering it wastes a column.
-                "excludeByName": {"Time": True},
-                # `merge` suffixes the value field with its refId, so the field is
-                # "Value #A", not "Value" — renaming only "Value" leaves the column
-                # titled "Value #A" AND breaks the sort, which targets "Total" by
-                # display name and silently falls back to alphabetical when it does
-                # not resolve. Both spellings are listed so neither can regress.
-                "renameByName": {
-                    label: field_title,
-                    LOKI_INSTANCE_LABEL: self.LOKI_TABLE_INSTANCE_COLUMN,
-                    self.LOKI_TABLE_VALUE_FIELD: self.LOKI_TABLE_VALUE_COLUMN,
-                    "Value": self.LOKI_TABLE_VALUE_COLUMN,
+            {
+                "kind": "Transformation",
+                "group": "organize",
+                "spec": {
+                    "options": {
+                        # Time carries nothing for an instant query — one point per series,
+                        # all stamped identically — and rendering it wastes a column.
+                        "excludeByName": {"Time": True},
+                        # `merge` suffixes the value field with its refId, so the field is
+                        # "Value #A", not "Value" — renaming only "Value" leaves the column
+                        # titled "Value #A" AND breaks the sort, which targets "Total" by
+                        # display name and silently falls back to alphabetical when it does
+                        # not resolve. Both spellings are listed so neither can regress.
+                        "renameByName": {
+                            label: field_title,
+                            LOKI_INSTANCE_LABEL: self.LOKI_TABLE_INSTANCE_COLUMN,
+                            self.LOKI_TABLE_VALUE_FIELD: self.LOKI_TABLE_VALUE_COLUMN,
+                            "Value": self.LOKI_TABLE_VALUE_COLUMN,
+                        },
+                        "indexByName": {
+                            label: 0,
+                            LOKI_INSTANCE_LABEL: 1,
+                            self.LOKI_TABLE_VALUE_FIELD: 2,
+                            "Value": 2,
+                        },
+                    }
                 },
-                "indexByName": {label: 0, LOKI_INSTANCE_LABEL: 1,
-                                self.LOKI_TABLE_VALUE_FIELD: 2, "Value": 2},
-            }}},
+            },
         ]
-        opts = {"showHeader": True, "cellHeight": "sm",
-                "footer": {"show": False, "reducer": ["sum"], "countRows": False, "fields": ""},
-                "sortBy": [{"displayName": sort_by, "desc": sort_desc}]}
-        spec = {"fieldConfig": {"defaults": {
+        opts = {
+            "showHeader": True,
+            "cellHeight": "sm",
+            "footer": {"show": False, "reducer": ["sum"], "countRows": False, "fields": ""},
+            "sortBy": [{"displayName": sort_by, "desc": sort_desc}],
+        }
+        spec = {
+            "fieldConfig": {
+                "defaults": {
                     "color": {"mode": "palette-classic"},
-                    "custom": {"align": "auto", "cellOptions": {"type": "auto"},
-                               "inspect": False, "filterable": True}},
-                    "overrides": [
-                        # Most of these tables count records, where a bare integer is right.
-                        # The ones that sum a byte field are not: unset, they rendered an
-                        # 11-digit number that read as a connection count (#513).
-                        {"matcher": {"id": "byName", "options": self.LOKI_TABLE_VALUE_COLUMN},
-                         "properties": [{"id": "unit", "value": value_unit}]},
-                    ] if value_unit else []},
-                "options": opts}
-        n = self._panel(title, "table", spec, queries, desc=desc,
-                        transformations=transformations, time_from=time_from)
+                    "custom": {
+                        "align": "auto",
+                        "cellOptions": {"type": "auto"},
+                        "inspect": False,
+                        "filterable": True,
+                    },
+                },
+                "overrides": [
+                    # Most of these tables count records, where a bare integer is right.
+                    # The ones that sum a byte field are not: unset, they rendered an
+                    # 11-digit number that read as a connection count (#513).
+                    {
+                        "matcher": {"id": "byName", "options": self.LOKI_TABLE_VALUE_COLUMN},
+                        "properties": [{"id": "unit", "value": value_unit}],
+                    },
+                ]
+                if value_unit
+                else [],
+            },
+            "options": opts,
+        }
+        n = self._panel(
+            title,
+            "table",
+            spec,
+            queries,
+            desc=desc,
+            transformations=transformations,
+            time_from=time_from,
+        )
         self.size[n] = (w, h)
         return n
 
     def text(self, title, content, w=24, h=4) -> str:
         name, pid = self._next()
-        self.elements[name] = {"kind": "Panel", "spec": {
-            "id": pid, "title": title, "description": "", "links": [],
-            "data": {"kind": "QueryGroup", "spec": {"queries": [], "queryOptions": {}, "transformations": []}},
-            "vizConfig": {"kind": "VizConfig", "group": "text", "version": VIZ_VERSION,
-                          "spec": {"fieldConfig": {"defaults": {}, "overrides": []},
-                                   "options": {"mode": "markdown", "content": content}}}}}
+        self.elements[name] = {
+            "kind": "Panel",
+            "spec": {
+                "id": pid,
+                "title": title,
+                "description": "",
+                "links": [],
+                "data": {
+                    "kind": "QueryGroup",
+                    "spec": {"queries": [], "queryOptions": {}, "transformations": []},
+                },
+                "vizConfig": {
+                    "kind": "VizConfig",
+                    "group": "text",
+                    "version": VIZ_VERSION,
+                    "spec": {
+                        "fieldConfig": {"defaults": {}, "overrides": []},
+                        "options": {"mode": "markdown", "content": content},
+                    },
+                },
+            },
+        }
         self.size[name] = (w, h)
         return name
 
@@ -1192,7 +1739,8 @@ class Builder:
                 raise ValueError(
                     f"panel link {link['title']!r} on {spec['title']!r} templates a "
                     "field value, which a panel-header link has no context for — use "
-                    "field_links()")
+                    "field_links()"
+                )
         spec["links"] = spec.get("links", []) + links
         return name
 
@@ -1220,33 +1768,38 @@ class Builder:
         if name in self._sentinels:
             raise ValueError(
                 f"sentinel {name!r} is already registered; two presence variables "
-                "cannot share a name (give the second one its own)")
+                "cannot share a name (give the second one its own)"
+            )
         self._sentinels.add(name)
 
     @staticmethod
-    def _sentinel_query(name: str, metric: str, name_regex: str, scope: str,
-                        more: str, nonzero: bool, reason: str) -> str:
+    def _sentinel_query(
+        name: str, metric: str, name_regex: str, scope: str, more: str, nonzero: bool, reason: str
+    ) -> str:
         """Build a sentinel's PromQL from its declared scope. See SENTINEL_SCOPES."""
         if scope not in SENTINEL_SCOPES:
             raise ValueError(
                 f"sentinel {name!r}: unknown scope {scope!r} "
-                f"(pick one of {', '.join(SENTINEL_SCOPES)})")
+                f"(pick one of {', '.join(SENTINEL_SCOPES)})"
+            )
         if bool(metric) == bool(name_regex):
-            raise ValueError(
-                f"sentinel {name!r}: pass exactly one of metric= or name_regex=")
+            raise ValueError(f"sentinel {name!r}: pass exactly one of metric= or name_regex=")
         if scope == SCOPE_GLOBAL and not reason:
             raise ValueError(
                 f"sentinel {name!r}: scope={SCOPE_GLOBAL!r} must state reason=... "
-                "(a fleet-wide presence variable lights a tab up for the wrong box)")
+                "(a fleet-wide presence variable lights a tab up for the wrong box)"
+            )
         if scope == SCOPE_TARGET_JOIN:
             if name_regex:
                 raise ValueError(
                     f"sentinel {name!r}: scope={SCOPE_TARGET_JOIN!r} needs a concrete "
-                    "metric= — a join has no series to attach to a __name__ regex")
+                    "metric= — a join has no series to attach to a __name__ regex"
+                )
             if nonzero:
                 raise ValueError(
                     f"sentinel {name!r}: scope={SCOPE_TARGET_JOIN!r} is already a "
-                    "query_result join; nonzero= would compare the join's product")
+                    "query_result join; nonzero= would compare the join's product"
+                )
             # query_result(), not label_values(): Grafana's label_values() takes a
             # selector, which cannot hold a vector match.
             left = f"{metric}{{{more}}}" if more else metric
@@ -1268,9 +1821,17 @@ class Builder:
             return f"query_result({selector} > 0)"
         return f"label_values({selector}, __name__)"
 
-    def sentinel(self, name: str, *, metric: str = "", name_regex: str = "",
-                 scope: str = SCOPE_COLLECTOR, more: str = "",
-                 nonzero: bool = False, reason: str = ""):
+    def sentinel(
+        self,
+        name: str,
+        *,
+        metric: str = "",
+        name_regex: str = "",
+        scope: str = SCOPE_COLLECTOR,
+        more: str = "",
+        nonzero: bool = False,
+        reason: str = "",
+    ):
         """Register a hidden Prometheus presence variable, scoped by construction.
 
         Structured rather than raw-query on purpose (#414): the instance matcher is
@@ -1291,18 +1852,35 @@ class Builder:
                        when the feature is present but empty.
           reason=      mandatory justification for scope='global'.
         """
-        query = self._sentinel_query(name, metric, name_regex, scope, more,
-                                     nonzero, reason)
+        query = self._sentinel_query(name, metric, name_regex, scope, more, nonzero, reason)
         self._claim_sentinel_name(name)
         self._sentinel_scopes[name] = scope
-        self.variables.append({"kind": "QueryVariable", "spec": {
-            "name": name, "label": name, "hide": "hideVariable",
-            "query": {"kind": "DataQuery", "version": "v0", "group": "prometheus",
-                      "datasource": DS, "spec": {"query": query, "refId": name}},
-            "current": {"text": "", "value": ""}, "options": [], "multi": False,
-            "includeAll": False, "allowCustomValue": False,
-            "refresh": "onDashboardLoad", "regex": "", "skipUrlSync": True,
-            "sort": "disabled"}})
+        self.variables.append(
+            {
+                "kind": "QueryVariable",
+                "spec": {
+                    "name": name,
+                    "label": name,
+                    "hide": "hideVariable",
+                    "query": {
+                        "kind": "DataQuery",
+                        "version": "v0",
+                        "group": "prometheus",
+                        "datasource": DS,
+                        "spec": {"query": query, "refId": name},
+                    },
+                    "current": {"text": "", "value": ""},
+                    "options": [],
+                    "multi": False,
+                    "includeAll": False,
+                    "allowCustomValue": False,
+                    "refresh": "onDashboardLoad",
+                    "regex": "",
+                    "skipUrlSync": True,
+                    "sort": "disabled",
+                },
+            }
+        )
 
     def loki_sentinel(self, name: str, *, label: str, matchers: str = ""):
         """Register a hidden Loki presence variable, scoped through `loki_sel()`.
@@ -1317,17 +1895,36 @@ class Builder:
         """
         query = f"label_values({loki_sel(matchers)}, {label})"
         self._claim_sentinel_name(name)
-        self.variables.append({"kind": "QueryVariable", "spec": {
-            "name": name, "label": name, "hide": "hideVariable",
-            "query": {"kind": "DataQuery", "version": "v0", "group": "loki",
-                      "datasource": LOKI_DS, "spec": {"__legacyStringValue": query}},
-            "current": {"text": "", "value": ""}, "options": [], "multi": False,
-            "includeAll": False, "allowCustomValue": False,
-            "refresh": "onDashboardLoad", "regex": "", "skipUrlSync": True,
-            "sort": "disabled"}})
+        self.variables.append(
+            {
+                "kind": "QueryVariable",
+                "spec": {
+                    "name": name,
+                    "label": name,
+                    "hide": "hideVariable",
+                    "query": {
+                        "kind": "DataQuery",
+                        "version": "v0",
+                        "group": "loki",
+                        "datasource": LOKI_DS,
+                        "spec": {"__legacyStringValue": query},
+                    },
+                    "current": {"text": "", "value": ""},
+                    "options": [],
+                    "multi": False,
+                    "includeAll": False,
+                    "allowCustomValue": False,
+                    "refresh": "onDashboardLoad",
+                    "regex": "",
+                    "skipUrlSync": True,
+                    "sort": "disabled",
+                },
+            }
+        )
 
-    def textbox(self, name: str, *, label: str, default: str, description: str,
-                placement: str | None = None):
+    def textbox(
+        self, name: str, *, label: str, default: str, description: str, placement: str | None = None
+    ):
         """Register a free-text (TextVariable) filter.
 
         For a field that CANNOT be enumerated. Loki structured metadata is the case
@@ -1339,9 +1936,15 @@ class Builder:
 
         `default` should match everything, so an untouched dashboard filters nothing.
         """
-        spec = {"name": name, "label": label, "query": default,
-                "current": {"text": default, "value": default},
-                "hide": "dontHide", "skipUrlSync": False, "description": description}
+        spec = {
+            "name": name,
+            "label": label,
+            "query": default,
+            "current": {"text": default, "value": default},
+            "hide": "dontHide",
+            "skipUrlSync": False,
+            "description": description,
+        }
         if placement:
             spec["placement"] = placement
         self.variables.append({"kind": "TextVariable", "spec": spec})
@@ -1355,9 +1958,18 @@ class Builder:
                 x = 0
                 y += rowh
                 rowh = 0
-            items.append({"kind": "GridLayoutItem", "spec": {
-                "x": x, "y": y, "width": w, "height": h,
-                "element": {"kind": "ElementReference", "name": nm}}})
+            items.append(
+                {
+                    "kind": "GridLayoutItem",
+                    "spec": {
+                        "x": x,
+                        "y": y,
+                        "width": w,
+                        "height": h,
+                        "element": {"kind": "ElementReference", "name": nm},
+                    },
+                }
+            )
             x += w
             rowh = max(rowh, h)
         return {"kind": "GridLayout", "spec": {"items": items}}
@@ -1365,22 +1977,34 @@ class Builder:
     @staticmethod
     def _cond(present=None, absent=None):
         items = []
-        present_vars = ([present] if isinstance(present, str) else list(present or []))
-        absent_vars = ([absent] if isinstance(absent, str) else list(absent or []))
+        present_vars = [present] if isinstance(present, str) else list(present or [])
+        absent_vars = [absent] if isinstance(absent, str) else list(absent or [])
         if len(present_vars) > 1 and absent_vars:
             raise ValueError("OR presence conditions cannot be combined with absence conditions")
         for variable in present_vars:
-            items.append({"kind": "ConditionalRenderingVariable",
-                          "spec": {"variable": variable, "operator": "matches", "value": ".+"}})
+            items.append(
+                {
+                    "kind": "ConditionalRenderingVariable",
+                    "spec": {"variable": variable, "operator": "matches", "value": ".+"},
+                }
+            )
         for variable in absent_vars:
-            items.append({"kind": "ConditionalRenderingVariable",
-                          "spec": {"variable": variable, "operator": "notMatches", "value": ".+"}})
+            items.append(
+                {
+                    "kind": "ConditionalRenderingVariable",
+                    "spec": {"variable": variable, "operator": "notMatches", "value": ".+"},
+                }
+            )
         if not items:
             return None
-        return {"kind": "ConditionalRenderingGroup",
-                "spec": {"visibility": "show",
-                         "condition": "or" if len(present_vars) > 1 else "and",
-                         "items": items}}
+        return {
+            "kind": "ConditionalRenderingGroup",
+            "spec": {
+                "visibility": "show",
+                "condition": "or" if len(present_vars) > 1 else "and",
+                "items": items,
+            },
+        }
 
     def _autogrid(self, names: list) -> dict:
         """A responsive row: Grafana sizes and reflows the panels itself.
@@ -1390,16 +2014,23 @@ class Builder:
         required, and a v2 push that omits one 422s with a CUE disjunction error
         naming `layout.kind`, which points nowhere near the real cause.
         """
-        return {"kind": "AutoGridLayout", "spec": {
-            "items": [{"kind": "AutoGridLayoutItem",
-                       "spec": {"element": {"kind": "ElementReference", "name": nm}}}
-                      for nm in names],
-            "columnWidthMode": "standard",
-            "rowHeightMode": "standard",
-            "fillScreen": False}}
+        return {
+            "kind": "AutoGridLayout",
+            "spec": {
+                "items": [
+                    {
+                        "kind": "AutoGridLayoutItem",
+                        "spec": {"element": {"kind": "ElementReference", "name": nm}},
+                    }
+                    for nm in names
+                ],
+                "columnWidthMode": "standard",
+                "rowHeightMode": "standard",
+                "fillScreen": False,
+            },
+        }
 
-    def autogrid_row(self, title, names, present=None, absent=None,
-                     collapse=False) -> dict:
+    def autogrid_row(self, title, names, present=None, absent=None, collapse=False) -> dict:
         """A row of N interchangeable panels, laid out responsively (#619).
 
         Use where a row is N same-size panels and the arrangement carries no
@@ -1414,8 +2045,7 @@ class Builder:
         beside two stat tiles says "this is the main chart and these annotate it",
         and AutoGrid would flatten that into three equal boxes.
         """
-        spec = {"title": title, "collapse": collapse,
-                "layout": self._autogrid(names)}
+        spec = {"title": title, "collapse": collapse, "layout": self._autogrid(names)}
         c = self._cond(present, absent)
         if c:
             spec["conditionalRendering"] = c
@@ -1446,8 +2076,7 @@ class Builder:
         ``tabs`` are complete ``TabsLayoutTab`` dictionaries previously built
         through :meth:`tab`; their own conditional rendering is retained.
         """
-        spec = {"title": title,
-                "layout": {"kind": "TabsLayout", "spec": {"tabs": tabs}}}
+        spec = {"title": title, "layout": {"kind": "TabsLayout", "spec": {"tabs": tabs}}}
         c = self._cond(present, absent)
         if c:
             spec["conditionalRendering"] = c
@@ -1487,8 +2116,11 @@ class Builder:
         cond = spec.get("conditionalRendering")
         if not cond:
             return []
-        return [item["spec"]["variable"] for item in cond["spec"]["items"]
-                if item.get("kind") == "ConditionalRenderingVariable"]
+        return [
+            item["spec"]["variable"]
+            for item in cond["spec"]["items"]
+            if item.get("kind") == "ConditionalRenderingVariable"
+        ]
 
     def _variable_references(self) -> dict:
         """Map each sentinel name to the set of layout positions that reference it.
@@ -1524,12 +2156,10 @@ class Builder:
                     walk(spec.get("layout"), position)
                     return
                 if kind == "GridLayoutItem":
-                    panel_positions.setdefault(
-                        node["spec"]["element"]["name"], set()).add(position)
+                    panel_positions.setdefault(node["spec"]["element"]["name"], set()).add(position)
                     return
                 if kind == "AutoGridLayoutItem":
-                    panel_positions.setdefault(
-                        node["spec"]["element"]["name"], set()).add(position)
+                    panel_positions.setdefault(node["spec"]["element"]["name"], set()).add(position)
                     return
                 for value in node.values():
                     walk(value, position)
@@ -1569,7 +2199,7 @@ class Builder:
             return Builder._DASHBOARD_LEVEL
         common = min(positions, key=len)
         for position in positions:
-            while common != position[:len(common)]:
+            while common != position[: len(common)]:
                 common = common[:-1]
         return common
 
@@ -1585,8 +2215,7 @@ class Builder:
         query and shows up in the budget test, which is the loud version.
         """
         refs = self._variable_references()
-        levels = {name: self._common_level(positions)
-                  for name, positions in refs.items()}
+        levels = {name: self._common_level(positions) for name, positions in refs.items()}
 
         # Index the tab specs by their full path so a level can be resolved to the
         # spec that will carry the variable.
@@ -1606,8 +2235,7 @@ class Builder:
                 for value in node:
                     index(value, position)
 
-        index({"kind": "TabsLayout", "spec": {"tabs": self.tabs}},
-              self._DASHBOARD_LEVEL)
+        index({"kind": "TabsLayout", "spec": {"tabs": self.tabs}}, self._DASHBOARD_LEVEL)
 
         # Rebuild the dashboard-level list in declaration order, moving the rest.
         # Order is preserved rather than regrouped: the variable list is what the
@@ -1663,14 +2291,24 @@ class Builder:
             "kind": "Dashboard",
             "metadata": {"name": name, "annotations": {}},
             "spec": {
-                "title": title, "description": description, "tags": tags,
-                "cursorSync": "Crosshair", "editable": True, "liveNow": False,
+                "title": title,
+                "description": description,
+                "tags": tags,
+                "cursorSync": "Crosshair",
+                "editable": True,
+                "liveNow": False,
                 "preload": False,
-                "timeSettings": {"from": "now-6h", "to": "now", "autoRefresh": "1m",
-                                 "autoRefreshIntervals": ["30s", "1m", "5m", "15m", "30m", "1h"],
-                                 "timezone": "browser", "fiscalYearStartMonth": 0,
-                                 "hideTimepicker": False},
-                "links": self.links, "annotations": self.annotations,
+                "timeSettings": {
+                    "from": "now-6h",
+                    "to": "now",
+                    "autoRefresh": "1m",
+                    "autoRefreshIntervals": ["30s", "1m", "5m", "15m", "30m", "1h"],
+                    "timezone": "browser",
+                    "fiscalYearStartMonth": 0,
+                    "hideTimepicker": False,
+                },
+                "links": self.links,
+                "annotations": self.annotations,
                 "variables": self.variables,
                 "elements": self.elements,
                 "layout": {"kind": "TabsLayout", "spec": {"tabs": self.tabs}},

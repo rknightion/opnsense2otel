@@ -32,6 +32,7 @@ factories can produce more shipped streams than factory names, so a gate keyed o
 wrong twice at once: demanding a panel for a stream that cannot exist, and letting
 the two that do exist go unpanelled without complaint.
 """
+
 import sys
 import unittest
 from pathlib import Path
@@ -49,8 +50,16 @@ LOG_SHIPPING_DOC = REPO / "docs" / "log-shipping.md"
 # the gate's input — see the module docstring. When this fails, read the diff and
 # decide whether the new stream needs a panel; do not simply update the set.
 EXPECTED_SOURCES = {
-    "syslog", "unbound", "ids", "crowdsec", "zenarmor", "netflow", "merged",
-    "configchange", "configstate", "routingchange",
+    "syslog",
+    "unbound",
+    "ids",
+    "crowdsec",
+    "zenarmor",
+    "netflow",
+    "merged",
+    "configchange",
+    "configstate",
+    "routingchange",
 }
 
 
@@ -62,42 +71,53 @@ class LogStreamCoverageTest(unittest.TestCase):
     def test_every_registered_source_is_selected_by_a_panel(self):
         gaps = build_dashboard.log_stream_gaps(*self.builders)
         self.assertEqual(
-            [], gaps,
+            [],
+            gaps,
             "registered log source(s) that no generated LogQL panel selects. Each "
             "carries per-event detail no metric summarises, so a counter saying HOW "
             "MANY is not coverage for WHICH. Add a Loki panel selecting "
             'opnsense_source="<source>" on the tab that owns it, or add it to '
-            f"LOG_SOURCE_EXEMPT with a written reason: {gaps}")
+            f"LOG_SOURCE_EXEMPT with a written reason: {gaps}",
+        )
 
     def test_the_required_source_set_has_not_drifted(self):
         """Fails when Go gains or loses a source. That is the point: the gate above
         derives its set, so without this pin a newly registered source would silently
         become required and a removed one silently stop being checked, with the build
         reporting full coverage in both cases."""
-        required = (build_dashboard.registered_log_sources()
-                    - set(build_dashboard.LOG_SOURCE_EXEMPT))
+        required = build_dashboard.registered_log_sources() - set(build_dashboard.LOG_SOURCE_EXEMPT)
         self.assertEqual(
-            EXPECTED_SOURCES, required,
+            EXPECTED_SOURCES,
+            required,
             "the set of log sources requiring a panel changed. If Go gained a source, "
             "decide whether it needs a panel and update EXPECTED_SOURCES with that "
             "decision; if the extraction broke, fix the extraction rather than this "
-            "set — see registered_log_sources() in build_dashboard.py")
+            "set — see registered_log_sources() in build_dashboard.py",
+        )
 
     def test_the_lane_name_flow_is_exempt_and_the_override_values_are_not(self):
         """The specific shape a `Name()`-only derivation gets wrong. Pinned in both
         directions so a future simplification that drops `ExtraSourceNames()` fails
         here rather than silently stopping enforcement on the two flow streams."""
         derived = build_dashboard.registered_log_sources()
-        self.assertIn("flow", derived,
-                      "the flowlog lane name is no longer derived, so the exemption "
-                      "below is dead and the extraction has changed shape")
+        self.assertIn(
+            "flow",
+            derived,
+            "the flowlog lane name is no longer derived, so the exemption "
+            "below is dead and the extraction has changed shape",
+        )
         self.assertIn("flow", build_dashboard.LOG_SOURCE_EXEMPT)
-        self.assertTrue(build_dashboard.LOG_SOURCE_EXEMPT["flow"].strip(),
-                        "the exemption must carry a written reason")
+        self.assertTrue(
+            build_dashboard.LOG_SOURCE_EXEMPT["flow"].strip(),
+            "the exemption must carry a written reason",
+        )
         for name in ("netflow", "merged"):
-            self.assertIn(name, derived,
-                          f"{name} is stamped only via ExtraSourceNames(); losing it "
-                          "means the flow log streams stopped being required")
+            self.assertIn(
+                name,
+                derived,
+                f"{name} is stamped only via ExtraSourceNames(); losing it "
+                "means the flow log streams stopped being required",
+            )
             self.assertNotIn(name, build_dashboard.LOG_SOURCE_EXEMPT)
 
     def test_the_syslog_source_survives_the_derivation(self):
@@ -121,9 +141,10 @@ class LogStreamCoverageTest(unittest.TestCase):
         which is how the flow drilldown is written. Reading it as the single literal
         `netflow|merged` would leave both permanently reported as gaps."""
         b = Builder()
-        b.record_loki_expr('{service_name="opnsense2otel",opnsense_source=~"netflow|merged"} | json')
-        self.assertEqual({"netflow", "merged"},
-                         build_dashboard.panelled_log_sources(b))
+        b.record_loki_expr(
+            '{service_name="opnsense2otel",opnsense_source=~"netflow|merged"} | json'
+        )
+        self.assertEqual({"netflow", "merged"}, build_dashboard.panelled_log_sources(b))
 
     def test_coverage_is_read_from_the_stream_selector_not_the_body(self):
         """The word "zenarmor" appears in line filters, legends and panel text all
@@ -142,9 +163,11 @@ class LogStreamCoverageTest(unittest.TestCase):
         doc = LOG_SHIPPING_DOC.read_text()
         missing = sorted(s for s in EXPECTED_SOURCES if f"`{s}`" not in doc)
         self.assertEqual(
-            [], missing,
+            [],
+            missing,
             "log source(s) the pipeline can stamp are absent from "
-            f"docs/log-shipping.md's source table: {missing}")
+            f"docs/log-shipping.md's source table: {missing}",
+        )
 
 
 if __name__ == "__main__":

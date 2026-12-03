@@ -28,7 +28,9 @@ OTLP_ENDPOINT = "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp"
 LOKI_ENDPOINT = "https://logs-prod-035.grafana.net"
 SENSITIVE_DIAGNOSTIC = re.compile(
     r"(?:password|passphrase|secret|private.?key|privkey|shared.?key|token|api.?key|auth.?key|credential|"
-    r"(?:basic|bearer)\s+\S+|\b[a-z][a-z0-9+.-]*://\S+)", re.I)
+    r"(?:basic|bearer)\s+\S+|\b[a-z][a-z0-9+.-]*://\S+)",
+    re.I,
+)
 SAFE_REVISION_ID = re.compile(r"config-[0-9]+(?:\.[0-9]+)?\.xml\Z")
 PROOF_SOURCES = ("configchange", "configstate")
 REQUIRED_CONFIGSTATE_FAMILIES = {"firewall", "device_inventory", "security_posture"}
@@ -89,6 +91,7 @@ _OVERSIZED_LINE = object()
 
 class ProofFailure(RuntimeError):
     """A bounded failure whose code is safe to render without response data."""
+
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
@@ -155,9 +158,15 @@ def classify_stderr_line(line):
         return ()
     events = []
     for name in (
-            "state_file_unreadable", "state_file_corrupt", "state_entry_corrupt",
-            "configchange_rebaseline", "max_retries", "shutdown_batch_abandoned",
-            "shutdown_drain_timeout", "ingest_oversize"):
+        "state_file_unreadable",
+        "state_file_corrupt",
+        "state_entry_corrupt",
+        "configchange_rebaseline",
+        "max_retries",
+        "shutdown_batch_abandoned",
+        "shutdown_drain_timeout",
+        "ingest_oversize",
+    ):
         if message == STDERR_MESSAGES[name]:
             events.append(name)
 
@@ -176,6 +185,7 @@ def classify_stderr_line(line):
 
 class StderrDiagnostics:
     """Thread-safe fixed counters for source-owned exporter diagnostics."""
+
     def __init__(self):
         self._counts = {key: 0 for key in STDERR_DIAGNOSTIC_KEYS}
         self._lock = threading.Lock()
@@ -197,6 +207,7 @@ class StderrDiagnostics:
 
 class StderrMonitor:
     """Consume a child stderr pipe concurrently without retaining its contents."""
+
     def __init__(self, stream):
         self.stream = stream
         self.diagnostics = StderrDiagnostics()
@@ -268,7 +279,7 @@ class StderrMonitor:
                             pending.clear()
                             oversized = True
                     break
-                fragment, chunk = chunk[:delimiter + 1], chunk[delimiter + 1:]
+                fragment, chunk = chunk[: delimiter + 1], chunk[delimiter + 1 :]
                 if oversized or len(pending) + len(fragment) > STDERR_LINE_LIMIT_BYTES:
                     self.diagnostics.oversized_line()
                 else:
@@ -337,7 +348,14 @@ def state_cursor_advanced(path, expected_revision):
         if not isinstance(revision, str) or not revision or len(revision) > 512:
             return False
         return revision == expected_revision
-    except (OSError, ValueError, TypeError, binascii.Error, json.JSONDecodeError, UnicodeDecodeError):
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        binascii.Error,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ):
         return False
 
 
@@ -374,11 +392,15 @@ class API:
                     raise ProofFailure("testbed_api_non_2xx", "testbed API returned non-2xx")
                 return json.load(response)
         except urllib.error.HTTPError as err:
-            raise ProofFailure("testbed_api_http_status_" + str(err.code), "testbed API request failed") from err
+            raise ProofFailure(
+                "testbed_api_http_status_" + str(err.code), "testbed API request failed"
+            ) from err
         except urllib.error.URLError as err:
             raise ProofFailure("testbed_api_unreachable", "testbed API request failed") from err
         except (json.JSONDecodeError, UnicodeDecodeError) as err:
-            raise ProofFailure("testbed_api_response_not_json", "testbed API request failed") from err
+            raise ProofFailure(
+                "testbed_api_response_not_json", "testbed API request failed"
+            ) from err
 
 
 def retained_revisions(api):
@@ -386,20 +408,33 @@ def retained_revisions(api):
     payload = api.get("/api/core/backup/backups/this")
     items = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(items, list):
-        raise ProofFailure("retained_revisions_invalid", "configuration revision list was not available")
+        raise ProofFailure(
+            "retained_revisions_invalid", "configuration revision list was not available"
+        )
     revisions, ids = [], set()
     for item in items:
         revision_id = item.get("id") if isinstance(item, dict) else None
         raw_time = item.get("time") if isinstance(item, dict) else None
-        if (not isinstance(revision_id, str) or not revision_id or len(revision_id) > 512 or
-                any(ord(char) < 32 for char in revision_id) or revision_id in ids):
-            raise ProofFailure("retained_revisions_invalid", "configuration revision list was not available")
+        if (
+            not isinstance(revision_id, str)
+            or not revision_id
+            or len(revision_id) > 512
+            or any(ord(char) < 32 for char in revision_id)
+            or revision_id in ids
+        ):
+            raise ProofFailure(
+                "retained_revisions_invalid", "configuration revision list was not available"
+            )
         try:
             timestamp = float(raw_time)
         except (TypeError, ValueError):
-            raise ProofFailure("retained_revisions_invalid", "configuration revision list was not available") from None
+            raise ProofFailure(
+                "retained_revisions_invalid", "configuration revision list was not available"
+            ) from None
         if not math.isfinite(timestamp) or timestamp <= 0:
-            raise ProofFailure("retained_revisions_invalid", "configuration revision list was not available")
+            raise ProofFailure(
+                "retained_revisions_invalid", "configuration revision list was not available"
+            )
         ids.add(revision_id)
         revisions.append(RetainedRevision(revision_id, timestamp))
     revisions.sort(key=lambda revision: (revision.timestamp, revision.id))
@@ -423,7 +458,12 @@ def seed_revision_state(revision):
 def revision_report_value(revision, rank):
     if SAFE_REVISION_ID.fullmatch(revision.id):
         return revision.id
-    return "nonreportable-rank-" + str(rank) + "-sha256-" + hashlib.sha256(revision.id.encode()).hexdigest()[:12]
+    return (
+        "nonreportable-rank-"
+        + str(rank)
+        + "-sha256-"
+        + hashlib.sha256(revision.id.encode()).hexdigest()[:12]
+    )
 
 
 def query_start_ns(successor, startup_time_ns):
@@ -439,25 +479,35 @@ def loopback_listen_address():
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
     if not isinstance(port, int) or port <= 0:
-        raise ProofFailure("metrics_listen_address_invalid", "could not allocate loopback metrics listener")
+        raise ProofFailure(
+            "metrics_listen_address_invalid", "could not allocate loopback metrics listener"
+        )
     return "127.0.0.1:" + str(port)
 
 
 def _metric_integer(value):
     if isinstance(value, bool) or not isinstance(value, str) or not re.fullmatch(r"[0-9]+", value):
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        )
     return int(value)
 
 
 def _metric_number(value):
     if isinstance(value, bool) or not isinstance(value, str):
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        )
     try:
         number = float(value)
     except ValueError as err:
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema") from err
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        ) from err
     if not math.isfinite(number) or number < 0:
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        )
     return number
 
 
@@ -466,14 +516,20 @@ def _prometheus_labels(text):
     while index < len(text):
         match = re.match(r'([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"(?:,|$)', text[index:])
         if match is None:
-            raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+            raise ProofFailure(
+                "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+            )
         key, raw_value = match.groups()
         if key in labels:
-            raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+            raise ProofFailure(
+                "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+            )
         try:
             labels[key] = bytes(raw_value, "utf-8").decode("unicode_escape")
         except UnicodeDecodeError as err:
-            raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema") from err
+            raise ProofFailure(
+                "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+            ) from err
         index += match.end()
     return labels
 
@@ -486,10 +542,15 @@ def parse_logship_metrics(payload, instance):
     series and label values known to this proof.
     """
     if not isinstance(payload, bytes) or not isinstance(instance, str) or not instance:
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        )
     result = {
         "shipped": {source: 0 for source in METRIC_SOURCES},
-        "dropped": {source: {reason: 0 for reason in DROP_REASONS} for source in ("configchange", "configstate")},
+        "dropped": {
+            source: {reason: 0 for reason in DROP_REASONS}
+            for source in ("configchange", "configstate")
+        },
         "poll_errors": {source: 0 for source in ("configchange", "configstate")},
         # This GaugeVec is intentionally not pre-initialised by the exporter:
         # before the first acknowledged export there is no honest timestamp to
@@ -501,8 +562,12 @@ def parse_logship_metrics(payload, instance):
     try:
         lines = payload.decode("utf-8").splitlines()
     except UnicodeDecodeError as err:
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema") from err
-    metric_pattern = re.compile(r"^(opnsense_exporter_logs_(?:shipped_total|dropped_total|ship_errors_total|poll_errors_total|last_exported_timestamp_seconds))(?:\{([^}]*)\})?\s+([^\s]+)$")
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        ) from err
+    metric_pattern = re.compile(
+        r"^(opnsense_exporter_logs_(?:shipped_total|dropped_total|ship_errors_total|poll_errors_total|last_exported_timestamp_seconds))(?:\{([^}]*)\})?\s+([^\s]+)$"
+    )
     for line in lines:
         match = metric_pattern.fullmatch(line)
         if match is None:
@@ -510,7 +575,9 @@ def parse_logship_metrics(payload, instance):
         name, encoded_labels, value = match.groups()
         labels = _prometheus_labels(encoded_labels or "")
         if "opnsense_instance" not in labels:
-            raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+            raise ProofFailure(
+                "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+            )
         # The exposition can contain log-shipping series for every enabled
         # source. This proof owns only configchange, configstate and the
         # exporter self-log source; unrelated source labels must not turn a
@@ -521,7 +588,10 @@ def parse_logship_metrics(payload, instance):
             continue
         if name == "opnsense_exporter_logs_ship_errors_total":
             if set(labels) != {"opnsense_instance"} or name in seen:
-                raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+                raise ProofFailure(
+                    "metrics_schema_invalid",
+                    "metrics scrape did not contain the fixed numeric schema",
+                )
             result["ship_errors"] = _metric_integer(value)
             seen.add(name)
             continue
@@ -530,7 +600,10 @@ def parse_logship_metrics(payload, instance):
             continue
         if name == "opnsense_exporter_logs_shipped_total":
             if set(labels) != {"opnsense_instance", "source"} or (name, source) in seen:
-                raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+                raise ProofFailure(
+                    "metrics_schema_invalid",
+                    "metrics scrape did not contain the fixed numeric schema",
+                )
             result["shipped"][source] = _metric_integer(value)
             seen.add((name, source))
         elif name == "opnsense_exporter_logs_dropped_total":
@@ -540,25 +613,44 @@ def parse_logship_metrics(payload, instance):
             if source not in result["dropped"]:
                 continue
             reason = labels.get("reason")
-            if (source not in result["dropped"] or reason not in DROP_REASONS or
-                    set(labels) != {"opnsense_instance", "source", "reason"} or (name, source, reason) in seen):
-                raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+            if (
+                source not in result["dropped"]
+                or reason not in DROP_REASONS
+                or set(labels) != {"opnsense_instance", "source", "reason"}
+                or (name, source, reason) in seen
+            ):
+                raise ProofFailure(
+                    "metrics_schema_invalid",
+                    "metrics scrape did not contain the fixed numeric schema",
+                )
             result["dropped"][source][reason] = _metric_integer(value)
             seen.add((name, source, reason))
         elif name == "opnsense_exporter_logs_poll_errors_total":
             if source not in result["poll_errors"]:
                 continue
-            if (source not in result["poll_errors"] or set(labels) != {"opnsense_instance", "source"} or
-                    (name, source) in seen):
-                raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+            if (
+                source not in result["poll_errors"]
+                or set(labels) != {"opnsense_instance", "source"}
+                or (name, source) in seen
+            ):
+                raise ProofFailure(
+                    "metrics_schema_invalid",
+                    "metrics scrape did not contain the fixed numeric schema",
+                )
             result["poll_errors"][source] = _metric_integer(value)
             seen.add((name, source))
         else:
             if source not in result["last_exported"]:
                 continue
-            if (source not in result["last_exported"] or set(labels) != {"opnsense_instance", "source"} or
-                    (name, source) in seen):
-                raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+            if (
+                source not in result["last_exported"]
+                or set(labels) != {"opnsense_instance", "source"}
+                or (name, source) in seen
+            ):
+                raise ProofFailure(
+                    "metrics_schema_invalid",
+                    "metrics scrape did not contain the fixed numeric schema",
+                )
             result["last_exported"][source] = _metric_number(value)
             seen.add((name, source))
 
@@ -575,7 +667,9 @@ def parse_logship_metrics(payload, instance):
         if ("opnsense_exporter_logs_poll_errors_total", source) not in seen:
             missing.append(("poll_errors", source))
     if missing:
-        raise ProofFailure("metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema")
+        raise ProofFailure(
+            "metrics_schema_invalid", "metrics scrape did not contain the fixed numeric schema"
+        )
     return result
 
 
@@ -606,20 +700,34 @@ def loki_query(query, user, token, start_ns, end_ns, attempts=12, extend_end=Tru
         if remaining <= 0:
             break
         actual_end_ns = max(end_ns, time.time_ns()) if extend_end else end_ns
-        params = urllib.parse.urlencode({"query": query, "limit": "1000", "direction": "FORWARD",
-                                         "start": str(start_ns), "end": str(actual_end_ns)})
+        params = urllib.parse.urlencode(
+            {
+                "query": query,
+                "limit": "1000",
+                "direction": "FORWARD",
+                "start": str(start_ns),
+                "end": str(actual_end_ns),
+            }
+        )
         request = urllib.request.Request(
             LOKI_ENDPOINT + "/loki/api/v1/query_range?" + params,
-            headers={"Authorization": basic(user, token),
-                     "X-Loki-Response-Encoding-Flags": "categorize-labels"})
+            headers={
+                "Authorization": basic(user, token),
+                "X-Loki-Response-Encoding-Flags": "categorize-labels",
+            },
+        )
         try:
             with urllib.request.urlopen(request, timeout=min(20, remaining)) as response:
                 payload = json.load(response)
             succeeded = payload.get("status") == "success"
             result = payload.get("data", {}).get("result", []) if succeeded else []
             if succeeded and isinstance(result, list) and result:
-                return {"streams": result, "succeeded": succeeded,
-                        "start_ns": start_ns, "end_ns": actual_end_ns}
+                return {
+                    "streams": result,
+                    "succeeded": succeeded,
+                    "start_ns": start_ns,
+                    "end_ns": actual_end_ns,
+                }
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
             succeeded = False
         remaining = deadline - time.monotonic()
@@ -627,8 +735,7 @@ def loki_query(query, user, token, start_ns, end_ns, attempts=12, extend_end=Tru
             break
         if attempt + 1 < attempts:
             time.sleep(min(10, remaining))
-    return {"streams": [], "succeeded": succeeded,
-            "start_ns": start_ns, "end_ns": actual_end_ns}
+    return {"streams": [], "succeeded": succeeded, "start_ns": start_ns, "end_ns": actual_end_ns}
 
 
 def records(streams):
@@ -649,63 +756,95 @@ def has_records(streams):
 
 def _observation_integer(value):
     if isinstance(value, bool) or not isinstance(value, str) or not re.fullmatch(r"[0-9]+", value):
-        raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+        raise ProofFailure(
+            "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+        )
     return int(value)
 
 
 def extract_configchange_poll_observations(rows):
     """Keep the exported configchange Poll observation's closed numeric schema."""
-    result = {"branches": {branch: 0 for branch in CONFIGCHANGE_POLL_BRANCHES},
-              "emitted_records": 0, "diffs": [], "observed": False}
+    result = {
+        "branches": {branch: 0 for branch in CONFIGCHANGE_POLL_BRANCHES},
+        "emitted_records": 0,
+        "diffs": [],
+        "observed": False,
+    }
     summaries = {}
     diff_keys = set()
     for labels, body, metadata in rows:
         if labels.get("opnsense_source") != "exporter" or body not in (
-                CONFIGCHANGE_POLL_SUMMARY_MESSAGE, CONFIGCHANGE_DIFF_OBSERVATION_MESSAGE):
+            CONFIGCHANGE_POLL_SUMMARY_MESSAGE,
+            CONFIGCHANGE_DIFF_OBSERVATION_MESSAGE,
+        ):
             continue
         if not isinstance(metadata, dict):
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
         if body == CONFIGCHANGE_POLL_SUMMARY_MESSAGE:
             # Loki adds transport-derived metadata to every categorized entry
             # (service_version, observed_timestamp, severity, detected_level,
             # and may add more later). Project only this record's closed
             # source-owned fields; never reject or render unrelated metadata.
             if not {"branch", "poll_sequence", "emitted_records"}.issubset(metadata):
-                raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+                raise ProofFailure(
+                    "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+                )
             branch = metadata.get("branch")
             poll = _observation_integer(metadata.get("poll_sequence"))
             emitted = _observation_integer(metadata.get("emitted_records"))
             if branch not in CONFIGCHANGE_POLL_BRANCHES or poll == 0 or poll in summaries:
-                raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+                raise ProofFailure(
+                    "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+                )
             summaries[poll] = (branch, emitted)
             result["branches"][branch] += 1
             result["emitted_records"] += emitted
             result["observed"] = True
             continue
-        if not {"branch", "poll_sequence", "record_index", "diff_bytes", "diff_lines"}.issubset(metadata):
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+        if not {"branch", "poll_sequence", "record_index", "diff_bytes", "diff_lines"}.issubset(
+            metadata
+        ):
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
         if metadata.get("branch") != "emitted":
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
         poll = _observation_integer(metadata.get("poll_sequence"))
         record = _observation_integer(metadata.get("record_index"))
         bytes_count = _observation_integer(metadata.get("diff_bytes"))
         line_count = _observation_integer(metadata.get("diff_lines"))
         if poll == 0 or record == 0:
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
         if (poll, record) in diff_keys:
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
         diff_keys.add((poll, record))
-        result["diffs"].append({"poll": poll, "record": record, "bytes": bytes_count, "lines": line_count})
+        result["diffs"].append(
+            {"poll": poll, "record": record, "bytes": bytes_count, "lines": line_count}
+        )
     for observation in result["diffs"]:
         summary = summaries.get(observation["poll"])
         if summary is None or summary[0] != "emitted" or observation["record"] > summary[1]:
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
     for poll, (branch, emitted) in summaries.items():
         if branch != "emitted":
             continue
-        observed_records = sorted(record for observed_poll, record in diff_keys if observed_poll == poll)
+        observed_records = sorted(
+            record for observed_poll, record in diff_keys if observed_poll == poll
+        )
         if observed_records != list(range(1, emitted + 1)):
-            raise ProofFailure("poll_observation_invalid", "exporter poll observation was not fixed-schema")
+            raise ProofFailure(
+                "poll_observation_invalid", "exporter poll observation was not fixed-schema"
+            )
     result["diffs"].sort(key=lambda observation: (observation["poll"], observation["record"]))
     return result
 
@@ -740,8 +879,14 @@ def newest_delivered_configchange_instance(streams):
         if not isinstance(values, list):
             continue
         for value in values:
-            if not isinstance(value, list) or len(value) < 3 or not isinstance(value[0], str) or \
-                    not value[0].isdigit() or not isinstance(value[1], str) or not isinstance(value[2], dict):
+            if (
+                not isinstance(value, list)
+                or len(value) < 3
+                or not isinstance(value[0], str)
+                or not value[0].isdigit()
+                or not isinstance(value[1], str)
+                or not isinstance(value[2], dict)
+            ):
                 continue
             metadata = value[2].get("structuredMetadata") or {}
             if not isinstance(metadata, dict):
@@ -756,18 +901,34 @@ def newest_delivered_configchange_instance(streams):
                 continue
             entry_timestamp_ns = int(value[0])
             entry = grouped.setdefault(instance, {"latest": (0, 0), "rows": []})
-            entry["latest"] = max(entry["latest"], (
-                _observed_timestamp_ns(metadata, entry_timestamp_ns), entry_timestamp_ns))
+            entry["latest"] = max(
+                entry["latest"],
+                (_observed_timestamp_ns(metadata, entry_timestamp_ns), entry_timestamp_ns),
+            )
             entry["rows"].append((labels if isinstance(labels, dict) else {}, value[1], metadata))
     if not grouped:
         return None
-    instance, selected = max(grouped.items(), key=lambda item: (item[1]["latest"], _proof_instance_tiebreak(item[0])))
-    return {"instance": instance, "rows": selected["rows"], "instances": len(grouped),
-            "records": sum(len(group["rows"]) for group in grouped.values())}
+    instance, selected = max(
+        grouped.items(), key=lambda item: (item[1]["latest"], _proof_instance_tiebreak(item[0]))
+    )
+    return {
+        "instance": instance,
+        "rows": selected["rows"],
+        "instances": len(grouped),
+        "records": sum(len(group["rows"]) for group in grouped.values()),
+    }
 
 
-def configchange_delivery_outcome(arrived, query_succeeded, emitted_records, shipped, dropped, terminal_rejections,
-                                  diagnostics=None, forced_kill=False):
+def configchange_delivery_outcome(
+    arrived,
+    query_succeeded,
+    emitted_records,
+    shipped,
+    dropped,
+    terminal_rejections,
+    diagnostics=None,
+    forced_kill=False,
+):
     """Classify the current historical-diff proof without treating a flush delay as loss."""
     diagnostics = {} if diagnostics is None else diagnostics
     for reason in DROP_REASONS:
@@ -805,8 +966,11 @@ def safe_diagnostic(value):
 
 def exporter_poll_error_diagnostic(rows, source):
     for labels, body, metadata in rows:
-        if (labels.get("opnsense_source") == "exporter" and body == "log source poll error" and
-                metadata.get("source") == source):
+        if (
+            labels.get("opnsense_source") == "exporter"
+            and body == "log source poll error"
+            and metadata.get("source") == source
+        ):
             return safe_diagnostic(metadata.get("err"))
     return "not_observed"
 
@@ -837,7 +1001,8 @@ def query_diagnostic(source, specific, broad=None):
 
 def configstate_families(rows):
     return {
-        family for _, _, metadata in rows
+        family
+        for _, _, metadata in rows
         for family in [metadata.get("snapshot_family")]
         if isinstance(family, str) and family
     }
@@ -857,27 +1022,51 @@ def redaction_assertion_passes(redaction, configchange_verified, observed_famili
         return False
     if not REQUIRED_CONFIGSTATE_FAMILIES.issubset(observed_families):
         return False
-    return (redaction.get("configchange_bodies_redacted") is True and
-            redaction.get("configstate_bodies_redacted") is True)
+    return (
+        redaction.get("configchange_bodies_redacted") is True
+        and redaction.get("configstate_bodies_redacted") is True
+    )
 
 
 def verify_redaction(verifier, configchange, configstate):
-    request = json.dumps({"configchange": [body for _, body, _ in configchange],
-                          "configstate": [body for _, body, _ in configstate]}).encode()
+    request = json.dumps(
+        {
+            "configchange": [body for _, body, _ in configchange],
+            "configstate": [body for _, body, _ in configstate],
+        }
+    ).encode()
     try:
-        completed = subprocess.run([verifier], input=request, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                   timeout=30, check=False)
+        completed = subprocess.run(
+            [verifier],
+            input=request,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+            check=False,
+        )
         parsed = json.loads(completed.stdout)
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
         return None
-    keys = {"configchange_bodies", "configchange_sensitive_elements", "configchange_bodies_redacted",
-            "configstate_bodies", "configstate_sensitive_keys", "configstate_bodies_redacted"}
-    integer_keys = {"configchange_bodies", "configchange_sensitive_elements",
-                    "configstate_bodies", "configstate_sensitive_keys"}
+    keys = {
+        "configchange_bodies",
+        "configchange_sensitive_elements",
+        "configchange_bodies_redacted",
+        "configstate_bodies",
+        "configstate_sensitive_keys",
+        "configstate_bodies_redacted",
+    }
+    integer_keys = {
+        "configchange_bodies",
+        "configchange_sensitive_elements",
+        "configstate_bodies",
+        "configstate_sensitive_keys",
+    }
     boolean_keys = {"configchange_bodies_redacted", "configstate_bodies_redacted"}
     if completed.returncode != 0 or not isinstance(parsed, dict) or set(parsed) != keys:
         return None
-    if any(isinstance(parsed[key], bool) or not isinstance(parsed[key], int) for key in integer_keys):
+    if any(
+        isinstance(parsed[key], bool) or not isinstance(parsed[key], int) for key in integer_keys
+    ):
         return None
     if any(not isinstance(parsed[key], bool) for key in boolean_keys):
         return None
@@ -911,8 +1100,16 @@ def main(argv=None):
     parser.add_argument("--redaction-verifier", required=True)
     args = parser.parse_args(argv)
     startup_time_ns = time.time_ns()
-    host, key, secret_value = required("DEVBOX_HOST"), required("DEVBOX_API_KEY"), required("DEVBOX_API_SECRET")
-    otlp_user, loki_user, cap_token = required("GRAFANA_OTLP_USER"), required("GRAFANA_LOKI_USER"), required("GRAFANA_CAP_TOKEN")
+    host, key, secret_value = (
+        required("DEVBOX_HOST"),
+        required("DEVBOX_API_KEY"),
+        required("DEVBOX_API_SECRET"),
+    )
+    otlp_user, loki_user, cap_token = (
+        required("GRAFANA_OTLP_USER"),
+        required("GRAFANA_LOKI_USER"),
+        required("GRAFANA_CAP_TOKEN"),
+    )
     instance = "delivery-proof-" + os.environ.get("GITHUB_RUN_ID", secrets.token_hex(6))
     api, process, state_path, stderr_monitor = API(host, key, secret_value), None, None, None
     facts, diagnostics, stage = {"cursor_advanced": False}, {}, "initializing"
@@ -925,7 +1122,9 @@ def main(argv=None):
         stage = "reading_retained_revisions"
         revisions = retained_revisions(api)
         if len(revisions) < 2:
-            raise ProofFailure("retained_revisions_insufficient", "configuration revision list has no predecessor")
+            raise ProofFailure(
+                "retained_revisions_insufficient", "configuration revision list has no predecessor"
+            )
         cursor_index = len(revisions) - 2
         cursor, successor = revisions[cursor_index], revisions[cursor_index + 1]
         facts["retained_revision_count"] = len(revisions)
@@ -937,21 +1136,40 @@ def main(argv=None):
         query_window_start_ns = query_start_ns(successor, startup_time_ns)
         stage = "seeding_configchange_cursor"
         state_path = seed_revision_state(cursor)
-        env = os.environ | {"OPN2OTEL_OPS_API": host, "OPN2OTEL_OPS_API_KEY": key,
-                            "OPN2OTEL_OPS_API_SECRET": secret_value, "OPN2OTEL_OPS_PROTOCOL": "https",
-                            "OPN2OTEL_OPS_INSECURE": "true", "OPN2OTEL_INSTANCE_LABEL": instance,
-                            "OPN2OTEL_OTLP_GRAFANA_CLOUD_INSTANCE_ID": otlp_user,
-                            "OPN2OTEL_OTLP_GRAFANA_CLOUD_TOKEN": cap_token,
-                            "OPN2OTEL_OTLP_GRAFANA_CLOUD_ENDPOINT": OTLP_ENDPOINT}
+        env = os.environ | {
+            "OPN2OTEL_OPS_API": host,
+            "OPN2OTEL_OPS_API_KEY": key,
+            "OPN2OTEL_OPS_API_SECRET": secret_value,
+            "OPN2OTEL_OPS_PROTOCOL": "https",
+            "OPN2OTEL_OPS_INSECURE": "true",
+            "OPN2OTEL_INSTANCE_LABEL": instance,
+            "OPN2OTEL_OTLP_GRAFANA_CLOUD_INSTANCE_ID": otlp_user,
+            "OPN2OTEL_OTLP_GRAFANA_CLOUD_TOKEN": cap_token,
+            "OPN2OTEL_OTLP_GRAFANA_CLOUD_ENDPOINT": OTLP_ENDPOINT,
+        }
         metrics_address = loopback_listen_address()
-        command = [args.exporter, "--log.format=json", "--web.listen-address=" + metrics_address,
-                   "--logs.enabled", "--logs.sink=otlp", "--logs.poll-interval=5s",
-                   "--logs.state-file=" + state_path, "--logs.configchange.enabled",
-                   "--logs.config-snapshot.firewall.enabled", "--logs.config-snapshot.devices.enabled",
-                   "--logs.config-snapshot.security-posture.enabled", "--logs.self.enabled"]
+        command = [
+            args.exporter,
+            "--log.format=json",
+            "--web.listen-address=" + metrics_address,
+            "--logs.enabled",
+            "--logs.sink=otlp",
+            "--logs.poll-interval=5s",
+            "--logs.state-file=" + state_path,
+            "--logs.configchange.enabled",
+            "--logs.config-snapshot.firewall.enabled",
+            "--logs.config-snapshot.devices.enabled",
+            "--logs.config-snapshot.security-posture.enabled",
+            "--logs.self.enabled",
+        ]
         stage = "starting_exporter"
-        process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                   start_new_session=True)
+        process = subprocess.Popen(
+            command,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
         stderr_monitor = StderrMonitor(process.stderr)
         stderr_monitor.start()
         stage = "waiting_for_delivery"
@@ -965,7 +1183,9 @@ def main(argv=None):
                 facts["logs_dropped_" + source + "_" + reason] = metrics["dropped"][source][reason]
             facts["logs_poll_errors_" + source] = metrics["poll_errors"][source]
             last_exported = metrics["last_exported"][source]
-            facts["logs_last_exported_" + source] = "missing" if last_exported is None else last_exported
+            facts["logs_last_exported_" + source] = (
+                "missing" if last_exported is None else last_exported
+            )
         facts["logs_shipped_exporter"] = metrics["shipped"]["exporter"]
         facts["logs_ship_errors"] = metrics["ship_errors"]
         query_window_end_ns = time.time_ns()
@@ -978,21 +1198,37 @@ def main(argv=None):
         stage = "querying_configchange_and_configstate"
         queries = {}
         for name in PROOF_SOURCES:
-            query = '{' + selector + ',opnsense_source="' + name + '"}'
-            result = loki_query(query, loki_user, cap_token, query_window_start_ns, query_window_end_ns)
+            query = "{" + selector + ',opnsense_source="' + name + '"}'
+            result = loki_query(
+                query, loki_user, cap_token, query_window_start_ns, query_window_end_ns
+            )
             queries[name] = result
             query_reports.append((name, query, result))
-        facts.update({name + "_arrived": has_records(result["streams"]) for name, result in queries.items()})
-        missing_sources = [name for name in PROOF_SOURCES if not has_records(queries[name]["streams"])]
+        facts.update(
+            {name + "_arrived": has_records(result["streams"]) for name, result in queries.items()}
+        )
+        missing_sources = [
+            name for name in PROOF_SOURCES if not has_records(queries[name]["streams"])
+        ]
         if missing_sources:
             broad_query_text = "{" + selector + "}"
-            broad_query = loki_query(broad_query_text, loki_user, cap_token,
-                                     query_window_start_ns, query_window_end_ns)
+            broad_query = loki_query(
+                broad_query_text, loki_user, cap_token, query_window_start_ns, query_window_end_ns
+            )
             query_reports.append(("source disambiguation", broad_query_text, broad_query))
-            diagnostics.update({name: query_diagnostic(name, queries[name], broad_query)
-                                for name in missing_sources})
-        diagnostics.update({name: "arrived" for name in PROOF_SOURCES if name not in missing_sources})
-        configchange, configstate = list(records(queries["configchange"]["streams"])), list(records(queries["configstate"]["streams"]))
+            diagnostics.update(
+                {
+                    name: query_diagnostic(name, queries[name], broad_query)
+                    for name in missing_sources
+                }
+            )
+        diagnostics.update(
+            {name: "arrived" for name in PROOF_SOURCES if name not in missing_sources}
+        )
+        configchange, configstate = (
+            list(records(queries["configchange"]["streams"])),
+            list(records(queries["configstate"]["streams"])),
+        )
         facts["configchange_arrived"] = bool(configchange)
         facts["configstate_arrived"] = bool(configstate)
         facts["configchange_delivered_diffs"] = len(configchange)
@@ -1002,13 +1238,16 @@ def main(argv=None):
         diagnostics["configstate families"] = family_summary["families"]
         facts["configstate_unexpected_family_count"] = family_summary["unexpected_count"]
         stage = "querying_exporter_poll_observation"
-        exporter_query_text = '{' + selector + ',opnsense_source="exporter"}'
-        exporter_query = loki_query(exporter_query_text, loki_user, cap_token,
-                                    query_window_start_ns, query_window_end_ns)
+        exporter_query_text = "{" + selector + ',opnsense_source="exporter"}'
+        exporter_query = loki_query(
+            exporter_query_text, loki_user, cap_token, query_window_start_ns, query_window_end_ns
+        )
         query_reports.append(("exporter poll observation", exporter_query_text, exporter_query))
         exporter_rows = list(records(exporter_query["streams"]))
         if not facts["configstate_families_arrived"]:
-            diagnostics["configstate shipped poll error"] = exporter_poll_error_diagnostic(exporter_rows, "configstate")
+            diagnostics["configstate shipped poll error"] = exporter_poll_error_diagnostic(
+                exporter_rows, "configstate"
+            )
         poll_observation = extract_configchange_poll_observations(exporter_rows)
         facts["configchange_poll_observation_available"] = poll_observation["observed"]
         if poll_observation["observed"]:
@@ -1023,32 +1262,55 @@ def main(argv=None):
         else:
             diagnostics["configchange poll observation"] = "not_observed"
         configchange_outcome = configchange_delivery_outcome(
-            facts["configchange_arrived"], queries["configchange"]["succeeded"],
-            poll_observation["emitted_records"], metrics["shipped"]["configchange"],
-            metrics["dropped"]["configchange"], facts["stderr_endpoint_terminal_rejection_count"],
-            facts, facts["process_forced_kill"])
+            facts["configchange_arrived"],
+            queries["configchange"]["succeeded"],
+            poll_observation["emitted_records"],
+            metrics["shipped"]["configchange"],
+            metrics["dropped"]["configchange"],
+            facts["stderr_endpoint_terminal_rejection_count"],
+            facts,
+            facts["process_forced_kill"],
+        )
         facts["configchange_delivery_outcome"] = configchange_outcome
         # This admits the no-loss pending case; it does not claim that the
         # current instance's historical body was observed in Loki.
-        facts["configchange_delivery_acceptable"] = configchange_outcome in ("present", "visibility_pending")
+        facts["configchange_delivery_acceptable"] = configchange_outcome in (
+            "present",
+            "visibility_pending",
+        )
         stage = "querying_historical_configchange_disambiguation"
         historical_query_text = '{service_name="opnsense2otel",opnsense_source="configchange"}'
         historical_start_ns = int((successor.timestamp - 3600) * 1_000_000_000)
         historical_end_ns = int((successor.timestamp + 3600) * 1_000_000_000)
-        historical_query = loki_query(historical_query_text, loki_user, cap_token,
-                                      historical_start_ns, historical_end_ns, extend_end=False)
-        query_reports.append(("historical configchange disambiguation", historical_query_text, historical_query))
+        historical_query = loki_query(
+            historical_query_text,
+            loki_user,
+            cap_token,
+            historical_start_ns,
+            historical_end_ns,
+            extend_end=False,
+        )
+        query_reports.append(
+            ("historical configchange disambiguation", historical_query_text, historical_query)
+        )
         selected_configchange = newest_delivered_configchange_instance(historical_query["streams"])
-        selected_configchange_rows = [] if selected_configchange is None else selected_configchange["rows"]
+        selected_configchange_rows = (
+            [] if selected_configchange is None else selected_configchange["rows"]
+        )
         facts["selected_configchange_instance_label"] = (
-            "none" if selected_configchange is None else selected_configchange["instance"])
+            "none" if selected_configchange is None else selected_configchange["instance"]
+        )
         facts["selected_configchange_delivered_bodies"] = len(selected_configchange_rows)
         facts["selected_configchange_delivered_instances"] = (
-            0 if selected_configchange is None else selected_configchange["instances"])
+            0 if selected_configchange is None else selected_configchange["instances"]
+        )
         facts["historical_configchange_delivered_records"] = (
-            0 if selected_configchange is None else selected_configchange["records"])
+            0 if selected_configchange is None else selected_configchange["records"]
+        )
         stage = "verifying_delivered_redaction"
-        redaction = verify_redaction(args.redaction_verifier, selected_configchange_rows, configstate)
+        redaction = verify_redaction(
+            args.redaction_verifier, selected_configchange_rows, configstate
+        )
         if redaction is None:
             diagnostics["redaction verifier"] = "unavailable_or_invalid"
             facts["delivered_bodies_redacted"] = False
@@ -1058,7 +1320,8 @@ def main(argv=None):
             facts["configchange_sensitive_elements"] = redaction["configchange_sensitive_elements"]
             facts["configstate_sensitive_keys"] = redaction["configstate_sensitive_keys"]
             facts["delivered_bodies_redacted"] = redaction_assertion_passes(
-                redaction, bool(selected_configchange_rows), families)
+                redaction, bool(selected_configchange_rows), families
+            )
         facts["proof_completed"] = True
         stage = "complete"
     except ProofFailure as err:
@@ -1089,7 +1352,7 @@ def main(argv=None):
         print("- query " + name + ": " + query + " start=" + str(start) + " end=" + str(end))
     for name in sorted(facts):
         value = facts[name]
-        rendered_value = (("yes" if value else "no") if isinstance(value, bool) else str(value))
+        rendered_value = ("yes" if value else "no") if isinstance(value, bool) else str(value)
         if name == "configchange_delivery_outcome":
             rendered_value = rendered_value.replace("_", "-")
         if name == "selected_configchange_instance_label" and rendered_value != "none":
@@ -1097,9 +1360,20 @@ def main(argv=None):
         print("- " + name.replace("_", " ") + ": " + rendered_value)
     for name in sorted(diagnostics):
         print("- " + name + " query result: " + diagnostics[name])
-    return 0 if all(facts.get(name) for name in (
-        "proof_completed", "configchange_delivery_acceptable", "configstate_families_arrived",
-        "configchange_poll_observation_available", "delivered_bodies_redacted")) else 1
+    return (
+        0
+        if all(
+            facts.get(name)
+            for name in (
+                "proof_completed",
+                "configchange_delivery_acceptable",
+                "configstate_families_arrived",
+                "configchange_poll_observation_available",
+                "delivered_bodies_redacted",
+            )
+        )
+        else 1
+    )
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ Usage:
 
 Env: GRAFANA_STACK_ID (namespace), plus whatever `gcx` needs to authenticate.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -75,7 +76,8 @@ def gcx(*argv: str) -> dict:
     proc = subprocess.run(["gcx", *argv, "-o", "json"], capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(
-            f"gcx {' '.join(argv)} failed ({proc.returncode}): {proc.stderr.strip()}")
+            f"gcx {' '.join(argv)} failed ({proc.returncode}): {proc.stderr.strip()}"
+        )
 
     payload_lines = []
     for line in proc.stdout.splitlines():
@@ -95,8 +97,7 @@ def gcx(*argv: str) -> dict:
 
     body = "\n".join(payload_lines).strip()
     if not body:
-        raise RuntimeError(
-            f"gcx {' '.join(argv)} returned no JSON body:\n{proc.stdout}")
+        raise RuntimeError(f"gcx {' '.join(argv)} returned no JSON body:\n{proc.stdout}")
     return json.loads(body)
 
 
@@ -107,14 +108,15 @@ def find_repository(namespace: str) -> dict:
     the repository is recreated, and fail in a way that looks like a sync failure.
     """
     listing = gcx(
-        "api",
-        f"/apis/provisioning.grafana.app/v0alpha1/namespaces/{namespace}/repositories")
+        "api", f"/apis/provisioning.grafana.app/v0alpha1/namespaces/{namespace}/repositories"
+    )
     for item in listing.get("items", []):
         github = (item.get("spec") or {}).get("github") or {}
         if (github.get("url") or "").rstrip("/") == GITSYNC_REPO_URL:
             return item
     raise RuntimeError(
-        f"no GitSync repository in namespace {namespace} points at {GITSYNC_REPO_URL}")
+        f"no GitSync repository in namespace {namespace} points at {GITSYNC_REPO_URL}"
+    )
 
 
 def spec_fingerprint(spec: dict) -> dict:
@@ -134,12 +136,24 @@ def spec_fingerprint(spec: dict) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ref", required=True,
-                    help="commit SHA pushed to the GitSync repo; '' means nothing was pushed")
-    ap.add_argument("--file", action="append", default=[], metavar="REPO_PATH=LOCAL_PATH",
-                    help="a file we pushed, and the local artifact it came from")
-    ap.add_argument("--timeout", type=int, default=600,
-                    help="seconds to wait for GitSync to reach --ref (sync interval is 300s)")
+    ap.add_argument(
+        "--ref",
+        required=True,
+        help="commit SHA pushed to the GitSync repo; '' means nothing was pushed",
+    )
+    ap.add_argument(
+        "--file",
+        action="append",
+        default=[],
+        metavar="REPO_PATH=LOCAL_PATH",
+        help="a file we pushed, and the local artifact it came from",
+    )
+    ap.add_argument(
+        "--timeout",
+        type=int,
+        default=600,
+        help="seconds to wait for GitSync to reach --ref (sync interval is 300s)",
+    )
     ap.add_argument("--interval", type=int, default=20)
     args = ap.parse_args()
 
@@ -154,8 +168,7 @@ def main() -> int:
         pairs.append((repo_path, local_path))
 
     # 1. Wait for GitSync to have processed our commit.
-    print(f"verify-gitsync: waiting for GitSync to reach {args.ref[:7]} "
-          f"(timeout {args.timeout}s)")
+    print(f"verify-gitsync: waiting for GitSync to reach {args.ref[:7]} (timeout {args.timeout}s)")
     waited = 0
     repo = None
     while True:
@@ -166,15 +179,20 @@ def main() -> int:
         # but only once lastRef is non-empty, or an empty string prefixes everything
         # and an un-synced repository would read as "already there".
         matched = bool(last_ref) and (
-            last_ref.startswith(args.ref) or args.ref.startswith(last_ref))
+            last_ref.startswith(args.ref) or args.ref.startswith(last_ref)
+        )
         if matched:
-            print(f"verify-gitsync: GitSync is at {last_ref[:7]} "
-                  f"(state={sync.get('state')}) after {waited}s")
+            print(
+                f"verify-gitsync: GitSync is at {last_ref[:7]} "
+                f"(state={sync.get('state')}) after {waited}s"
+            )
             break
         if waited >= args.timeout:
-            print(f"::error::GitSync never reached {args.ref[:7]}; it is still at "
-                  f"{last_ref[:7] or '(none)'} after {waited}s. The dashboards were "
-                  f"committed but Grafana has not pulled them.")
+            print(
+                f"::error::GitSync never reached {args.ref[:7]}; it is still at "
+                f"{last_ref[:7] or '(none)'} after {waited}s. The dashboards were "
+                f"committed but Grafana has not pulled them."
+            )
             return 1
         time.sleep(args.interval)
         waited += args.interval
@@ -195,8 +213,8 @@ def main() -> int:
     messages = list(sync.get("message") or [])
     try:
         history = gcx(
-            "api",
-            f"/apis/provisioning.grafana.app/v0alpha1/namespaces/{namespace}/historicjobs")
+            "api", f"/apis/provisioning.grafana.app/v0alpha1/namespaces/{namespace}/historicjobs"
+        )
         for job in history.get("items", []):
             status = job.get("status") or {}
             if status.get("state") not in ("warning", "error"):
@@ -208,8 +226,10 @@ def main() -> int:
         # EXPECTED in CI: GRAFANA_TOKEN cannot read historicjobs (403). This costs only
         # the explanatory message on a failure, never the verdict, which comes from the
         # content comparison below. Not worth widening the token's permissions for.
-        print(f"verify-gitsync: job history unavailable, continuing without it "
-              f"(403 is expected for the CI token): {str(exc)[:120]}")
+        print(
+            f"verify-gitsync: job history unavailable, continuing without it "
+            f"(403 is expected for the CI token): {str(exc)[:120]}"
+        )
     # These are DIAGNOSTICS, not the verdict. A warning may be stale — from a pull that
     # has since been fixed — and failing on the job history alone would wedge this gate
     # permanently on an error that no longer applies. The live-content comparison below
@@ -232,10 +252,14 @@ def main() -> int:
         want = spec_fingerprint(committed.get("spec") or {})
         got = spec_fingerprint(live.get("spec") or {})
         if want != got:
-            want_n = len(want["elements"]) if isinstance(want["elements"], list) else want["elements"]
+            want_n = (
+                len(want["elements"]) if isinstance(want["elements"], list) else want["elements"]
+            )
             got_n = len(got["elements"]) if isinstance(got["elements"], list) else got["elements"]
-            detail = [f"    title  committed={want['title']!r} live={got['title']!r}",
-                      f"    panels committed={want_n} live={got_n}"]
+            detail = [
+                f"    title  committed={want['title']!r} live={got['title']!r}",
+                f"    panels committed={want_n} live={got_n}",
+            ]
             if isinstance(want["elements"], list) and isinstance(got["elements"], list):
                 missing = sorted(set(want["elements"]) - set(got["elements"]))
                 extra = sorted(set(got["elements"]) - set(want["elements"]))
@@ -244,7 +268,8 @@ def main() -> int:
                 if extra:
                     detail.append(f"    extra live:   {', '.join(extra[:10])}")
             failures.append(
-                f"live dashboard {uid} does not match {repo_path}:\n" + "\n".join(detail))
+                f"live dashboard {uid} does not match {repo_path}:\n" + "\n".join(detail)
+            )
         else:
             print(f"verify-gitsync: {uid} matches ({repo_path})")
 
@@ -253,8 +278,10 @@ def main() -> int:
             print(f"::error::{failure}")
         for diagnostic in diagnostics:
             print(f"::error::GitSync reported: {diagnostic}")
-        print("::error::GitSync accepted the commit but did not apply our dashboards. "
-              "A green `git push` is not a deploy — see scripts/verify-gitsync.py.")
+        print(
+            "::error::GitSync accepted the commit but did not apply our dashboards. "
+            "A green `git push` is not a deploy — see scripts/verify-gitsync.py."
+        )
         return 1
 
     print("verify-gitsync: all dashboards verified live")

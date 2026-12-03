@@ -19,6 +19,7 @@ backstop for the other route in: a panel helper that builds its fieldConfig by h
 never goes through it. It walks the SHIPPED artifacts, so it holds no matter which code
 path produced them.
 """
+
 import json
 import os
 import unittest
@@ -49,26 +50,35 @@ class TestFieldOverrides(unittest.TestCase):
                 doc = json.load(fh)
             for path, overrides in iter_overrides(doc):
                 self.assertIsInstance(
-                    overrides, list,
-                    f"{name}{path}: overrides must be a list, got {type(overrides).__name__}")
+                    overrides,
+                    list,
+                    f"{name}{path}: overrides must be a list, got {type(overrides).__name__}",
+                )
                 for i, ov in enumerate(overrides):
                     where = f"{name}{path}[{i}]"
                     # The exact failure mode: a list/tuple where an object belongs.
                     self.assertIsInstance(
-                        ov, dict,
+                        ov,
+                        dict,
                         f"{where}: each override must be an object with 'matcher' and "
                         f"'properties'; got {type(ov).__name__} {ov!r}. A 3-tuple "
                         f"(regex, property_id, value) is accepted by Builder._overrides "
                         f"and expanded — pass it through there rather than building "
-                        f"fieldConfig by hand.")
+                        f"fieldConfig by hand.",
+                    )
                     self.assertIn("matcher", ov, f"{where}: missing 'matcher'")
                     self.assertIn("properties", ov, f"{where}: missing 'properties'")
-                    self.assertIsInstance(ov["matcher"], dict, f"{where}: matcher must be an object")
+                    self.assertIsInstance(
+                        ov["matcher"], dict, f"{where}: matcher must be an object"
+                    )
                     self.assertIn("id", ov["matcher"], f"{where}: matcher missing 'id'")
                     self.assertIsInstance(
-                        ov["properties"], list, f"{where}: properties must be a list")
+                        ov["properties"], list, f"{where}: properties must be a list"
+                    )
                     for prop in ov["properties"]:
-                        self.assertIsInstance(prop, dict, f"{where}: each property must be an object")
+                        self.assertIsInstance(
+                            prop, dict, f"{where}: each property must be an object"
+                        )
                         self.assertIn("id", prop, f"{where}: property missing 'id'")
                     checked += 1
         self.assertGreater(checked, 0, "walked the dashboards and found no overrides at all")
@@ -95,13 +105,15 @@ class TestNoRawSequencesInVizConfig(unittest.TestCase):
                 doc = json.load(fh)
             elements = (doc.get("spec") or {}).get("elements") or {}
             for element_name, element in elements.items():
-                viz = ((element.get("spec") or {}).get("vizConfig") or {})
+                viz = (element.get("spec") or {}).get("vizConfig") or {}
                 self._walk(viz, f"{name}/{element_name}/vizConfig", offenders)
         self.assertEqual(
-            [], offenders,
+            [],
+            offenders,
             "raw sequence(s) found under vizConfig — almost certainly a tuple shorthand "
             "that was not normalised by a Builder helper, which Grafana rejects on "
-            "unmarshal and GitSync then skips SILENTLY:\n  " + "\n  ".join(offenders))
+            "unmarshal and GitSync then skips SILENTLY:\n  " + "\n  ".join(offenders),
+        )
 
     def _walk(self, node, path, offenders):
         if isinstance(node, dict):
@@ -118,21 +130,27 @@ class TestNoRawSequencesInVizConfig(unittest.TestCase):
 class TestBuilderThresholdNormalisation(unittest.TestCase):
     def setUp(self):
         import sys
+
         if ROOT not in sys.path:
             sys.path.insert(0, ROOT)
         from builder import Builder  # noqa: PLC0415
+
         self.norm = Builder._thresholds
 
     def test_tuple_shorthand_expands(self):
         self.assertEqual(
             self.norm([(None, "green"), (1, "yellow")]),
-            {"mode": "absolute",
-             "steps": [{"value": None, "color": "green"}, {"value": 1, "color": "yellow"}]})
+            {
+                "mode": "absolute",
+                "steps": [{"value": None, "color": "green"}, {"value": 1, "color": "yellow"}],
+            },
+        )
 
     def test_full_form_passes_through(self):
         self.assertEqual(
             self.norm([{"color": "blue", "value": None}]),
-            {"mode": "absolute", "steps": [{"color": "blue", "value": None}]})
+            {"mode": "absolute", "steps": [{"color": "blue", "value": None}]},
+        )
 
     def test_malformed_raises(self):
         for bad in ([("only",)], [{"value": 1}], ["nope"], [(1, 2, 3)]):
@@ -143,20 +161,31 @@ class TestBuilderThresholdNormalisation(unittest.TestCase):
 class TestBuilderOverrideNormalisation(unittest.TestCase):
     def setUp(self):
         import sys
+
         if ROOT not in sys.path:
             sys.path.insert(0, ROOT)
         from builder import Builder  # noqa: PLC0415
+
         self.norm = Builder._overrides
 
     def test_tuple_shorthand_expands_to_byregexp(self):
         self.assertEqual(
             self.norm([("downloads/day .*", "unit", "short")]),
-            [{"matcher": {"id": "byRegexp", "options": "downloads/day .*"},
-              "properties": [{"id": "unit", "value": "short"}]}])
+            [
+                {
+                    "matcher": {"id": "byRegexp", "options": "downloads/day .*"},
+                    "properties": [{"id": "unit", "value": "short"}],
+                }
+            ],
+        )
 
     def test_full_form_passes_through(self):
-        full = [{"matcher": {"id": "byName", "options": "CPU"},
-                 "properties": [{"id": "unit", "value": "percent"}]}]
+        full = [
+            {
+                "matcher": {"id": "byName", "options": "CPU"},
+                "properties": [{"id": "unit", "value": "percent"}],
+            }
+        ]
         self.assertEqual(self.norm(full), full)
 
     def test_none_and_empty(self):

@@ -38,14 +38,22 @@ PAYLOAD_SHA256 = hashlib.sha256(PAYLOAD).hexdigest()
 
 
 def harness_shape():
-    return {"schema_version": SCHEMA_VERSION, "transport": "udp",
-            "packet_size_bytes": PACKET_SIZE_BYTES, "payload_sha256": PAYLOAD_SHA256,
-            "offered_rate_packets_per_second": OFFERED_RATE_PACKETS_PER_SECOND,
-            "duration_seconds": DURATION_SECONDS}
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "transport": "udp",
+        "packet_size_bytes": PACKET_SIZE_BYTES,
+        "payload_sha256": PAYLOAD_SHA256,
+        "offered_rate_packets_per_second": OFFERED_RATE_PACKETS_PER_SECOND,
+        "duration_seconds": DURATION_SECONDS,
+    }
 
 
 def _sha(value):
-    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value.lower())
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(c in "0123456789abcdef" for c in value.lower())
+    )
 
 
 def _string(value, path, errors):
@@ -92,8 +100,12 @@ def validate_observation(observation, target_os, phase):
     if not receiver:
         errors.append("receiver must be an object")
     role = _string(receiver.get("role"), "receiver.role", errors)
-    instance = _digest(receiver.get("instance_identity_sha256"), "receiver.instance_identity_sha256", errors)
-    method = _digest(receiver.get("method_identity_sha256"), "receiver.method_identity_sha256", errors)
+    instance = _digest(
+        receiver.get("instance_identity_sha256"), "receiver.instance_identity_sha256", errors
+    )
+    method = _digest(
+        receiver.get("method_identity_sha256"), "receiver.method_identity_sha256", errors
+    )
 
     binary = observation.get("binary") if isinstance(observation.get("binary"), dict) else {}
     if not binary:
@@ -102,7 +114,11 @@ def validate_observation(observation, target_os, phase):
     _digest(binary.get("source_revision_sha256"), "binary.source_revision_sha256", errors)
     _string(binary.get("version"), "binary.version", errors)
 
-    buffer = observation.get("socket_buffer") if isinstance(observation.get("socket_buffer"), dict) else {}
+    buffer = (
+        observation.get("socket_buffer")
+        if isinstance(observation.get("socket_buffer"), dict)
+        else {}
+    )
     if buffer.get("state") != "observed":
         errors.append("socket_buffer must be observed; a request or clamp warning is not read-back")
     else:
@@ -117,7 +133,9 @@ def validate_observation(observation, target_os, phase):
             errors.append("socket_buffer.linux_readback_is_doubled does not match receiver_os")
         _digest(buffer.get("evidence_sha256"), "socket_buffer.evidence_sha256", errors)
 
-    isolation = observation.get("isolation") if isinstance(observation.get("isolation"), dict) else {}
+    isolation = (
+        observation.get("isolation") if isinstance(observation.get("isolation"), dict) else {}
+    )
     background_udp = None
     if isolation.get("state") != "observed":
         errors.append("isolation must be observed")
@@ -131,7 +149,9 @@ def validate_observation(observation, target_os, phase):
             # requires the background volume to be measured and carried as a caveat.
             background_udp = isolation.get("background_udp_datagrams")
             if isinstance(background_udp, bool) or not isinstance(background_udp, int):
-                errors.append("shared-host isolation must record isolation.background_udp_datagrams as an integer")
+                errors.append(
+                    "shared-host isolation must record isolation.background_udp_datagrams as an integer"
+                )
 
     socket_drop = observation.get("socket_drop")
     socket_delta = _counter(socket_drop, "socket_drop", errors)
@@ -141,8 +161,13 @@ def validate_observation(observation, target_os, phase):
             errors.append("Linux socket_drop.scope must be receiver_socket")
         if target_os == "freebsd" and scope not in {"receiver_socket", "system_udp"}:
             errors.append("FreeBSD socket_drop.scope must be receiver_socket or system_udp")
-        if scope == "system_udp" and isolation.get("scope") not in {"dedicated-host-and-exclusive-udp-traffic", SHARED_HOST_ISOLATION_SCOPE}:
-            errors.append("a system_udp counter requires dedicated-host-and-exclusive-udp-traffic isolation")
+        if scope == "system_udp" and isolation.get("scope") not in {
+            "dedicated-host-and-exclusive-udp-traffic",
+            SHARED_HOST_ISOLATION_SCOPE,
+        }:
+            errors.append(
+                "a system_udp counter requires dedicated-host-and-exclusive-udp-traffic isolation"
+            )
         _string(socket_drop.get("method"), "socket_drop.method", errors)
         _digest(socket_drop.get("evidence_sha256"), "socket_drop.evidence_sha256", errors)
 
@@ -164,7 +189,9 @@ def validate_observation(observation, target_os, phase):
     if isinstance(queue_drop, dict):
         if queue_drop.get("metric") != QUEUE_DROP_METRIC:
             errors.append("worker_queue_drop.metric must identify syslog queue_full")
-        legacy_counter(queue_drop, "worker_queue_drop", QUEUE_DROP_LEGACY_METRIC, "pre-worker-pool counter")
+        legacy_counter(
+            queue_drop, "worker_queue_drop", QUEUE_DROP_LEGACY_METRIC, "pre-worker-pool counter"
+        )
         _digest(queue_drop.get("evidence_sha256"), "worker_queue_drop.evidence_sha256", errors)
 
     accepted = observation.get("receiver_accepted")
@@ -172,7 +199,12 @@ def validate_observation(observation, target_os, phase):
     if isinstance(accepted, dict):
         if accepted.get("metric") != RECEIVER_ACCEPTED_METRIC:
             errors.append("receiver_accepted.metric must be the receiver ingress counter")
-        legacy_counter(accepted, "receiver_accepted", RECEIVER_ACCEPTED_LEGACY_METRIC, "pre-worker-pool counter")
+        legacy_counter(
+            accepted,
+            "receiver_accepted",
+            RECEIVER_ACCEPTED_LEGACY_METRIC,
+            "pre-worker-pool counter",
+        )
         _digest(accepted.get("evidence_sha256"), "receiver_accepted.evidence_sha256", errors)
 
     sender = observation.get("sender") if isinstance(observation.get("sender"), dict) else {}
@@ -203,18 +235,27 @@ def validate_observation(observation, target_os, phase):
         return None, errors
     attribution = "per-socket"
     if socket_drop["scope"] == "system_udp":
-        attribution = ("system-wide on a shared host; background UDP datagrams " + str(background_udp)
-                       if background_udp is not None else "system-wide with exclusive UDP traffic")
-    return {"receiver_role": role, "receiver_instance_identity_sha256": instance,
-            "receiver_method_identity_sha256": method, "binary_sha256": binary_id,
-            "effective_socket_buffer_bytes": buffer["effective_bytes"],
-            "socket_drop_scope": socket_drop["scope"], "socket_drop_attribution": attribution,
-            "counter_source": counter_source,
-            "socket_drop_delta": socket_delta, "worker_queue_drop_delta": queue_delta,
-            "receiver_accepted_delta": accepted_delta,
-            "receiver_accepted_packets_per_second": accepted_delta / DURATION_SECONDS,
-            "sent_packets": sender["sent_packets"],
-            "sent_packets_per_second": OFFERED_RATE_PACKETS_PER_SECOND}, []
+        attribution = (
+            "system-wide on a shared host; background UDP datagrams " + str(background_udp)
+            if background_udp is not None
+            else "system-wide with exclusive UDP traffic"
+        )
+    return {
+        "receiver_role": role,
+        "receiver_instance_identity_sha256": instance,
+        "receiver_method_identity_sha256": method,
+        "binary_sha256": binary_id,
+        "effective_socket_buffer_bytes": buffer["effective_bytes"],
+        "socket_drop_scope": socket_drop["scope"],
+        "socket_drop_attribution": attribution,
+        "counter_source": counter_source,
+        "socket_drop_delta": socket_delta,
+        "worker_queue_drop_delta": queue_delta,
+        "receiver_accepted_delta": accepted_delta,
+        "receiver_accepted_packets_per_second": accepted_delta / DURATION_SECONDS,
+        "sent_packets": sender["sent_packets"],
+        "sent_packets_per_second": OFFERED_RATE_PACKETS_PER_SECOND,
+    }, []
 
 
 def verify(paths):
@@ -235,25 +276,51 @@ def verify(paths):
     if not violations:
         for target_os in ("linux", "freebsd"):
             before, current = normalized[f"{target_os}_before"], normalized[f"{target_os}_current"]
-            for key, message in (("receiver_role", "receiver roles differ"),
-                                 ("receiver_instance_identity_sha256", "receiver instances differ"),
-                                 ("receiver_method_identity_sha256", "receiver methods differ"),
-                                 ("socket_drop_scope", "socket-drop scopes differ")):
+            for key, message in (
+                ("receiver_role", "receiver roles differ"),
+                ("receiver_instance_identity_sha256", "receiver instances differ"),
+                ("receiver_method_identity_sha256", "receiver methods differ"),
+                ("socket_drop_scope", "socket-drop scopes differ"),
+            ):
                 if before[key] != current[key]:
-                    violations.append({"observation": target_os, "error": f"before/current {message}"})
+                    violations.append(
+                        {"observation": target_os, "error": f"before/current {message}"}
+                    )
             if before["binary_sha256"] == current["binary_sha256"]:
-                violations.append({"observation": target_os, "error": "before/current binary identities must differ"})
+                violations.append(
+                    {
+                        "observation": target_os,
+                        "error": "before/current binary identities must differ",
+                    }
+                )
     if violations:
-        return 2, {"schema_version": SCHEMA_VERSION, "status": "rejected", "comparison": None, "violations": violations}
-    return 0, {"schema_version": SCHEMA_VERSION, "status": "accepted",
-               "comparison": {"method": harness_shape(),
-                              "linux": {"before": normalized["linux_before"], "current": normalized["linux_current"]},
-                              "freebsd": {"before": normalized["freebsd_before"], "current": normalized["freebsd_current"]}},
-               "violations": []}
+        return 2, {
+            "schema_version": SCHEMA_VERSION,
+            "status": "rejected",
+            "comparison": None,
+            "violations": violations,
+        }
+    return 0, {
+        "schema_version": SCHEMA_VERSION,
+        "status": "accepted",
+        "comparison": {
+            "method": harness_shape(),
+            "linux": {"before": normalized["linux_before"], "current": normalized["linux_current"]},
+            "freebsd": {
+                "before": normalized["freebsd_before"],
+                "current": normalized["freebsd_current"],
+            },
+        },
+        "violations": [],
+    }
 
 
 def send(target, port):
-    count, interval, sent = OFFERED_RATE_PACKETS_PER_SECOND * DURATION_SECONDS, 1 / OFFERED_RATE_PACKETS_PER_SECOND, 0
+    count, interval, sent = (
+        OFFERED_RATE_PACKETS_PER_SECOND * DURATION_SECONDS,
+        1 / OFFERED_RATE_PACKETS_PER_SECOND,
+        0,
+    )
     start = time.monotonic()
     send_error = None
     try:
@@ -270,12 +337,21 @@ def send(target, port):
         # supplied target or the platform's potentially target-bearing message.
         send_error = {"type": type(exc).__name__, "errno": exc.errno}
     elapsed = time.monotonic() - start
-    conforming = send_error is None and sent == count and abs(elapsed - DURATION_SECONDS) <= MAX_SEND_OVERRUN_SECONDS
-    result = {"schema_version": SCHEMA_VERSION,
-        "state": "observed" if conforming else "nonconforming", "sent_packets": sent,
-        "elapsed_seconds": elapsed, "packet_size_bytes": PACKET_SIZE_BYTES,
-        "payload_sha256": PAYLOAD_SHA256, "offered_rate_packets_per_second": OFFERED_RATE_PACKETS_PER_SECOND,
-        "duration_seconds": DURATION_SECONDS}
+    conforming = (
+        send_error is None
+        and sent == count
+        and abs(elapsed - DURATION_SECONDS) <= MAX_SEND_OVERRUN_SECONDS
+    )
+    result = {
+        "schema_version": SCHEMA_VERSION,
+        "state": "observed" if conforming else "nonconforming",
+        "sent_packets": sent,
+        "elapsed_seconds": elapsed,
+        "packet_size_bytes": PACKET_SIZE_BYTES,
+        "payload_sha256": PAYLOAD_SHA256,
+        "offered_rate_packets_per_second": OFFERED_RATE_PACKETS_PER_SECOND,
+        "duration_seconds": DURATION_SECONDS,
+    }
     if send_error is not None:
         result["send_error"] = send_error
     return (0 if conforming else 2), result
@@ -291,7 +367,9 @@ def main(argv=None):
     verifier = commands.add_parser("verify", help="validate all four observations")
     for target_os in ("linux", "freebsd"):
         for phase in ("before", "current"):
-            verifier.add_argument(f"--{target_os}-{phase}", required=True, dest=f"{target_os}_{phase}")
+            verifier.add_argument(
+                f"--{target_os}-{phase}", required=True, dest=f"{target_os}_{phase}"
+            )
     args = parser.parse_args(argv)
     if args.command == "shape":
         print(json.dumps(harness_shape(), sort_keys=True))
@@ -301,7 +379,12 @@ def main(argv=None):
             parser.error("--port must be between 1 and 65535")
         code, result = send(args.target, args.port)
     else:
-        code, result = verify({key: getattr(args, key) for key in ("linux_before", "linux_current", "freebsd_before", "freebsd_current")})
+        code, result = verify(
+            {
+                key: getattr(args, key)
+                for key in ("linux_before", "linux_current", "freebsd_before", "freebsd_current")
+            }
+        )
     print(json.dumps(result, sort_keys=True))
     return code
 

@@ -70,7 +70,8 @@ REQUIRED_FAMILIES = {"interface", "firewall", "flow", "gateway", "logship"}
 
 # Anything that looks like somebody's Grafana rather than the reader's.
 STACK_SPECIFIC = re.compile(
-    r"grafanacloud-|grafana\.net|grafana\.com/orgs|\.m7kni\.|localhost:3000|https?://[^/]*grafana")
+    r"grafanacloud-|grafana\.net|grafana\.com/orgs|\.m7kni\.|localhost:3000|https?://[^/]*grafana"
+)
 
 
 def build_specs():
@@ -81,8 +82,7 @@ def build_specs():
     or dropping the instance as one that stayed. Scoping this file to `build_all()`
     would have silently stopped checking them.
     """
-    return {spec.uid: spec_manifest(b)
-            for spec, b in build_dashboard.build_family()}
+    return {spec.uid: spec_manifest(b) for spec, b in build_dashboard.build_family()}
 
 
 def spec_manifest(b):
@@ -115,8 +115,7 @@ class LinkRegistryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = {uid: m["spec"] for uid, m in build_specs().items()}
         cls.spec = cls.specs[uids.MAIN_UID]
-        cls.links = [entry for uid, spec in cls.specs.items()
-                     for entry in all_links(uid, spec)]
+        cls.links = [entry for uid, spec in cls.specs.items() for entry in all_links(uid, spec)]
         cls.blob = json.dumps(cls.specs)
 
     # ---- registry ------------------------------------------------------
@@ -131,12 +130,15 @@ class LinkRegistryTest(unittest.TestCase):
             uid = urlsplit(url).path.split("/")[2]
             dest = uids.DESTINATIONS.get(uid)
             self.assertIsNotNone(
-                dest, f"{where} link {link['title']!r} on {title!r} targets "
-                      f"unregistered uid {uid!r} — add it to uids.DESTINATIONS")
+                dest,
+                f"{where} link {link['title']!r} on {title!r} targets "
+                f"unregistered uid {uid!r} — add it to uids.DESTINATIONS",
+            )
             self.assertTrue(
                 dest.exists,
                 f"{where} link {link['title']!r} on {title!r} targets {uid!r}, which is "
-                "RESERVED and not generated yet: the link would 404")
+                "RESERVED and not generated yet: the link would 404",
+            )
 
     def test_retired_uids_appear_nowhere_in_the_dashboard(self):
         for uid, reason in uids.RETIRED_UIDS.items():
@@ -146,8 +148,10 @@ class LinkRegistryTest(unittest.TestCase):
         for uid, dest in uids.DESTINATIONS.items():
             if not dest.exists:
                 self.assertNotIn(
-                    f"/d/{uid}", self.blob,
-                    f"{uid} is reserved (not generated yet) but a link points at it")
+                    f"/d/{uid}",
+                    self.blob,
+                    f"{uid} is reserved (not generated yet) but a link points at it",
+                )
 
     def test_external_links_are_allowlisted_project_urls(self):
         for src, where, title, link in self.links:
@@ -157,7 +161,8 @@ class LinkRegistryTest(unittest.TestCase):
             self.assertTrue(
                 any(url.startswith(base) for base in uids.EXTERNAL_LINK_BASES),
                 f"{where} link {link['title']!r} on {title!r} points outside the "
-                f"allowlisted project URLs: {url}")
+                f"allowlisted project URLs: {url}",
+            )
 
     # ---- context preservation ------------------------------------------
     def test_every_internal_link_preserves_time_instance_and_datasource(self):
@@ -167,24 +172,27 @@ class LinkRegistryTest(unittest.TestCase):
                 continue
             for token in (uids.URL_TIME_RANGE, uids.INSTANCE_PARAM, uids.DS_PARAM):
                 self.assertIn(
-                    token, url,
+                    token,
+                    url,
                     f"{where} link {link['title']!r} on {title!r} drops {token} — "
-                    "navigation would land on a different window or instance")
+                    "navigation would land on a different window or instance",
+                )
 
     def test_no_link_embeds_a_stack_specific_url_or_datasource_uid(self):
         for src, where, title, link in self.links:
             hit = STACK_SPECIFIC.search(link["url"])
             self.assertIsNone(
-                hit, f"{where} link {link['title']!r} on {title!r} embeds "
-                     f"stack-specific {hit.group(0) if hit else ''!r}: {link['url']}")
+                hit,
+                f"{where} link {link['title']!r} on {title!r} embeds "
+                f"stack-specific {hit.group(0) if hit else ''!r}: {link['url']}",
+            )
 
     def test_link_variables_are_declared_and_visible(self):
         # Scoped to the SOURCE dashboard: a `var-` parameter is interpolated from the
         # variable of that name on the dashboard the reader is leaving, so a name that
         # only exists on the other dashboard would interpolate to nothing.
         for src, where, title, link in self.links:
-            declared = {v["spec"]["name"]: v["spec"]
-                        for v in self.specs[src]["variables"]}
+            declared = {v["spec"]["name"]: v["spec"] for v in self.specs[src]["variables"]}
             hidden = {n for n, s in declared.items() if s.get("hide") == "hideVariable"}
             url = link["url"]
             if not url.startswith("/d/"):
@@ -194,21 +202,25 @@ class LinkRegistryTest(unittest.TestCase):
                 if not key.startswith("var-"):
                     continue
                 name = key[4:]
-                self.assertIn(name, declared,
-                              f"{where} link on {title!r} sets undeclared var {name!r}")
+                self.assertIn(
+                    name, declared, f"{where} link on {title!r} sets undeclared var {name!r}"
+                )
                 self.assertNotIn(
-                    name, hidden,
+                    name,
+                    hidden,
                     f"{where} link on {title!r} propagates HIDDEN sentinel {name!r}; "
-                    "sentinels are presence probes, not navigation context")
+                    "sentinels are presence probes, not navigation context",
+                )
             for name in hidden:
                 self.assertNotIn(f"var-{name}", url)
                 self.assertNotIn(f"${{{name}", url)
 
     # ---- field links ---------------------------------------------------
     def test_field_links_only_template_labels_their_panel_returns(self):
-        by_title = {uid: {e["spec"]["title"]: e["spec"]
-                          for e in spec["elements"].values()}
-                    for uid, spec in self.specs.items()}
+        by_title = {
+            uid: {e["spec"]["title"]: e["spec"] for e in spec["elements"].values()}
+            for uid, spec in self.specs.items()
+        }
         for src, where, title, link in self.links:
             by_title_src = by_title[src]
             if where != "field":
@@ -216,10 +228,12 @@ class LinkRegistryTest(unittest.TestCase):
             for label in re.findall(r"\$\{__field\.labels\.([a-zA-Z0-9_]+)\}", link["url"]):
                 exprs = " ".join(panel_exprs(by_title_src[title]))
                 self.assertIn(
-                    label, exprs,
+                    label,
+                    exprs,
                     f"field link {link['title']!r} on {title!r} templates label "
                     f"{label!r}, which the panel's own queries never return — it "
-                    "would navigate with an empty variable")
+                    "would navigate with an empty variable",
+                )
 
     # ---- tab targeting -------------------------------------------------
     def test_tab_targets_match_the_generated_layout(self):
@@ -233,8 +247,11 @@ class LinkRegistryTest(unittest.TestCase):
             for tab in spec["layout"]["spec"]["tabs"]:
                 domain = uids.tab_slug(tab["spec"]["title"])
                 layout = tab["spec"]["layout"]
-                leaves = ([c["spec"]["title"] for c in layout["spec"]["tabs"]]
-                          if layout["kind"] == "TabsLayout" else [])
+                leaves = (
+                    [c["spec"]["title"] for c in layout["spec"]["tabs"]]
+                    if layout["kind"] == "TabsLayout"
+                    else []
+                )
                 per_dash[domain] = {uids.tab_slug(t) for t in leaves}
             slugs[uid] = per_dash
         for src, where, title, link in self.links:
@@ -247,15 +264,20 @@ class LinkRegistryTest(unittest.TestCase):
             if domain is None:
                 continue
             dest_slugs = slugs[dest_uid]
-            self.assertIn(domain, dest_slugs,
-                          f"{where} link on {title!r} targets unknown domain tab "
-                          f"{domain!r} on {dest_uid}")
+            self.assertIn(
+                domain,
+                dest_slugs,
+                f"{where} link on {title!r} targets unknown domain tab {domain!r} on {dest_uid}",
+            )
             leaf_key = f"{domain}-dtab"
             leaf = params.get(leaf_key)
             if leaf is not None:
-                self.assertIn(leaf, dest_slugs[domain],
-                              f"{where} link on {title!r} targets unknown leaf tab "
-                              f"{leaf!r} under {domain!r} on {dest_uid}")
+                self.assertIn(
+                    leaf,
+                    dest_slugs[domain],
+                    f"{where} link on {title!r} targets unknown leaf tab "
+                    f"{leaf!r} under {domain!r} on {dest_uid}",
+                )
 
     def test_tab_slugs_are_percent_encoded_in_urls(self):
         for src, where, title, link in self.links:
@@ -270,24 +292,32 @@ class LinkRegistryTest(unittest.TestCase):
                 # Round-trip rather than re-encode: `quote()` on an already-encoded
                 # value double-escapes the % and would fail every correct link.
                 self.assertEqual(
-                    value, quote(unquote(value), safe="-_.~"),
+                    value,
+                    quote(unquote(value), safe="-_.~"),
                     f"{where} link on {title!r} carries an unencoded tab slug "
-                    f"{value!r}; a raw & or space truncates the parameter")
+                    f"{value!r}; a raw & or space truncates the parameter",
+                )
 
     # ---- coverage ------------------------------------------------------
     def test_required_panel_families_have_drilldowns(self):
         linked = {t for _, _, t, _ in self.links if t}
         # Family-wide: "Records Shipped (rate)" moved to the health dashboard in #431
         # and its drilldown is no less required there.
-        titles = {e["spec"]["title"] for spec in self.specs.values()
-                  for e in spec["elements"].values()}
+        titles = {
+            e["spec"]["title"] for spec in self.specs.values() for e in spec["elements"].values()
+        }
         for title, family in REQUIRED_DRILLDOWN_PANELS.items():
-            self.assertIn(title, titles,
-                          f"{title!r} ({family}) is named in REQUIRED_DRILLDOWN_PANELS "
-                          "but no such panel exists — retitle the entry or the panel")
-            self.assertIn(title, linked,
-                          f"{title!r} has no drilldown; #419 requires the {family} "
-                          "family to be navigable")
+            self.assertIn(
+                title,
+                titles,
+                f"{title!r} ({family}) is named in REQUIRED_DRILLDOWN_PANELS "
+                "but no such panel exists — retitle the entry or the panel",
+            )
+            self.assertIn(
+                title,
+                linked,
+                f"{title!r} has no drilldown; #419 requires the {family} family to be navigable",
+            )
         self.assertEqual(REQUIRED_FAMILIES, set(REQUIRED_DRILLDOWN_PANELS.values()))
 
     def test_dashboard_links_live_in_the_controls_menu(self):
@@ -295,8 +325,11 @@ class LinkRegistryTest(unittest.TestCase):
         read once, not toggled while reading a graph, so they belong in the menu."""
         dash = [l for _, w, _, l in self.links if w == "dashboard"]
         for link in dash:
-            self.assertEqual(link.get("placement"), uids.CONTROLS_MENU,
-                             f"dashboard link {link['title']!r} takes a toolbar slot")
+            self.assertEqual(
+                link.get("placement"),
+                uids.CONTROLS_MENU,
+                f"dashboard link {link['title']!r} takes a toolbar slot",
+            )
 
     def test_dashboard_level_links_are_present_and_titled(self):
         dash = [l for _, w, _, l in self.links if w == "dashboard"]
@@ -317,8 +350,9 @@ class UrlBuilderTest(unittest.TestCase):
         self.assertEqual(uids.tab_slug("VPN &  remote access"), "VPN-&-remote-access")
 
     def test_dash_url_orders_and_encodes_parameters(self):
-        url = uids.dash_url(tab=("Delivery", "Log Shipping"),
-                            variables={"interface": "${__field.labels.interface}"})
+        url = uids.dash_url(
+            tab=("Delivery", "Log Shipping"), variables={"interface": "${__field.labels.interface}"}
+        )
         self.assertTrue(url.startswith(f"/d/{uids.MAIN_UID}?"))
         self.assertIn(uids.URL_TIME_RANGE, url)
         self.assertIn("dtab=Delivery", url)
@@ -336,7 +370,8 @@ class UrlBuilderTest(unittest.TestCase):
         """
         fake = "opnsense-not-built-yet"
         uids.DESTINATIONS[fake] = uids.Destination(
-            uid=fake, title="Reserved", exists=False, why="test fixture")
+            uid=fake, title="Reserved", exists=False, why="test fixture"
+        )
         try:
             with self.assertRaises(ValueError):
                 uids.dash_url(uid=fake)

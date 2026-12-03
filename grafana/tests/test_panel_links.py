@@ -21,6 +21,7 @@ The properties worth gating, and why each one can break silently:
   * **The link points at a real panel on the named dashboard**, verified by looking the
     emitted id up in that dashboard's own elements.
 """
+
 import json
 import sys
 import unittest
@@ -46,7 +47,8 @@ def _dashboard_panels():
             doc = json.load(fh)
         out[doc["metadata"]["name"]] = {
             e["spec"]["id"]: e["spec"]["title"]
-            for e in doc["spec"]["elements"].values() if e.get("kind") == "Panel"
+            for e in doc["spec"]["elements"].values()
+            if e.get("kind") == "Panel"
         }
     return out
 
@@ -60,22 +62,28 @@ class PanelLinkTest(unittest.TestCase):
         titles = {r["title"] for r in build_rules.RULES}
         declared = set(build_rules.PANEL_LINKS) | set(build_rules.PANEL_LINK_EXEMPT)
         missing = sorted(titles - declared)
-        self.assertEqual(missing, [], "alerts with no panel-link decision — add them to "
-                                     "PANEL_LINKS, or to PANEL_LINK_EXEMPT with a reason: "
-                                     f"{missing}")
+        self.assertEqual(
+            missing,
+            [],
+            "alerts with no panel-link decision — add them to "
+            "PANEL_LINKS, or to PANEL_LINK_EXEMPT with a reason: "
+            f"{missing}",
+        )
 
     def test_no_stale_panel_link_entries(self):
         titles = {r["title"] for r in build_rules.RULES}
-        stale = sorted((set(build_rules.PANEL_LINKS) | set(build_rules.PANEL_LINK_EXEMPT))
-                       - titles)
-        self.assertEqual(stale, [], f"PANEL_LINKS/PANEL_LINK_EXEMPT name alerts that no "
-                                    f"longer exist: {stale}")
+        stale = sorted((set(build_rules.PANEL_LINKS) | set(build_rules.PANEL_LINK_EXEMPT)) - titles)
+        self.assertEqual(
+            stale, [], f"PANEL_LINKS/PANEL_LINK_EXEMPT name alerts that no longer exist: {stale}"
+        )
 
     def test_exemptions_carry_a_reason(self):
         for title, reason in build_rules.PANEL_LINK_EXEMPT.items():
             with self.subTest(alert=title):
-                self.assertTrue(isinstance(reason, str) and reason.strip(),
-                                f"{title} is exempt from panel linking with no reason")
+                self.assertTrue(
+                    isinstance(reason, str) and reason.strip(),
+                    f"{title} is exempt from panel linking with no reason",
+                )
 
     def test_every_declared_link_resolves(self):
         by_title = {r["title"]: r for r in build_rules.RULES}
@@ -97,12 +105,18 @@ class PanelLinkTest(unittest.TestCase):
                     continue
                 self.assertEqual(set(ann), {"__dashboardUid__", "__panelId__"})
                 uid, pid = ann["__dashboardUid__"], ann["__panelId__"]
-                self.assertIsInstance(pid, str, "__panelId__ must be a string — an int is "
-                                                "dropped silently by the annotations map")
+                self.assertIsInstance(
+                    pid,
+                    str,
+                    "__panelId__ must be a string — an int is "
+                    "dropped silently by the annotations map",
+                )
                 self.assertIn(uid, panels, f"{uid} is not one of the generated dashboards")
-                self.assertIn(int(pid), panels[uid],
-                              f"{rule['title']} links to panel {pid} which does not exist "
-                              f"on {uid}")
+                self.assertIn(
+                    int(pid),
+                    panels[uid],
+                    f"{rule['title']} links to panel {pid} which does not exist on {uid}",
+                )
 
     def test_link_title_matches_the_panel_it_resolves_to(self):
         """Guards against a tab qualifier silently selecting a differently-titled panel."""
@@ -128,8 +142,10 @@ class PanelLinkTest(unittest.TestCase):
                     break
             if ambiguous:
                 break
-        self.assertIsNotNone(ambiguous, "no duplicate panel title on either dashboard — "
-                                        "this test needs one to be meaningful")
+        self.assertIsNotNone(
+            ambiguous,
+            "no duplicate panel title on either dashboard — this test needs one to be meaningful",
+        )
         with self.assertRaises(ValueError):
             build_rules.panel_ref(ambiguous, False)
 

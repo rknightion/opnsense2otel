@@ -78,27 +78,27 @@ EXPLICIT_BARGAUGE_TITLES = {
 # unit is named so a reviewer can check the claim without opening the tab module.
 # A gauge on `short`, `bytes` or a categorical value has no business in this set.
 EXPLICIT_GAUGE_TITLES = {
-    "Memory Used %",                # percent, mx=100 — was INHERITING 70/90 before #467
-    "PF States Used %",             # percent, mx=100 — already explicit 70/90
-    "NVMe Available Spare",         # percent, low-is-bad: red -> yellow@10 -> green@50
-    "NVMe Life Used",               # percent, wear indicator: yellow@80 -> red@100
+    "Memory Used %",  # percent, mx=100 — was INHERITING 70/90 before #467
+    "PF States Used %",  # percent, mx=100 — already explicit 70/90
+    "NVMe Available Spare",  # percent, low-is-bad: red -> yellow@10 -> green@50
+    "NVMe Life Used",  # percent, wear indicator: yellow@80 -> red@100
     # The SATA twins of the two NVMe entries above (#577), on exactly the same
     # bounded scales and with matching boundaries. smartctl derives both with its
     # own vendor-attribute matching, which is why they are separate fields rather
     # than reconstructible from the generic attribute dump.
-    "SATA SSD Spare Available",     # percent, low-is-bad: red -> yellow@10 -> green@50
-    "SATA SSD Endurance Used",      # percent, wear indicator: yellow@80 -> red@100
-    "Table Utilization",            # percent of the configured alias table limit
-    "Cache Hit Ratio",              # percent, low-is-bad: red -> yellow@50 -> green@75
-    "TCP Usage Ratio",              # percentunit of the configured TCP limit
-    "Shared Memory Utilization",     # percent of the nginx SHM zone
-    "NUT Battery Charge",           # percent, low-is-bad
-    "NUT Load",                     # percent of UPS rated load
-    "APC Battery Charge",           # percent, low-is-bad
-    "APC Load",                     # percent of UPS rated load
-    "Memory Utilization",           # percentunit, recording-rule view of Memory Used %
-    "PF State Utilization",         # percentunit, recording-rule view of PF States Used %
-    "Unbound Cache Hit Ratio",      # percentunit, low-is-bad
+    "SATA SSD Spare Available",  # percent, low-is-bad: red -> yellow@10 -> green@50
+    "SATA SSD Endurance Used",  # percent, wear indicator: yellow@80 -> red@100
+    "Table Utilization",  # percent of the configured alias table limit
+    "Cache Hit Ratio",  # percent, low-is-bad: red -> yellow@50 -> green@75
+    "TCP Usage Ratio",  # percentunit of the configured TCP limit
+    "Shared Memory Utilization",  # percent of the nginx SHM zone
+    "NUT Battery Charge",  # percent, low-is-bad
+    "NUT Load",  # percent of UPS rated load
+    "APC Battery Charge",  # percent, low-is-bad
+    "APC Load",  # percent of UPS rated load
+    "Memory Utilization",  # percentunit, recording-rule view of Memory Used %
+    "PF State Utilization",  # percentunit, recording-rule view of PF States Used %
+    "Unbound Cache Hit Ratio",  # percentunit, low-is-bad
     # `Peer Reachability Register` is the one non-percentage entry, and it is
     # deliberate: NTP's 8-bit reachability register is a bounded 0-255 scale where
     # 255 (all eight polls answered) is the only healthy value, so red/yellow@127/
@@ -127,8 +127,9 @@ def _panels_of(builders, group):
     """
     if not isinstance(builders, (list, tuple)):
         builders = [builders]
-    return [p for b in builders for p in b.elements.values()
-            if p["spec"]["vizConfig"]["group"] == group]
+    return [
+        p for b in builders for p in b.elements.values() if p["spec"]["vizConfig"]["group"] == group
+    ]
 
 
 def _bargauge_panels(builder):
@@ -145,16 +146,19 @@ class BuilderThresholdDefaultTest(unittest.TestCase):
     # (helper name, how to invoke it with one series) — kept as a table so a new
     # value-with-thresholds helper is one line to bring under the same rule.
     HELPERS = (
-        ("bargauge", lambda b, title, unit, th: b.bargauge(
-            title, [("m", "{{x}}")], unit=unit, thresholds=th)),
+        (
+            "bargauge",
+            lambda b, title, unit, th: b.bargauge(
+                title, [("m", "{{x}}")], unit=unit, thresholds=th
+            ),
+        ),
         # `mx=100` is unconditional here rather than only on the percent cases:
         # `gauge()` requires it for a percent/percentunit caller (#649) and ignores
         # it for every other unit, so passing it always keeps this table one line per
         # helper. It is orthogonal to what these tests assert — a max bounds the
         # ARC, a threshold colours it, and #649's guard exists precisely because the
         # two were being confused.
-        ("gauge", lambda b, title, unit, th: b.gauge(
-            title, "m", unit=unit, thresholds=th, mx=100)),
+        ("gauge", lambda b, title, unit, th: b.gauge(title, "m", unit=unit, thresholds=th, mx=100)),
     )
 
     def test_omitted_thresholds_render_neutrally_regardless_of_inputs(self):
@@ -196,8 +200,10 @@ class BuilderThresholdDefaultTest(unittest.TestCase):
         """`stat()`, `loki_stat()` and `table()` were never affected by #415/#467.
         Pinned so a future edit cannot quietly give them a default boundary."""
         builder = Builder()
-        for name in (builder.stat("A Stat", "m"),
-                     builder.loki_stat("A Loki Stat", '{a="b"} | json')):
+        for name in (
+            builder.stat("A Stat", "m"),
+            builder.loki_stat("A Loki Stat", '{a="b"} | json'),
+        ):
             with self.subTest(panel=name):
                 self.assertTrue(_is_neutral(_steps(builder.elements[name])))
 
@@ -212,16 +218,20 @@ class BuilderThresholdDefaultTest(unittest.TestCase):
         """
         builder = Builder()
         mappings = {"0": ("Down", "red"), "1": ("Up", "green")}
-        for name in (builder.statetimeline("A Timeline", [("m", "{{x}}")], mappings),
-                     builder.statushistory("A History", [("m", "{{x}}")], mappings)):
+        for name in (
+            builder.statetimeline("A Timeline", [("m", "{{x}}")], mappings),
+            builder.statushistory("A History", [("m", "{{x}}")], mappings),
+        ):
             with self.subTest(panel=name):
                 steps = _steps(builder.elements[name])
-                self.assertEqual(steps, [{"color": "red", "value": None},
-                                         {"color": "green", "value": 1}])
+                self.assertEqual(
+                    steps, [{"color": "red", "value": None}, {"color": "green", "value": 1}]
+                )
                 # The tell that it is a state mapping and not a severity scale:
                 # the panel also carries value mappings for the same two values.
-                defaults = builder.elements[name]["spec"]["vizConfig"]["spec"][
-                    "fieldConfig"]["defaults"]
+                defaults = builder.elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"][
+                    "defaults"
+                ]
                 self.assertIn("mappings", defaults)
 
 
@@ -283,11 +293,14 @@ class GeneratedDashboardThresholdTest(unittest.TestCase):
         defaults = panel["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]
         self.assertEqual(defaults["unit"], "percent")
         self.assertEqual(defaults["max"], 100)
-        self.assertEqual(_steps(panel), [
-            {"color": "green", "value": None},
-            {"color": "yellow", "value": 70},
-            {"color": "red", "value": 90},
-        ])
+        self.assertEqual(
+            _steps(panel),
+            [
+                {"color": "green", "value": None},
+                {"color": "yellow", "value": 70},
+                {"color": "red", "value": 90},
+            ],
+        )
 
     def test_pf_states_used_percent_boundary_unchanged(self):
         """The second panel #467 named. Unlike Memory Used %, this one was ALREADY
@@ -296,25 +309,29 @@ class GeneratedDashboardThresholdTest(unittest.TestCase):
         panel = self._panel("PF States Used %", group="gauge")
         defaults = panel["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]
         self.assertEqual(defaults["unit"], "percent")
-        self.assertEqual(_steps(panel), [
-            {"color": "green", "value": None},
-            {"color": "yellow", "value": 70},
-            {"color": "red", "value": 90},
-        ])
+        self.assertEqual(
+            _steps(panel),
+            [
+                {"color": "green", "value": None},
+                {"color": "yellow", "value": 70},
+                {"color": "red", "value": 90},
+            ],
+        )
 
     def test_no_undocumented_panel_carries_a_severity_boundary(self):
         """The structural guard: any gauge OR bar-gauge panel with more than one
         threshold step MUST be named in the allowlist for its viz type. A future
         caller that passes a real `thresholds=` list without adding itself there
         fails this test instead of shipping an unreviewed severity boundary."""
-        for group, allowed in (("bargauge", EXPLICIT_BARGAUGE_TITLES),
-                               ("gauge", EXPLICIT_GAUGE_TITLES)):
+        for group, allowed in (
+            ("bargauge", EXPLICIT_BARGAUGE_TITLES),
+            ("gauge", EXPLICIT_GAUGE_TITLES),
+        ):
             with self.subTest(group=group):
                 offenders = {
                     panel["spec"]["title"]: _steps(panel)
                     for panel in _panels_of(self.builder, group)
-                    if not _is_neutral(_steps(panel))
-                    and panel["spec"]["title"] not in allowed
+                    if not _is_neutral(_steps(panel)) and panel["spec"]["title"] not in allowed
                 }
                 self.assertEqual(offenders, {})
 
@@ -323,8 +340,10 @@ class GeneratedDashboardThresholdTest(unittest.TestCase):
         must actually still carry a real boundary. Catches the opposite mistake —
         a panel drops its explicit thresholds but the allowlist entry is left
         behind, silently blinding this guard."""
-        for group, allowed in (("bargauge", EXPLICIT_BARGAUGE_TITLES),
-                               ("gauge", EXPLICIT_GAUGE_TITLES)):
+        for group, allowed in (
+            ("bargauge", EXPLICIT_BARGAUGE_TITLES),
+            ("gauge", EXPLICIT_GAUGE_TITLES),
+        ):
             with self.subTest(group=group):
                 actual = {
                     panel["spec"]["title"]

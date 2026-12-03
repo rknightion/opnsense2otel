@@ -15,6 +15,7 @@ file degrades to "N of M parsed" instead of crashing the whole run and emitting 
 The --min endpoint-count floor still guards against catastrophic breakage. Pass --strict
 to restore fail-fast behaviour (abort on the first unparseable controller).
 """
+
 import argparse
 import contextlib
 import json
@@ -31,9 +32,11 @@ def _iter_controller_files(source, exclude):
             filename = os.path.join(root, fname)
             if any(filename.endswith(x) for x in exclude):
                 continue
-            if (filename.lower().endswith("controller.php")
-                    and filename.find("mvc/app/controllers") > -1
-                    and root.endswith("Api")):
+            if (
+                filename.lower().endswith("controller.php")
+                and filename.find("mvc/app/controllers") > -1
+                and root.endswith("Api")
+            ):
                 yield filename
 
 
@@ -42,8 +45,11 @@ def main() -> int:
     ap.add_argument("--docs", required=True, help="path to an opnsense/docs checkout")
     ap.add_argument("--source", required=True, help="path to a tree containing *Controller.php")
     ap.add_argument("--min", type=int, default=0, help="fail if fewer than N endpoints are found")
-    ap.add_argument("--strict", action="store_true",
-                    help="abort on the first unparseable controller instead of skip-and-warn")
+    ap.add_argument(
+        "--strict",
+        action="store_true",
+        help="abort on the first unparseable controller instead of skip-and-warn",
+    )
     args = ap.parse_args()
 
     sys.path.insert(0, args.docs)
@@ -71,8 +77,10 @@ def main() -> int:
             bad.append(filename)
 
     if bad:
-        print(f"parsed {len(controllers)} controllers, skipped {len(bad)} unparseable",
-              file=sys.stderr)
+        print(
+            f"parsed {len(controllers)} controllers, skipped {len(bad)} unparseable",
+            file=sys.stderr,
+        )
 
     out = []
     for controller in controllers:
@@ -82,17 +90,21 @@ def main() -> int:
         if getattr(controller, "is_abstract", False):
             continue
         for action in controller.actions:
-            out.append({
-                "module": controller.module,
-                "controller": controller.controller,
-                "command": action.command,
-                "methods": list(action.methods),
-                "path": f"api/{controller.module}/{controller.controller}/{action.command}",
-            })
+            out.append(
+                {
+                    "module": controller.module,
+                    "controller": controller.controller,
+                    "command": action.command,
+                    "methods": list(action.methods),
+                    "path": f"api/{controller.module}/{controller.controller}/{action.command}",
+                }
+            )
 
     if len(out) < args.min:
-        print(f"only {len(out)} endpoints found, expected >= {args.min}; parser likely broke",
-              file=sys.stderr)
+        print(
+            f"only {len(out)} endpoints found, expected >= {args.min}; parser likely broke",
+            file=sys.stderr,
+        )
         return 3
 
     json.dump(out, sys.stdout)

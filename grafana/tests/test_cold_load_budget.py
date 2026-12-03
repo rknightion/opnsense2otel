@@ -65,10 +65,10 @@ import build_dashboard  # noqa: E402
 # that this number must not creep back: anything that pushes it up is a variable that
 # has been hoisted to dashboard scope, which is exactly the regression to catch. The
 # long comment that used to explain why the number was large is gone with the number.
-MAX_LOAD_VARIABLES = 22           # measured 16 (14 onDashboardLoad + 2 onTimeRangeChanged)
-MAX_ENABLED_ANNOTATIONS = 22      # measured 16 enabled layers
-MAX_COLD_TAB_QUERIES = 30         # measured 23 on Overview
-MAX_COLD_LOAD_QUERIES = 80        # measured 55 in total
+MAX_LOAD_VARIABLES = 22  # measured 16 (14 onDashboardLoad + 2 onTimeRangeChanged)
+MAX_ENABLED_ANNOTATIONS = 22  # measured 16 enabled layers
+MAX_COLD_TAB_QUERIES = 30  # measured 23 on Overview
+MAX_COLD_LOAD_QUERIES = 80  # measured 55 in total
 
 # Panel queries that are deliberately issued twice on the cold tab. Each entry is
 # (panel title, panel title, metric) — the pair of panels that share one query.
@@ -129,7 +129,8 @@ def cold_tab_queries(dash):
     if layout["kind"] != "RowsLayout":
         raise AssertionError(
             f"cold tab {tab['spec']['title']!r} is no longer a RowsLayout; the cold-load "
-            "census walks rows and must be updated with the layout")
+            "census walks rows and must be updated with the layout"
+        )
     out = []
     for row in layout["spec"]["rows"]:
         for item in row["spec"]["layout"]["spec"]["items"]:
@@ -150,32 +151,40 @@ class ColdLoadBudgetTest(unittest.TestCase):
 
     def test_load_variable_count_is_within_budget(self):
         self.assertLessEqual(
-            len(self.variables), MAX_LOAD_VARIABLES,
+            len(self.variables),
+            MAX_LOAD_VARIABLES,
             f"{len(self.variables)} variables refresh on load, budget "
             f"{MAX_LOAD_VARIABLES}. This is the dominant cold-load cost (76% of "
             "queries when measured) and it is a COUNT problem: each is cheap, and "
             "they add up one round trip at a time. Consider a combined "
-            "`__name__=~` family probe, as has_flow and has_log_events already do.")
+            "`__name__=~` family probe, as has_flow and has_log_events already do.",
+        )
 
     def test_enabled_annotation_count_is_within_budget(self):
         self.assertLessEqual(
-            len(self.annotations), MAX_ENABLED_ANNOTATIONS,
+            len(self.annotations),
+            MAX_ENABLED_ANNOTATIONS,
             f"{len(self.annotations)} annotation layers are enabled by default, budget "
             f"{MAX_ENABLED_ANNOTATIONS}. A layer is a query on every load; a new one "
-            "that is not needed by most operators should ship `enable=False`.")
+            "that is not needed by most operators should ship `enable=False`.",
+        )
 
     def test_cold_tab_query_count_is_within_budget(self):
         self.assertLessEqual(
-            len(self.queries), MAX_COLD_TAB_QUERIES,
+            len(self.queries),
+            MAX_COLD_TAB_QUERIES,
             f"the cold tab issues {len(self.queries)} queries, budget "
             f"{MAX_COLD_TAB_QUERIES}. Panels on other tabs are deferred until opened; "
-            "panels added to Overview are not.")
+            "panels added to Overview are not.",
+        )
 
     def test_total_cold_load_fan_out_is_within_budget(self):
         total = len(self.variables) + len(self.annotations) + len(self.queries)
         self.assertLessEqual(
-            total, MAX_COLD_LOAD_QUERIES,
-            f"cold load issues {total} queries, budget {MAX_COLD_LOAD_QUERIES}")
+            total,
+            MAX_COLD_LOAD_QUERIES,
+            f"cold load issues {total} queries, budget {MAX_COLD_LOAD_QUERIES}",
+        )
 
     def test_deferred_panels_stay_deferred(self):
         """The 41 leaf tabs must keep their panels off the cold path.
@@ -185,14 +194,16 @@ class ColdLoadBudgetTest(unittest.TestCase):
         (flattening the tab layout, or `preload: true`) would multiply cold load by
         fifty, and every count above would still pass.
         """
-        self.assertFalse(self.dash["preload"],
-                         "preload:true loads EVERY tab's panels on open")
-        total_queries = sum(len(e["spec"]["data"]["spec"]["queries"])
-                            for e in self.dash["elements"].values())
+        self.assertFalse(self.dash["preload"], "preload:true loads EVERY tab's panels on open")
+        total_queries = sum(
+            len(e["spec"]["data"]["spec"]["queries"]) for e in self.dash["elements"].values()
+        )
         self.assertGreater(
-            total_queries, 10 * len(self.queries),
+            total_queries,
+            10 * len(self.queries),
             "the cold tab now carries a large share of all panel queries — either the "
-            "tab layout was flattened or Overview grew a lot; re-measure cold load")
+            "tab layout was flattened or Overview grew a lot; re-measure cold load",
+        )
 
     def test_cold_tab_duplicate_queries_are_the_known_deliberate_ones(self):
         by_expr = {}
@@ -202,25 +213,36 @@ class ColdLoadBudgetTest(unittest.TestCase):
         for expr, titles in by_expr.items():
             if len(titles) < 2:
                 continue
-            metric = next((tok for tok in expr.replace("(", " ").replace("{", " ").split()
-                           if tok.startswith("opnsense_")), expr[:40])
+            metric = next(
+                (
+                    tok
+                    for tok in expr.replace("(", " ").replace("{", " ").split()
+                    if tok.startswith("opnsense_")
+                ),
+                expr[:40],
+            )
             found.add((titles[0], titles[1], metric))
         self.assertEqual(
-            found, KNOWN_COLD_TAB_DUPLICATES,
+            found,
+            KNOWN_COLD_TAB_DUPLICATES,
             "the set of duplicated cold-load queries changed. Each duplicate is an "
             "extra round trip on every load; add it to KNOWN_COLD_TAB_DUPLICATES with "
-            "the reason it is worth keeping, or collapse it.")
+            "the reason it is worth keeping, or collapse it.",
+        )
 
     def test_budgets_have_headroom_but_not_a_licence(self):
         """A budget more than 50% above the real figure is not a guard any more."""
         for name, actual, budget in (
-                ("load variables", len(self.variables), MAX_LOAD_VARIABLES),
-                ("enabled annotations", len(self.annotations), MAX_ENABLED_ANNOTATIONS),
-                ("cold tab queries", len(self.queries), MAX_COLD_TAB_QUERIES)):
+            ("load variables", len(self.variables), MAX_LOAD_VARIABLES),
+            ("enabled annotations", len(self.annotations), MAX_ENABLED_ANNOTATIONS),
+            ("cold tab queries", len(self.queries), MAX_COLD_TAB_QUERIES),
+        ):
             self.assertLess(
-                budget, actual * 1.5 + 2,
+                budget,
+                actual * 1.5 + 2,
                 f"the {name} budget ({budget}) is far above the actual figure "
-                f"({actual}); tighten it or it will never fire")
+                f"({actual}); tighten it or it will never fire",
+            )
 
     def test_the_census_counts_query_variables_and_nothing_else(self):
         """Sanity: the census must count round trips, not variables.
