@@ -1,7 +1,7 @@
 name: Enhancement suggestion
 title: "[FEATURE]: "
 description: Provide supporting details for a feature
-labels: ["feature"]
+labels: ["enhancement", "needs-triage"]
 
 body:
   - type: markdown

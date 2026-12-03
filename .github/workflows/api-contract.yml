@@ -162,7 +162,7 @@ jobs:
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body-file out/report.md
           else
-            gh issue create --title "$title" --label api-drift --body-file out/report.md
+            gh issue create --title "$title" --label api-drift --label needs-triage --body-file out/report.md
           fi
 
       - name: Close drift issue when clean
