@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 compose_doc="$root/docs/deployment/docker.md"
 
-for command in docker python3; do
+for command in docker uv; do
   command -v "$command" >/dev/null || {
     printf 'required command not found: %s\n' "$command" >&2
     exit 2
@@ -15,7 +15,7 @@ done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-python3 - "$compose_doc" <<'PY'
+uv run --project "$root" --locked python - "$compose_doc" <<'PY'
 from pathlib import Path
 import sys
 
@@ -30,7 +30,7 @@ if source.index(chmod) > source.index(chown):
     raise SystemExit("file-secret instructions must set mode before ownership")
 PY
 
-python3 - "$compose_doc" "$work/compose.yaml" <<'PY'
+uv run --project "$root" --locked python - "$compose_doc" "$work/compose.yaml" <<'PY'
 from pathlib import Path
 import sys
 

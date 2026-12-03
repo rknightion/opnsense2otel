@@ -39,7 +39,7 @@ render() {
 
 # Exercise NOTES as a rendered template in an isolated copy of the real chart.
 cp -R "$chart_dir" "$render_dir/chart"
-python3 - "$render_dir/chart/templates/NOTES.txt" "$render_dir/chart/templates/notes-test.yaml" <<'PYCODE'
+uv run --project "$chart_dir/../.." --locked python - "$render_dir/chart/templates/NOTES.txt" "$render_dir/chart/templates/notes-test.yaml" <<'PYCODE'
 import sys
 notes = open(sys.argv[1]).read()
 with open(sys.argv[2], "w") as out:

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Validate the generated Grafana-managed alert/recording manifests under
 grafana/alerts/grafana-managed/. Fails (exit 1) if any file is not well-formed JSON,
@@ -117,7 +116,7 @@ def _runbook_anchor_resolves(url: str):
 def _rule_expr(spec: dict) -> str:
     try:
         return spec["expressions"]["A"]["model"]["expr"]
-    except (KeyError, TypeError):
+    except KeyError, TypeError:
         return ""
 
 

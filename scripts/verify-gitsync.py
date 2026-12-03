@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --locked python
 """Fail the sync when Grafana did not actually accept the dashboards we pushed.
 
 WHY THIS EXISTS (#616). `grafana-sync.yml` pushed dashboards by committing them into
@@ -33,7 +33,7 @@ resource at all; `infrastructure/n8n-observability.json` is an unmanaged takeove
 conflict). Failing on those would make this gate meaningless within a day.
 
 Usage:
-  scripts/verify-gitsync.py --ref <pushed-commit-sha> \\
+  uv run --locked python scripts/verify-gitsync.py --ref <pushed-commit-sha> \\
       --file networking/opnsense-exporter.json=grafana/dashboard.json \\
       --file networking/opnsense-exporter-health.json=grafana/dashboard-health.json
 
@@ -73,7 +73,7 @@ def gcx(*argv: str) -> dict:
     TABLE, which parses as nothing. Forcing it also keeps the response inline and
     sidesteps the spill in (2) entirely — the spill handling stays as a safety net.
     """
-    proc = subprocess.run(["gcx", *argv, "-o", "json"], capture_output=True, text=True)
+    proc = subprocess.run(["gcx", *argv, "-o", "json"], capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         raise RuntimeError(
             f"gcx {' '.join(argv)} failed ({proc.returncode}): {proc.stderr.strip()}"

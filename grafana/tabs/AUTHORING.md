@@ -473,7 +473,7 @@ build if either drifts from the registry (`git diff --exit-code`), and
 
 Run from `grafana/`:
 ```bash
-python3 - <<'PY'
+uv run --locked python - <<'PY'
 import builder, importlib
 b = builder.Builder()
 importlib.import_module("tabs.<your_module>").build(b)
@@ -482,7 +482,7 @@ PY
 ```
 It must run without exception. Then validate the schema for your tab only:
 ```bash
-python3 - <<'PY'
+uv run --locked python - <<'PY'
 import builder, importlib, json
 b = builder.Builder()
 # add a dummy instance/datasource var is not needed for schema validation

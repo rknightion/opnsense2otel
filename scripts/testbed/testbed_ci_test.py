@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for the CI restricted login shell (OPN-0109).
 
 This is the security boundary for CI on `oli`. It is a LOGIN SHELL, not an

@@ -193,12 +193,6 @@ class TestLiveDeliveryProof(unittest.TestCase):
         class FakeResponse(io.BytesIO):
             status = 200
 
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *_args):
-                self.close()
-
         requests = []
         responses = [
             FakeResponse(b'{"status":"success","data":{"result":[]}}'),
@@ -258,12 +252,6 @@ class TestLiveDeliveryProof(unittest.TestCase):
         class FakeResponse(io.BytesIO):
             status = 200
 
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *_args):
-                self.close()
-
         with (
             mock.patch.object(
                 proof.urllib.request,
@@ -283,12 +271,6 @@ class TestLiveDeliveryProof(unittest.TestCase):
     def test_loki_query_never_returns_streams_from_an_error_response(self):
         class FakeResponse(io.BytesIO):
             status = 200
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *_args):
-                self.close()
 
         response = FakeResponse(
             b'{"status":"error","data":{"result":[{"stream":{"opnsense_source":"configchange"},"values":[]}]}}'
@@ -868,9 +850,8 @@ class TestLiveDeliveryProof(unittest.TestCase):
             b'opnsense_exporter_logs_shipped_total{opnsense_instance="delivery-proof-1",source="untrusted"} 1',
             b'opnsense_exporter_logs_dropped_total{opnsense_instance="delivery-proof-1",reason="untrusted",source="configchange"} 1',
         ):
-            with self.subTest(line=line):
-                with self.assertRaises(proof.ProofFailure):
-                    proof.parse_logship_metrics(line + b"\n", "delivery-proof-1")
+            with self.subTest(line=line), self.assertRaises(proof.ProofFailure):
+                proof.parse_logship_metrics(line + b"\n", "delivery-proof-1")
 
     def test_parse_logship_metrics_ignores_other_enabled_sources_and_requires_target_series(self):
         payload = complete_metrics_payload()

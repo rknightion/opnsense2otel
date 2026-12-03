@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """Unit tests for check_public_ips.py's classifier, allowlist and scan logic.
 
-Run via `python3 scripts/check_public_ips.py --selftest` (the justfile's
+Run via `uv run --locked python scripts/check_public_ips.py --selftest` (the justfile's
 check-public-ips target runs this before the real repo scan) or directly with
-`python3 -m unittest scripts.check_public_ips_test` from the repo root.
+`uv run --locked python -m unittest scripts.check_public_ips_test` from the repo root.
 """
 
 import json
@@ -126,7 +125,7 @@ class TestAllowlistAndScan(unittest.TestCase):
             self._write(root, "docs/a.md", "see 1.1.1.1\n")
             self._write(root, "docs/b.md", "see 1.1.1.1\n")
             allowlist = {("docs/a.md", "1.1.1.1"): "Documented DNS resolver example."}
-            violations, empty = cpi.scan(["docs/a.md", "docs/b.md"], allowlist, root=root)
+            violations, _ = cpi.scan(["docs/a.md", "docs/b.md"], allowlist, root=root)
             self.assertEqual(len(violations), 1)
             self.assertEqual(violations[0].file, "docs/b.md")
 
@@ -135,7 +134,7 @@ class TestAllowlistAndScan(unittest.TestCase):
             root = Path(d)
             p = root / "bin.dat"
             p.write_bytes(b"\x00\x01203.0.113.9\x00")
-            violations, empty = cpi.scan(["bin.dat"], {}, root=root)
+            violations, _ = cpi.scan(["bin.dat"], {}, root=root)
             self.assertEqual(violations, [])
 
     def test_doc_range_literal_never_needs_allowlisting(self):
@@ -167,7 +166,7 @@ class TestLoadAllowlist(unittest.TestCase):
                     ]
                 )
             )
-            entries, errors = cpi.load_allowlist(p)
+            _, errors = cpi.load_allowlist(p)
             self.assertEqual(len(errors), 1)
             self.assertIn("duplicate", errors[0])
 

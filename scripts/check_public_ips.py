@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """check_public_ips.py — reject globally routable IP literals in committed content.
 
 This repository is public. A globally routable address committed in source, a test,
@@ -9,9 +8,9 @@ fine and are never flagged — only addresses that are actually globally routabl
 a problem, because only those can identify or reach anything real.
 
 Usage:
-    python3 scripts/check_public_ips.py            # scan the repo, exit 1 on a bare
+    uv run --locked python scripts/check_public_ips.py            # scan the repo, exit 1 on a bare
                                                      # (non-allowlisted) violation
-    python3 scripts/check_public_ips.py --selftest  # run the checker's own unit
+    uv run --locked python scripts/check_public_ips.py --selftest  # run the checker's own unit
                                                      # tests (see check_public_ips_test.py)
 
 Allowlist (scripts/public-ip-allowlist.json): a JSON array of
@@ -104,9 +103,7 @@ def is_globally_routable(literal: str) -> bool:
         return False
     if isinstance(addr, ipaddress.IPv4Address) and is_cgnat(addr):
         return False
-    if is_documentation(addr):
-        return False
-    return True
+    return not is_documentation(addr)
 
 
 def candidate_literals(line: str) -> list[str]:
@@ -134,7 +131,7 @@ def load_allowlist(path: Path = ALLOWLIST_PATH) -> tuple[dict[tuple[str, str], s
             f = item["file"]
             v = item["value"]
             j = item.get("justification", "")
-        except (KeyError, TypeError):
+        except KeyError, TypeError:
             errors.append(f"allowlist entry #{i}: missing required 'file' or 'value' key")
             continue
         key = (f, v)
@@ -175,7 +172,7 @@ def scan(
     """Returns (bare violations, empty-justification violations-as-strings)."""
     violations: list[Violation] = []
     empty_justification: list[str] = []
-    seen_per_file: dict[tuple[str, str], bool] = {}
+    seen_per_file: set[tuple[str, str, int]] = set()
     for rel in files:
         p = root / rel
         try:
@@ -198,7 +195,7 @@ def scan(
                     if not justification.strip():
                         marker = (rel, literal, i)
                         if marker not in seen_per_file:
-                            seen_per_file[marker] = True
+                            seen_per_file.add(marker)
                             empty_justification.append(
                                 f"{rel}:{i}: literal {literal!r} is allowlisted but its justification is empty — "
                                 "an allowlist entry with no reason is not an exemption"
@@ -213,7 +210,7 @@ def main(argv: list[str]) -> int:
         import unittest
 
         sys.path.insert(0, str(REPO_ROOT / "scripts"))
-        import check_public_ips_test  # noqa: PLC0415
+        import check_public_ips_test
 
         loader = unittest.TestLoader()
         suite = loader.loadTestsFromModule(check_public_ips_test)

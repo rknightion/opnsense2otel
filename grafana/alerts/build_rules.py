@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Single-source builder for OPNsense exporter alert + recording rules.
 
@@ -15,11 +14,11 @@ a portable Prometheus rule-group file can express. A previously-shipped portable
 `opnsense.rules.yaml` was dropped for this reason.
 
 Usage:
-    python3 build_rules.py                       # generic labels
-    python3 build_rules.py --stack               # add domain=infra (+page on critical)
-    python3 build_rules.py --datasource <uid>    # datasource UID (default grafanacloud-prom)
-    python3 build_rules.py --folder <name>       # grafana folder (default opnsense2otel-alerts)
-    python3 build_rules.py --health-folder <name>  # exporter self-health folder (#431)
+    uv run --locked python build_rules.py                       # generic labels
+    uv run --locked python build_rules.py --stack               # add domain=infra (+page on critical)
+    uv run --locked python build_rules.py --datasource <uid>    # datasource UID (default grafanacloud-prom)
+    uv run --locked python build_rules.py --folder <name>       # grafana folder (default opnsense2otel-alerts)
+    uv run --locked python build_rules.py --health-folder <name>  # exporter self-health folder (#431)
 
 Alerts are defined as a value-producing query `A` plus a threshold condition, rendered to the
 Grafana A→C query/threshold node pipeline.

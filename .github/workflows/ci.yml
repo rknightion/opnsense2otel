@@ -66,6 +66,9 @@ jobs:
 
       - uses: rknightion/.github/.github/actions/setup-just@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
 
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - run: uv sync --locked
+
       - name: Run tests
         run: just test
 
@@ -98,6 +101,25 @@ jobs:
 
       - name: Run linters
         run: just lint
+
+  python-static:
+    name: Python helper lint and type checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: rknightion/.github/.github/actions/setup-just@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - run: uv sync --locked
+
+      - name: Lint Python helpers
+        run: just python-lint
+
+      - name: Type-check Python helpers
+        run: just typecheck
 
   fuzz-smoke:
     name: Fuzz smoke (${{ matrix.name }})
@@ -191,6 +213,9 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - run: uv sync --locked
+
       # Validates the exact documented Compose block, the systemd credential
       # permission model, canonical Kubernetes manifests, and Helm renders.
       - name: Run deployment contract tests
@@ -218,6 +243,9 @@ jobs:
           cache-dependency-path: tools/promqlcheck/go.sum
 
       - uses: rknightion/.github/.github/actions/setup-just@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - run: uv sync --locked
 
       # The builders' own unit tests, run first and named separately so a failure
       # here is not read as a staleness failure. Wired into CI 2026-07-25: they had
@@ -524,7 +552,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # backlog freeze step reads the pull request file list
-    needs: [changes, repo-meta, build-test, lint, fuzz-smoke, docs, deployment-contracts, grafana, govulncheck, goreleaser-snapshot, docker-build, helm-validate, privacy-sweep, zizmor]
+    needs: [changes, repo-meta, build-test, lint, python-static, fuzz-smoke, docs, deployment-contracts, grafana, govulncheck, goreleaser-snapshot, docker-build, helm-validate, privacy-sweep, zizmor]
     steps:
       - name: Fail if any required job did not pass
         if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
@@ -532,6 +560,11 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ', ') }}
         run: |
           echo "A required job failed or was cancelled: ${RESULTS}"
+          exit 1
+      - name: Require Python helper checks to run
+        if: ${{ needs.python-static.result != 'success' }}
+        run: |
+          echo '::error::Python helper checks must run and pass'
           exit 1
       # A skipped job reports success. It counts as a pass only when changes succeeded and said the
       # application suites need not run (rknightion/.github docs/changes/README.md).

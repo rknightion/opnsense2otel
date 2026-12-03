@@ -28,32 +28,44 @@ export GOLANGCI_LINT_PIN := golangci_lint_version
 default:
     @just --list
 
-# install the repo-local release tooling and warm the module cache (idempotent)
+# install locked development tooling and warm the Go module cache (idempotent)
 setup: _tool-go-licenses _tool-syft _tool-kubeconform _tool-govulncheck _tool-goreleaser _tool-golangci-lint
     go mod download
-    @echo "setup: .tools populated, modules downloaded"
+    uv sync --locked
+    @echo "setup: .tools populated, modules downloaded, Python tooling synced"
 
 # ── check ───────────────────────────────────────────────────────────────────
 
-# format Go sources and the justfile in place
+# format Go sources, Python helpers and the justfile in place
 [group('check')]
 fmt:
     gofmt -s -w $(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*')
     just --fmt
+    uv run --locked ruff format grafana scripts tools --exclude '*.md'
 
-# verify formatting without writing (justfile + gofmt -s)
+# verify formatting without writing
 [group('check')]
 [no-exit-message]
 fmt-check:
     just --fmt --check
     @out=$(gofmt -s -l $(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*')); if [ -n "$out" ]; then echo "gofmt -s would rewrite:"; echo "$out"; exit 1; fi
+    uv run --locked ruff format --check grafana scripts tools --exclude '*.md'
 
-# run golangci-lint over every package (read-only; use `just fmt` to rewrite)
+# run the pinned Go linter over every package (read-only)
 [group('check')]
 [no-exit-message]
 lint: _tool-golangci-lint
     {{ quote(tools_dir / "golangci-lint") }} version
     {{ quote(tools_dir / "golangci-lint") }} run ./...
+
+# Grafana generators and tests still need a separate Ruff and ty adoption pass.
+[group('check')]
+python-lint:
+    uv run --locked ruff check scripts tools
+
+[group('check')]
+typecheck:
+    uv run --locked ty check scripts tools
 
 # run the full Go suite under the race detector; pass a filter to narrow it
 [group('check')]
@@ -80,8 +92,8 @@ fuzz-smoke: (fuzz-one "./internal/flow/netflow" "FuzzDecodePacketAndTemplate") (
 [group('check')]
 [no-exit-message]
 check-public-ips:
-    python3 scripts/check_public_ips.py --selftest
-    python3 scripts/check_public_ips.py
+    uv run --locked python scripts/check_public_ips.py --selftest
+    uv run --locked python scripts/check_public_ips.py
 
 # enforce Prometheus metric naming contracts and the release migration ledger
 [group('check')]
@@ -93,7 +105,12 @@ metric-lint:
 [group('check')]
 [no-exit-message]
 gitsync-test:
-    python3 -m unittest scripts/verify_gitsync_test.py -q
+    uv run --locked python -m unittest scripts/verify_gitsync_test.py -q
+
+# unit-test the API extractor using the pinned upstream parser checkout
+[group('check')]
+api-contract-test:
+    uv run --locked --group api-contract python -m pytest tools/opnsense_api_contract/ -q
 
 # run the executable deployment contracts (Compose, systemd, k8s manifests, Helm chart)
 [group('infra')]
@@ -120,13 +137,13 @@ release-gate-test:
 [working-directory('scripts/testbed')]
 testbed-test:
     bash -n opnsense-testbed-power.sh
-    python3 -m unittest discover -p '*_test.py' -q
+    uv run --locked python -m unittest discover -p '*_test.py' -q
 
 # run the grafana/ builders' own unit tests plus the promqlcheck tool's
 [group('check')]
 [no-exit-message]
 grafana-test:
-    cd grafana && python3 -m unittest discover -s tests -t . -q
+    cd grafana && uv run --locked python -m unittest discover -s tests -t . -q
     go test -C tools/promqlcheck ./...
 
 # scan Go dependencies against the vulnerability database
@@ -140,7 +157,7 @@ vuln: _tool-govulncheck
 # stay in workflows; the heavy local counterparts are collected by `just ci`.
 # run the bare-toolchain pre-commit gate
 [group('check')]
-check: textfile-test release-gate-test fmt-check lint test metric-lint fuzz-smoke check-public-ips testbed-test gitsync-test grafana-test gen-check vuln
+check: textfile-test release-gate-test fmt-check lint python-lint typecheck test metric-lint fuzz-smoke check-public-ips testbed-test gitsync-test grafana-test gen-check vuln
 
 # deployment-test needs a Docker daemon for the containerised systemd contracts.
 # snapshot needs cross-compilation for the release archive matrix.
@@ -196,13 +213,13 @@ docs-check:
 [group('gen')]
 [working-directory('grafana')]
 dashboard:
-    python3 build_dashboard.py
+    uv run --locked python build_dashboard.py
 
 # rebuild the Grafana-managed alert/recording manifests and grafana/runbooks.md
 [group('gen')]
 [working-directory('grafana/alerts')]
 rules:
-    python3 build_rules.py
+    uv run --locked python build_rules.py
 
 # regenerate the structure-only golden schemas in opnsense/testdata/schemas/
 [group('gen')]
@@ -213,12 +230,12 @@ schemas:
 [group('gen')]
 [no-exit-message]
 grafana-check:
-    cd grafana && python3 build_dashboard.py --check
-    cd grafana && python3 build_dashboard.py
-    cd grafana/alerts && python3 build_rules.py
+    cd grafana && uv run --locked python build_dashboard.py --check
+    cd grafana && uv run --locked python build_dashboard.py
+    cd grafana/alerts && uv run --locked python build_rules.py
     cd tools/promqlcheck && go run . ../../grafana/dashboard.json ../../grafana/dashboard-health.json ../../grafana/alerts/grafana-managed/*.json
     git diff --exit-code -- grafana/dashboard.json grafana/dashboard-health.json grafana/dashboard-stats.json grafana/sentinel-contract.json grafana/runbooks.md grafana/tabs/AUTHORING.md grafana/alerts/grafana-managed/
-    python3 grafana/alerts/validate_manifests.py
+    uv run --locked python grafana/alerts/validate_manifests.py
 
 # re-tidy and re-vendor after a go.mod change (the vendor dir is committed)
 [group('gen')]
@@ -287,7 +304,7 @@ capture args="":
 # ship read-only testbed configuration telemetry and verify delivered bodies in m7kni
 [group('dev')]
 live-delivery-proof exporter verifier:
-    python3 scripts/testbed/live_delivery_proof.py --exporter '{{ exporter }}' --redaction-verifier '{{ verifier }}'
+    uv run --locked python scripts/testbed/live_delivery_proof.py --exporter '{{ exporter }}' --redaction-verifier '{{ verifier }}'
 
 # report opnsense struct fields decoded from the API and then never read (#544)
 [group('dev')]
@@ -416,5 +433,5 @@ print-go-licenses-module:
 # validate the shipped FreeBSD textfile companion with recorded command fixtures
 [group('check')]
 textfile-test:
-    python3 deploy/textfile/test_nic_textfile.py
-    python3 deploy/textfile/test_zenarmor_textfile.py
+    uv run --locked python deploy/textfile/test_nic_textfile.py
+    uv run --locked python deploy/textfile/test_zenarmor_textfile.py

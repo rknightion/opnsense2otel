@@ -36,7 +36,7 @@ if [[ -z "$csv" ]]; then
   csv="$tmp"
 fi
 
-OUI_CSV="$csv" OUT="$out" python3 - <<'PY'
+OUI_CSV="$csv" OUT="$out" uv run --project "$here" --locked python - <<'PY'
 import csv, os, re
 
 # Ordered (regex, short-name) pairs; first match wins. Patterns match the IEEE

@@ -1,0 +1,22 @@
+[project]
+name = "opnsense2otel-tools"
+version = "0.1.0"
+requires-python = ">=3.15"
+
+[dependency-groups]
+dev = ["ruff==0.17.6", "ty==1.0.0"]
+api-contract = ["phply==1.2.6", "jinja2==3.1.6", "pydantic==2.14.4", "pytest==9.2.0"]
+repo-meta = ["pyyaml==6.0.4"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+extend = ".github/python/ruff.toml"
+extend-exclude = ["deploy/textfile", "upstream", "vendor"]
+
+[tool.ty.src]
+exclude = ["deploy/textfile/", "upstream/", "vendor/"]
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false

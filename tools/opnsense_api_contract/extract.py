@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
 """Emit OPNsense API endpoints as JSON by reusing the opnsense/docs parser.
 
 Usage:
-    extract.py --docs <opnsense/docs checkout> --source <tree to scan> [--min N] [--strict]
+    uv run --locked --group api-contract python tools/opnsense_api_contract/extract.py \
+      --docs <opnsense/docs checkout> --source <tree to scan> [--min N] [--strict]
 
 Output (stdout): JSON array of
     {"module", "controller", "command", "methods": [...], "path": "api/<m>/<c>/<command>"}
@@ -54,9 +54,10 @@ def main() -> int:
 
     sys.path.insert(0, args.docs)
     try:
-        from lib import ApiParser  # noqa: E402  (path set above)
-        from lib.utils import EXCLUDE_CONTROLLERS  # noqa: E402
-    except Exception as exc:  # pragma: no cover - environment guard
+        # The caller supplies this checkout at runtime with --docs.
+        from lib import ApiParser  # ty: ignore[import-not-found]
+        from lib.utils import EXCLUDE_CONTROLLERS  # ty: ignore[import-not-found]
+    except Exception as exc:  # noqa: BLE001 - report runtime parser import failures and exit 2
         print(f"failed to import opnsense docs parser from {args.docs}: {exc}", file=sys.stderr)
         return 2
 

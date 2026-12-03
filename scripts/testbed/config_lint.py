@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --locked python
 """Lint an OPNsense config.xml for silently-inert configuration, and compare two boxes.
 
 Written for the testbed pair (VM 102 nightly / VM 106 release, a disk clone of 102 that
@@ -9,9 +9,10 @@ have never binds and never errors. A duplicate <optN> stanza silently shadows on
 them. A gateway item flagged disabled leaves an interface with a lease, host routes and
 successful pings but no default route. None of these show up on a status page.
 
-  ./config_lint.py 102.xml                        # lint one config
-  ./config_lint.py 102.xml --plugins "$(ssh box 'pkg query -e "%a = 0" %n | grep ^os-')"
-  ./config_lint.py --compare 102.xml 106.xml      # structural divergence between two
+From the repository root:
+  uv run --locked python scripts/testbed/config_lint.py 102.xml
+  uv run --locked python scripts/testbed/config_lint.py 102.xml --plugins "$(ssh box 'pkg query -e "%a = 0" %n | grep ^os-')"
+  uv run --locked python scripts/testbed/config_lint.py --compare 102.xml 106.xml
 
 Exit status is 1 if any ERROR was found, else 0. WARNs never fail the run: a disabled
 gateway is a legitimate configuration, it just needs to be a deliberate one.
@@ -32,7 +33,7 @@ entity-expansion; do not point this at a config from an untrusted source.
 
 import argparse
 import sys
-import xml.etree.ElementTree as ET  # noqa: S314 - trusted, operator-supplied config
+import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass
 
@@ -265,7 +266,7 @@ def main(argv=None) -> int:
     p.add_argument("-v", "--verbose", action="store_true", help="also show INFO findings")
     args = p.parse_args(argv)
 
-    roots = [(c, ET.parse(c).getroot()) for c in args.configs]  # noqa: S314 - see module docstring
+    roots = [(c, ET.parse(c).getroot()) for c in args.configs]
     if args.compare:
         if len(roots) != 2:
             p.error("--compare takes exactly two configs")
