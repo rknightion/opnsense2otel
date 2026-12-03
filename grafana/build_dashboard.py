@@ -1,10 +1,9 @@
-#!/usr/bin/env python3
 """
 Build the opnsense2otel Grafana v2 dynamic dashboard.
 
 Usage:
-    python3 build_dashboard.py            # write dashboard.json + run coverage gate
-    python3 build_dashboard.py --check    # coverage gate only (non-zero exit if gaps)
+    uv run --locked python build_dashboard.py            # write dashboard.json + run coverage gate
+    uv run --locked python build_dashboard.py --check    # coverage gate only (non-zero exit if gaps)
 
 The dashboard is a single `dashboard.grafana.app/v2` manifest using TabsLayout with
 per-tab/row conditionalRendering driven by hidden sentinel variables, so tabs and rows

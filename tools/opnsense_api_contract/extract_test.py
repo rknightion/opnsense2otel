@@ -52,6 +52,7 @@ def _run_extract(source, *extra, check=True):
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     if check:
         assert p.returncode == 0, f"rc={p.returncode} stderr={p.stderr}"

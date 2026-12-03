@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Host-independent tests for the OPN-0057 UDP harness contract."""
 
 import hashlib

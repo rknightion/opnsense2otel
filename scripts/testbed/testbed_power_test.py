@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for opnsense-testbed-power.sh's decision logic and guest routes (#625).
 
 The decision tests drive the script's `--decide-only` seam, which answers a
@@ -134,11 +133,11 @@ class TestHold(unittest.TestCase):
     def _write(self, content: str) -> str:
         import tempfile
 
-        handle = tempfile.NamedTemporaryFile("w", suffix=".hold", delete=False)
-        handle.write(content)
-        handle.close()
-        self.addCleanup(lambda: Path(handle.name).unlink(missing_ok=True))
-        return handle.name
+        with tempfile.NamedTemporaryFile("w", suffix=".hold", delete=False) as handle:
+            path = handle.name
+            self.addCleanup(Path(path).unlink, missing_ok=True)
+            handle.write(content)
+        return path
 
     def test_missing_file_is_free(self):
         self.assertEqual(decide("hold", "/nonexistent/hold", "1000"), "free")
@@ -345,28 +344,30 @@ class TestGuestRoutes(unittest.TestCase):
             "not-json",
         ]
         for envelope in envelopes:
-            with self.subTest(envelope=envelope):
-                with tempfile.TemporaryDirectory() as temporary_directory:
-                    directory = Path(temporary_directory)
-                    self._tool(
+            with (
+                self.subTest(envelope=envelope),
+                tempfile.TemporaryDirectory() as temporary_directory,
+            ):
+                directory = Path(temporary_directory)
+                self._tool(
+                    directory,
+                    "qm",
+                    "#!/bin/sh\nprintf '%s' \"$ENVELOPE\"\n",
+                )
+                result = run_script(
+                    "exec",
+                    "102",
+                    "--",
+                    "true",
+                    env=self._tool_env(
                         directory,
-                        "qm",
-                        "#!/bin/sh\nprintf '%s' \"$ENVELOPE\"\n",
-                    )
-                    result = run_script(
-                        "exec",
-                        "102",
-                        "--",
-                        "true",
-                        env=self._tool_env(
-                            directory,
-                            ENVELOPE=envelope,
-                            TMPDIR=str(directory),
-                        ),
-                    )
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertEqual(result.stdout, "")
-                    self.assertIn("valid JSON envelope", result.stderr)
+                        ENVELOPE=envelope,
+                        TMPDIR=str(directory),
+                    ),
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("valid JSON envelope", result.stderr)
 
     def test_exec_fails_closed_when_qm_times_out_without_envelope(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

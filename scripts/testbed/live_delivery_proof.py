@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Run the bounded, read-only live-delivery proof from CI."""
 
 import argparse
@@ -29,7 +28,7 @@ LOKI_ENDPOINT = "https://logs-prod-035.grafana.net"
 SENSITIVE_DIAGNOSTIC = re.compile(
     r"(?:password|passphrase|secret|private.?key|privkey|shared.?key|token|api.?key|auth.?key|credential|"
     r"(?:basic|bearer)\s+\S+|\b[a-z][a-z0-9+.-]*://\S+)",
-    re.I,
+    re.IGNORECASE,
 )
 SAFE_REVISION_ID = re.compile(r"config-[0-9]+(?:\.[0-9]+)?\.xml\Z")
 PROOF_SOURCES = ("configchange", "configstate")
@@ -101,7 +100,7 @@ def _read_bounded_line(stream, limit=STDERR_LINE_LIMIT_BYTES):
     """Read one bounded line, draining but never retaining an oversized line."""
     try:
         line = stream.readline(limit + 1)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     if not line:
         return None
@@ -125,7 +124,7 @@ def _read_bounded_line(stream, limit=STDERR_LINE_LIMIT_BYTES):
         while True:
             try:
                 fragment = stream.readline(limit + 1)
-            except (OSError, ValueError):
+            except OSError, ValueError:
                 break
             if not fragment or not isinstance(fragment, type(line)) or newline in fragment:
                 break
@@ -148,7 +147,7 @@ def classify_stderr_line(line):
         return ()
     try:
         record = json.loads(line)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except json.JSONDecodeError, UnicodeDecodeError:
         return ()
     if not isinstance(record, dict):
         return ()
@@ -225,7 +224,7 @@ class StderrMonitor:
                 return None
             os.set_blocking(fd, False)
             return fd
-        except (OSError, ValueError, TypeError, AttributeError):
+        except OSError, ValueError, TypeError, AttributeError:
             return None
 
     def start(self):
@@ -257,7 +256,7 @@ class StderrMonitor:
         while not self._stop.is_set():
             try:
                 readable, _, _ = select.select([self._fd], [], [], 0.25)
-            except (OSError, ValueError):
+            except OSError, ValueError:
                 break
             if not readable:
                 continue
@@ -265,7 +264,7 @@ class StderrMonitor:
                 chunk = os.read(self._fd, 64 * 1024)
             except BlockingIOError:
                 continue
-            except (OSError, ValueError):
+            except OSError, ValueError:
                 break
             if not chunk:
                 break
@@ -301,7 +300,7 @@ class StderrMonitor:
         self._closed = True
         try:
             self.stream.close()
-        except (OSError, ValueError):
+        except OSError, ValueError:
             pass
 
     def finish(self):
@@ -421,13 +420,14 @@ def retained_revisions(api):
             or len(revision_id) > 512
             or any(ord(char) < 32 for char in revision_id)
             or revision_id in ids
+            or raw_time is None
         ):
             raise ProofFailure(
                 "retained_revisions_invalid", "configuration revision list was not available"
             )
         try:
             timestamp = float(raw_time)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             raise ProofFailure(
                 "retained_revisions_invalid", "configuration revision list was not available"
             ) from None
@@ -728,7 +728,7 @@ def loki_query(query, user, token, start_ns, end_ns, attempts=12, extend_end=Tru
                     "start_ns": start_ns,
                     "end_ns": actual_end_ns,
                 }
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        except urllib.error.URLError, TimeoutError, json.JSONDecodeError:
             succeeded = False
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -855,7 +855,7 @@ def _observed_timestamp_ns(metadata, fallback):
     if not isinstance(observed, str):
         return fallback
     try:
-        parsed = datetime.datetime.fromisoformat(observed.replace("Z", "+00:00"))
+        parsed = datetime.datetime.fromisoformat(observed)
     except ValueError:
         return fallback
     if parsed.tzinfo is None:
@@ -1045,7 +1045,7 @@ def verify_redaction(verifier, configchange, configstate):
             check=False,
         )
         parsed = json.loads(completed.stdout)
-    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+    except OSError, subprocess.TimeoutExpired, json.JSONDecodeError:
         return None
     keys = {
         "configchange_bodies",
@@ -1112,7 +1112,8 @@ def main(argv=None):
     )
     instance = "delivery-proof-" + os.environ.get("GITHUB_RUN_ID", secrets.token_hex(6))
     api, process, state_path, stderr_monitor = API(host, key, secret_value), None, None, None
-    facts, diagnostics, stage = {"cursor_advanced": False}, {}, "initializing"
+    facts: dict[str, object] = {"cursor_advanced": False}
+    diagnostics, stage = {}, "initializing"
     query_window_start_ns = query_window_end_ns = None
     query_reports = []
     successor = None
@@ -1327,7 +1328,7 @@ def main(argv=None):
     except ProofFailure as err:
         diagnostics["proof failure"] = err.code
         facts["proof_completed"] = False
-    except Exception:
+    except Exception:  # noqa: BLE001 - fail the proof without leaking exception details
         facts["proof_completed"] = False
     finally:
         try:

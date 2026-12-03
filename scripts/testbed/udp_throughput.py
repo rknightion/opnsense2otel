@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail-closed OPN-0057 UDP throughput contract.
 
 ``send`` is the only traffic-producing command.  It has no tunable traffic
@@ -14,7 +13,6 @@ import socket
 import sys
 import time
 from pathlib import Path
-
 
 SCHEMA_VERSION = "opn-0057.udp-throughput.v1"
 PACKET_SIZE_BYTES = 256

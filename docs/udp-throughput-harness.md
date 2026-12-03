@@ -14,13 +14,13 @@ receiver address only. Do not add a rate, duration, packet-size, or payload
 option, since doing so creates a different harness.
 
 ```sh
-python3 scripts/testbed/udp_throughput.py send --target "$UDP_RECEIVER_HOST" --port 5514
+uv run --locked python scripts/testbed/udp_throughput.py send --target "$UDP_RECEIVER_HOST" --port 5514
 ```
 
 It sends byte-identical 256-byte RFC5424 UDP datagrams at 5,000 packets/sec for
 60 seconds. It exits nonzero unless it sent exactly 300,000 packets within 250
 ms of the fixed duration. Preserve its JSON stdout in that observation.
-`python3 scripts/testbed/udp_throughput.py shape` prints the immutable payload
+`uv run --locked python scripts/testbed/udp_throughput.py shape` prints the immutable payload
 digest and load without sending traffic.
 
 ## Guest access route
@@ -149,7 +149,7 @@ This performs no network I/O. Retain accepted JSON as measurement evidence, then
 record its numbers on OPN-0057 rather than in docs or release notes.
 
 ```sh
-python3 scripts/testbed/udp_throughput.py verify \
+uv run --locked python scripts/testbed/udp_throughput.py verify \
   --linux-before /secure/udp-before-linux.json \
   --linux-current /secure/udp-current-linux.json \
   --freebsd-before /secure/udp-before-freebsd.json \

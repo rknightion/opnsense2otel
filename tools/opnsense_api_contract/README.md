@@ -9,12 +9,11 @@ endpoint manifest (the API-contract drift canary, `.github/workflows/api-contrac
 `extract_test.py` pins the parser-wrapper contract (`isPost()`-based verb detection,
 default-GET classification, the `mvc/app/controllers/.../Api` path filter, and per-file
 fault isolation). It requires a checkout of [`opnsense/docs`](https://github.com/opnsense/docs)
-(the parser lib) and the pinned Python deps:
+(the parser lib). The `api-contract` dependency group supplies the locked Python deps:
 
 ```bash
-python -m pip install -r tools/opnsense_api_contract/requirements.txt
 git clone --depth 1 https://github.com/opnsense/docs /tmp/opnsense-docs
-OPNSENSE_DOCS_REPO=/tmp/opnsense-docs python -m pytest tools/opnsense_api_contract/ -q
+OPNSENSE_DOCS_REPO=/tmp/opnsense-docs just api-contract-test
 ```
 
 CI runs exactly this (against the SHA-pinned docs clone) in the `api-contract` job, so a

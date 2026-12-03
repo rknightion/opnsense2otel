@@ -17,6 +17,7 @@ links here.
 
 - **Go** - Check `go.mod` for the required version (currently Go 1.27)
 - **just 1.59+** - For build automation
+- **uv** - Selects Python 3.15 and syncs development dependencies from `uv.lock`
 - **golangci-lint** - Installed as a pinned repo-local tool by `just setup` and used by `just lint`
 - **Docker** - Optional; for container builds
 
@@ -34,11 +35,13 @@ just setup
 
 | Command | Description |
 |---------|-------------|
-| `just setup` | Install repo-local release tooling and warm the module cache |
+| `just setup` | Install repo-local tooling and warm the Go module cache |
 | `just build` | Build the binary (static, version-embedded) |
-| `just test` | Run the full test suite under the race detector |
-| `just fmt` | Rewrite Go and justfile formatting |
-| `just lint` | Report `golangci-lint` findings without mutating source |
+| `just test` | Run the full Go suite under the race detector |
+| `just fmt` | Rewrite Go, justfile and project Python formatting |
+| `just lint` | Run the pinned Go linter without writing files |
+| `just python-lint` | Run Ruff on the Python helpers in `scripts/` and `tools/` |
+| `just typecheck` | Type-check the Python helpers in `scripts/` and `tools/` |
 | `just check` | Run the bare-toolchain pre-commit gate |
 | `just ci` | Add the Docker and cross-compilation CI legs when those prerequisites are available |
 | `just sync-vendor` | `go mod tidy && go mod vendor` |

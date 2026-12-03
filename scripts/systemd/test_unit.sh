@@ -12,7 +12,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for command in docker go python3; do
+for command in docker go uv; do
   command -v "$command" >/dev/null || {
     printf 'required command not found: %s\n' "$command" >&2
     exit 2
@@ -25,7 +25,7 @@ case "$(docker info --format '{{.Architecture}}')" in
   *) printf 'unsupported Docker architecture\n' >&2; exit 2 ;;
 esac
 
-python3 - "$root/docs/deployment/systemd.md" "$work/opnsense2otel.service" <<'PY'
+uv run --project "$root" --locked python - "$root/docs/deployment/systemd.md" "$work/opnsense2otel.service" <<'PY'
 from pathlib import Path
 import sys
 

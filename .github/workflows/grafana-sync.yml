@@ -70,6 +70,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - run: uv sync --locked
+
       # The default GITHUB_TOKEN cannot write to another repository. This used to be
       # GITSYNC_PAT; that PAT was revoked in the 2026-08-08 secret sweep and this lane
       # was the one consumer the sweep missed, so it failed with `Bad credentials` for
@@ -159,7 +162,7 @@ jobs:
           GRAFANA_STACK_ID: ${{ vars.GRAFANA_STACK_ID }}
           PUSHED_REF: ${{ steps.push.outputs.ref }}
         run: |
-          python3 scripts/verify-gitsync.py --ref "$PUSHED_REF" \
+          uv run --locked python scripts/verify-gitsync.py --ref "$PUSHED_REF" \
             --file networking/opnsense-exporter.json=grafana/dashboard.json \
             --file networking/opnsense-exporter-health.json=grafana/dashboard-health.json
 
@@ -175,6 +178,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+      - run: uv sync --locked
 
       - name: install gcx
         run: |
@@ -192,12 +198,12 @@ jobs:
       # push time, never committed. This rewrites the directory in the ephemeral
       # checkout only.
       - name: regenerate the manifests with the stack label contract
-        run: python3 grafana/alerts/build_rules.py --stack
+        run: uv run --locked python grafana/alerts/build_rules.py --stack
 
       - name: list the rules this repository defines
         run: |
           set -euo pipefail
-          python3 - > expected-rules.txt <<'PY'
+          uv run --locked python - > expected-rules.txt <<'PY'
           import glob, json
           for path in sorted(glob.glob("grafana/alerts/grafana-managed/*.json")):
               with open(path, encoding="utf-8") as fh:
@@ -209,7 +215,7 @@ jobs:
 
       - name: prune rules the repository no longer defines
         run: |
-          python3 scripts/grafana-prune-rules.py \
+          uv run --locked python scripts/grafana-prune-rules.py \
             --folder "${OPS_FOLDER}" --folder "${HEALTH_FOLDER}" \
             --keep-file expected-rules.txt
 

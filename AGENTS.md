@@ -104,6 +104,17 @@ Narrow the suite with the filter argument: `just test TestFetchGateways`.
 
 CI runs `just …` on the PR; run one test or package locally.
 
+## Python tooling
+
+Run local Python helpers through `uv run --locked python` from this project. uv selects
+Python 3.15 from `.python-version`. Grafana Python is format-checked on the same interpreter;
+`just python-lint` and `just typecheck` currently gate the helpers in `scripts/` and `tools/`.
+
+The files in `deploy/textfile/` are a separate runtime boundary. The deployed companions
+use the firewall's own FreeBSD Python, not the development lockfile or its Python floor.
+Keep that code and its fixtures out of the project's formatter, linter and type checker.
+`just textfile-test` still runs the recorded-fixture tests on the development host.
+
 ## Tracking work
 
 Work is tracked in this repository's GitHub issues; they are the only queue. Do not add a checklist

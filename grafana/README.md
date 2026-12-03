@@ -7,7 +7,7 @@ opnsense2otel:
 |------|------------|
 | `dashboard.json` | The **operational** dashboard: a **Grafana v2 dynamic dashboard** (`dashboard.grafana.app/v2`) organised into 7 top-level domains, rendering conditionally. UID `opnsense-exporter` (frozen pre-rename; see [Navigation](#navigation-dashboard-uids-links-and-drilldowns)). |
 | `dashboard-health.json` | The **self-observability companion** (UID `opnsense-exporter-health`): an Overview of health tiles, then Collection (scrape/poll, OPNsense API), Delivery (metrics & OTLP, log shipping, flow pipeline), Runtime, and the bundled recording rules' output — the exporter watching itself. Cross-linked with the operational dashboard, carrying the selected instance and time range. |
-| `build_dashboard.py` | Generator for BOTH dashboards. Run `python3 build_dashboard.py`. |
+| `build_dashboard.py` | Generator for BOTH dashboards. Run `uv run --locked python build_dashboard.py` from `grafana/`. |
 | `builder.py`, `tabs/` | The builder framework and one module per tab. See `tabs/AUTHORING.md`. |
 | `alerts/grafana-managed/` | Alert + recording rules as **Grafana-managed** `rules.alerting.grafana.app/v0alpha1` manifests (+ two folders), pushable with `gcx`. |
 | `alerts/build_rules.py` | Generator for the Grafana-managed rule manifests from a single source. |
@@ -273,12 +273,12 @@ Do not run those update/push commands against a GitSync-managed production UID. 
 scratch UID first, then publish the canonical manifest only through the synced repository:
 
 ```bash
-DASH_NAME=opnsense2otel-review python3 build_dashboard.py
+DASH_NAME=opnsense2otel-review uv run --locked python build_dashboard.py
 gcx dashboards create -f dashboard.json
 gcx dashboards snapshot opnsense2otel-review --since 6h --width 1920
 
 # Restore the canonical UID, then copy/commit this file in the GitSync repository.
-python3 build_dashboard.py
+uv run --locked python build_dashboard.py
 cp dashboard.json /path/to/gitsync-repo/networking/opnsense-exporter.json
 cp dashboard-health.json /path/to/gitsync-repo/networking/opnsense-exporter-health.json
 ```
@@ -292,8 +292,8 @@ dashboard has rendered successfully.
 
 ```bash
 cd grafana
-python3 build_dashboard.py          # writes both dashboards + prints coverage (NNN/NNN)
-python3 build_dashboard.py --check  # coverage gate only (non-zero exit if any metric unreferenced)
+uv run --locked python build_dashboard.py          # writes both dashboards + prints coverage (NNN/NNN)
+uv run --locked python build_dashboard.py --check  # coverage gate only (non-zero exit if any metric unreferenced)
 ```
 Set `DASH_NAME=<slug>` to override the OPERATIONAL dashboard's `metadata.name` (used for
 scratch/validation copies). The companion's UID is fixed, because cross-dashboard links resolve
@@ -324,7 +324,7 @@ rule and cross-checked: a rule built purely from `opnsense_exporter_*` metrics t
 declared self-health fails the tests. Push with gcx:
 ```bash
 cd grafana/alerts
-python3 build_rules.py --datasource <your-prom-uid>   # default: grafanacloud-prom
+uv run --locked python build_rules.py --datasource <your-prom-uid>   # default: grafanacloud-prom
 gcx resources push -p grafana-managed/_folder.json         # create the folders first
 gcx resources push -p grafana-managed/_folder-health.json
 gcx resources push -p grafana-managed/                    # then the rules

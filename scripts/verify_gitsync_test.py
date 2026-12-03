@@ -8,7 +8,6 @@ import re
 import unittest
 from unittest import mock
 
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "verify_gitsync", ROOT / "scripts" / "verify-gitsync.py"
@@ -23,6 +22,7 @@ class GitSyncRepositoryTest(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "grafana-sync.yml").read_text(encoding="utf-8")
         match = re.search(r"^\s+repository:\s+(\S+)\s*$", workflow, re.MULTILINE)
         self.assertIsNotNone(match)
+        assert match is not None
         self.assertEqual(
             VERIFY_GITSYNC.GITSYNC_REPO_URL,
             f"https://github.com/{match.group(1)}",
