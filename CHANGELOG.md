@@ -1,5 +1,105 @@
 # Changelog
 
+## [5.4.1](https://github.com/rknightion/opnsense2otel/compare/v5.4.0...v5.4.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* harden config change redaction ([#1254](https://github.com/rknightion/opnsense2otel/issues/1254)) ([405c4f3](https://github.com/rknightion/opnsense2otel/commit/405c4f3f66b0b760aa3ed09e4a2b0ea2b0bbad73))
+* redact the remaining upstream credential field names ([#1300](https://github.com/rknightion/opnsense2otel/issues/1300)) ([b03368d](https://github.com/rknightion/opnsense2otel/commit/b03368d4a3b07ff1ba31d37540c0dfbb4d9d33bd))
+* withhold upstream values from parse errors ([#1255](https://github.com/rknightion/opnsense2otel/issues/1255)) ([1391f96](https://github.com/rknightion/opnsense2otel/commit/1391f96704dbdd9639dedf8e55469ac7794a8a9b))
+
+
+### Miscellaneous
+
+* **ci:** remove codacy coverage reporting ([#1316](https://github.com/rknightion/opnsense2otel/issues/1316)) ([19688b1](https://github.com/rknightion/opnsense2otel/commit/19688b1fba065f4f0d19560a15e03db9a1b30596))
+* **deps:** update anthropics/claude-code-action action to v1.0.287 ([#1258](https://github.com/rknightion/opnsense2otel/issues/1258)) ([ff1f17d](https://github.com/rknightion/opnsense2otel/commit/ff1f17d7da955823fd24ab7e237bafcaeb7a50f5))
+* **deps:** update anthropics/claude-code-action action to v1.0.288 ([#1259](https://github.com/rknightion/opnsense2otel/issues/1259)) ([3c7d2f3](https://github.com/rknightion/opnsense2otel/commit/3c7d2f3cff9ec0234a0df04cdd1acd768d03072a))
+* **deps:** update anthropics/claude-code-action action to v1.0.289 ([#1261](https://github.com/rknightion/opnsense2otel/issues/1261)) ([1f699c9](https://github.com/rknightion/opnsense2otel/commit/1f699c9ee901557d2acaf1e78193fb8f0315a597))
+* **deps:** update anthropics/claude-code-action action to v1.0.290 ([#1270](https://github.com/rknightion/opnsense2otel/issues/1270)) ([41d18fa](https://github.com/rknightion/opnsense2otel/commit/41d18fa3214441098dd5846e8c20d49955d50c35))
+* **deps:** update anthropics/claude-code-action action to v1.0.291 ([#1298](https://github.com/rknightion/opnsense2otel/issues/1298)) ([d2fb770](https://github.com/rknightion/opnsense2otel/commit/d2fb770fa84bf3240f802af59c042a915ddbc212))
+* **deps:** update anthropics/claude-code-action action to v1.0.292 ([#1303](https://github.com/rknightion/opnsense2otel/issues/1303)) ([dbc5d11](https://github.com/rknightion/opnsense2otel/commit/dbc5d116aca7840dc18745187d492cf23b88ea07))
+* **deps:** update anthropics/claude-code-action action to v1.0.293 ([#1321](https://github.com/rknightion/opnsense2otel/issues/1321)) ([202b0e5](https://github.com/rknightion/opnsense2otel/commit/202b0e5c6286494c12b8d87b43576f1e98a096e4))
+* **deps:** update dependency ty to v1.1.0 ([#1330](https://github.com/rknightion/opnsense2otel/issues/1330)) ([da8a2d4](https://github.com/rknightion/opnsense2otel/commit/da8a2d436a48359cd9a5a5c0dbbca3b4d287950b))
+* **deps:** update opnsense-docs digest to 1edbfc7 ([#1275](https://github.com/rknightion/opnsense2otel/issues/1275)) ([a75a411](https://github.com/rknightion/opnsense2otel/commit/a75a411aaa369d92eb6905b6b535130080f057ac))
+* **deps:** update opnsense-docs digest to 3a3d790 ([#1265](https://github.com/rknightion/opnsense2otel/issues/1265)) ([54e6260](https://github.com/rknightion/opnsense2otel/commit/54e62605d84453c6b8af340920b33575986bd060))
+* **deps:** update opnsense-docs digest to 3ab3a45 ([#1289](https://github.com/rknightion/opnsense2otel/issues/1289)) ([c668a53](https://github.com/rknightion/opnsense2otel/commit/c668a53695c470d508934c2934544af99e17f088))
+* **deps:** update opnsense-docs digest to 55ba232 ([#1292](https://github.com/rknightion/opnsense2otel/issues/1292)) ([88e4ffa](https://github.com/rknightion/opnsense2otel/commit/88e4ffa897212a22c3da3b2f09fde4e2b8118f69))
+* **deps:** update opnsense-docs digest to 6522920 ([#1299](https://github.com/rknightion/opnsense2otel/issues/1299)) ([6be63a9](https://github.com/rknightion/opnsense2otel/commit/6be63a971be9daaf2b6895173be0b7bc4b9a8c7f))
+* **deps:** update opnsense-docs digest to 74162cd ([#1328](https://github.com/rknightion/opnsense2otel/issues/1328)) ([320f28b](https://github.com/rknightion/opnsense2otel/commit/320f28b869e13fc580dac0750ba0c38fb466458a))
+* **deps:** update opnsense-docs digest to beab856 ([#1290](https://github.com/rknightion/opnsense2otel/issues/1290)) ([15d766d](https://github.com/rknightion/opnsense2otel/commit/15d766db30c0322db2316644d224e2ea9e11745e))
+* **deps:** update opnsense-docs digest to bf5be04 ([#1271](https://github.com/rknightion/opnsense2otel/issues/1271)) ([0d4f184](https://github.com/rknightion/opnsense2otel/commit/0d4f184c32d93b7dcd3b6dd054252e4683d33d19))
+* **deps:** update opnsense-docs digest to c288dca ([#1264](https://github.com/rknightion/opnsense2otel/issues/1264)) ([39faf3f](https://github.com/rknightion/opnsense2otel/commit/39faf3febef6768147661ca5fe50c240c0c52ed9))
+* **deps:** update opnsense-docs digest to cc197dd ([#1277](https://github.com/rknightion/opnsense2otel/issues/1277)) ([6c7fe2a](https://github.com/rknightion/opnsense2otel/commit/6c7fe2a70901f4ce8e427ba6ac83a4a5021e6ac7))
+* **deps:** update rknightion/.github action to v1.31.11 ([#1257](https://github.com/rknightion/opnsense2otel/issues/1257)) ([3dfee54](https://github.com/rknightion/opnsense2otel/commit/3dfee54056ac13c58fcc4a212549f4f8f33bed71))
+* **deps:** update rknightion/.github action to v1.32.0 ([#1260](https://github.com/rknightion/opnsense2otel/issues/1260)) ([e1dcb90](https://github.com/rknightion/opnsense2otel/commit/e1dcb900eaf1f72c5f35c471195d7ea2ed6f456d))
+* **deps:** update rknightion/.github action to v1.32.1 ([#1262](https://github.com/rknightion/opnsense2otel/issues/1262)) ([5a1301d](https://github.com/rknightion/opnsense2otel/commit/5a1301dc873a5bdd8d0640fb8288ed2b5335afe1))
+* **deps:** update rknightion/.github action to v1.32.2 ([#1263](https://github.com/rknightion/opnsense2otel/issues/1263)) ([b327f80](https://github.com/rknightion/opnsense2otel/commit/b327f801b7b8741e41f900195b16301b9051728f))
+* **deps:** update rknightion/.github action to v1.32.3 ([#1266](https://github.com/rknightion/opnsense2otel/issues/1266)) ([d72da70](https://github.com/rknightion/opnsense2otel/commit/d72da70734d19cddaacd10e608a43aefe39ae289))
+* **deps:** update rknightion/.github action to v1.32.4 ([#1268](https://github.com/rknightion/opnsense2otel/issues/1268)) ([0772956](https://github.com/rknightion/opnsense2otel/commit/077295675b9483d6fbbe3a2a7cc27f5e9cb6e0bb))
+* **deps:** update rknightion/.github action to v1.32.5 ([#1269](https://github.com/rknightion/opnsense2otel/issues/1269)) ([29fa498](https://github.com/rknightion/opnsense2otel/commit/29fa4980693cd439e2422ceab6c325a7e293a932))
+* **deps:** update rknightion/.github action to v1.32.7 ([#1274](https://github.com/rknightion/opnsense2otel/issues/1274)) ([b0ab209](https://github.com/rknightion/opnsense2otel/commit/b0ab209ae03637c052e5195033a547fdd950a8e2))
+* **deps:** update rknightion/.github action to v1.32.9 ([#1278](https://github.com/rknightion/opnsense2otel/issues/1278)) ([27cc198](https://github.com/rknightion/opnsense2otel/commit/27cc198c061173bfc535b07cd970a6d64ebc4f85))
+* **deps:** update rknightion/.github action to v1.33.0 ([#1279](https://github.com/rknightion/opnsense2otel/issues/1279)) ([ab2b057](https://github.com/rknightion/opnsense2otel/commit/ab2b057c38ff9cea5a1caab59b75ef5c87de8d0c))
+* **deps:** update rknightion/.github action to v1.34.0 ([#1280](https://github.com/rknightion/opnsense2otel/issues/1280)) ([88cf1f2](https://github.com/rknightion/opnsense2otel/commit/88cf1f286cb5c53ae39d37eb0d5a84e74ce8da9b))
+* **deps:** update rknightion/.github action to v1.34.1 ([#1282](https://github.com/rknightion/opnsense2otel/issues/1282)) ([5cf49c1](https://github.com/rknightion/opnsense2otel/commit/5cf49c1415992db4e0739807e202e41d37a520b1))
+* **deps:** update rknightion/.github action to v1.35.0 ([#1283](https://github.com/rknightion/opnsense2otel/issues/1283)) ([f296063](https://github.com/rknightion/opnsense2otel/commit/f29606371452ca686b738988b6c2bf651b48fc13))
+* **deps:** update rknightion/.github action to v1.39.0 ([#1293](https://github.com/rknightion/opnsense2otel/issues/1293)) ([fb38048](https://github.com/rknightion/opnsense2otel/commit/fb38048e1cd0b1ce72db228596854b6b5b7183c5))
+* **deps:** update rknightion/.github action to v1.39.0 ([#1294](https://github.com/rknightion/opnsense2otel/issues/1294)) ([9f56159](https://github.com/rknightion/opnsense2otel/commit/9f56159f17ff04284e967453b73e9d7d54a47a64))
+* **deps:** update rknightion/.github action to v1.40.0 ([#1296](https://github.com/rknightion/opnsense2otel/issues/1296)) ([9d8efa0](https://github.com/rknightion/opnsense2otel/commit/9d8efa0b77593962ca389279c82228a4074553b4))
+* **deps:** update rknightion/.github action to v1.40.0 ([#1297](https://github.com/rknightion/opnsense2otel/issues/1297)) ([806c8c7](https://github.com/rknightion/opnsense2otel/commit/806c8c73d1fb6390eca6f908bc8cbb2ad85c1859))
+* **deps:** update rknightion/.github action to v1.40.1 ([#1305](https://github.com/rknightion/opnsense2otel/issues/1305)) ([db9eb59](https://github.com/rknightion/opnsense2otel/commit/db9eb596b9ac73ae36b3d03f78f312e54b94b35e))
+* **deps:** update rknightion/.github action to v1.40.1 ([#1306](https://github.com/rknightion/opnsense2otel/issues/1306)) ([f1ece66](https://github.com/rknightion/opnsense2otel/commit/f1ece66ee232ab46810f50a4fca9eb27670f587e))
+* **deps:** update rknightion/.github action to v1.41.0 ([#1307](https://github.com/rknightion/opnsense2otel/issues/1307)) ([68d8d0a](https://github.com/rknightion/opnsense2otel/commit/68d8d0a7ef945b81ae48749977536ad67be7eb07))
+* **deps:** update rknightion/.github action to v1.41.0 ([#1308](https://github.com/rknightion/opnsense2otel/issues/1308)) ([1539045](https://github.com/rknightion/opnsense2otel/commit/153904574622c0052468670a81498b83d7f2f727))
+* **deps:** update rknightion/.github action to v1.41.2 ([#1312](https://github.com/rknightion/opnsense2otel/issues/1312)) ([4739d05](https://github.com/rknightion/opnsense2otel/commit/4739d05c6181435c895c811bd8f070759688f550))
+* **deps:** update rknightion/.github action to v1.41.2 ([#1313](https://github.com/rknightion/opnsense2otel/issues/1313)) ([11ac4cb](https://github.com/rknightion/opnsense2otel/commit/11ac4cbbdf23433271a1a05addb846fac76e0848))
+* **deps:** update rknightion/.github action to v1.42.0 ([#1319](https://github.com/rknightion/opnsense2otel/issues/1319)) ([a3e47cb](https://github.com/rknightion/opnsense2otel/commit/a3e47cb7ef6288fe0de1f3bdee1c6982ae44ed6d))
+* **deps:** update rknightion/.github action to v1.42.0 ([#1320](https://github.com/rknightion/opnsense2otel/issues/1320)) ([8e59201](https://github.com/rknightion/opnsense2otel/commit/8e592017883b5e0bbc7ff47f695b2faec33271f0))
+* **deps:** update rknightion/.github action to v1.42.1 ([#1323](https://github.com/rknightion/opnsense2otel/issues/1323)) ([b6bf3bd](https://github.com/rknightion/opnsense2otel/commit/b6bf3bdfcb233cb3148c86cbf6dcf8601dfd8c46))
+* **deps:** update rknightion/.github action to v1.42.1 ([#1324](https://github.com/rknightion/opnsense2otel/issues/1324)) ([0c1ff4d](https://github.com/rknightion/opnsense2otel/commit/0c1ff4def75488b500b51acd61285d18e4b98b84))
+* **deps:** update rknightion/.github action to v1.42.2 ([#1325](https://github.com/rknightion/opnsense2otel/issues/1325)) ([dde97cb](https://github.com/rknightion/opnsense2otel/commit/dde97cb44addc534b9138f74b42e64c3eae23008))
+* **deps:** update rknightion/.github action to v1.42.2 ([#1326](https://github.com/rknightion/opnsense2otel/issues/1326)) ([bea6981](https://github.com/rknightion/opnsense2otel/commit/bea6981336aab7479efb2573e3e06630cce403c8))
+* **python:** finish formatting the Python helpers ([#1318](https://github.com/rknightion/opnsense2otel/issues/1318)) ([8a98a7b](https://github.com/rknightion/opnsense2otel/commit/8a98a7b1f5f622b68eb2c83e4def4c776eb6de3e))
+* **python:** format Grafana tabs and annotations ([#1317](https://github.com/rknightion/opnsense2otel/issues/1317)) ([4be2767](https://github.com/rknightion/opnsense2otel/commit/4be276718621c09efcb94cc5953530c85cb4156d))
+* remove Bugbot references ([#1272](https://github.com/rknightion/opnsense2otel/issues/1272)) ([aaa3acd](https://github.com/rknightion/opnsense2otel/commit/aaa3acd1d8b667d821126383d867dcd1de98103b))
+* remove the .cursor folder ([#1273](https://github.com/rknightion/opnsense2otel/issues/1273)) ([10e161f](https://github.com/rknightion/opnsense2otel/commit/10e161f4611c44670b43753d4434722829be80f5))
+* retire gaterun; gates run in hosted CI ([#1288](https://github.com/rknightion/opnsense2otel/issues/1288)) ([61101a2](https://github.com/rknightion/opnsense2otel/commit/61101a23997673d060e6bfa0bb59365eb6227eb2))
+* **vended:** sync from rknightion/.github main ([#1249](https://github.com/rknightion/opnsense2otel/issues/1249)) ([43b6518](https://github.com/rknightion/opnsense2otel/commit/43b651837ef6e51893de79c3f78e3f11681afc1a))
+* **vended:** sync from rknightion/.github main ([#1256](https://github.com/rknightion/opnsense2otel/issues/1256)) ([0e8df14](https://github.com/rknightion/opnsense2otel/commit/0e8df144462791bcb5190148dfef19780ba2bd0e))
+* **vended:** sync from rknightion/.github main ([#1276](https://github.com/rknightion/opnsense2otel/issues/1276)) ([ce0d1b4](https://github.com/rknightion/opnsense2otel/commit/ce0d1b4e96d334e00ce0b7708783138001bc5116))
+* **vended:** sync from rknightion/.github main ([#1281](https://github.com/rknightion/opnsense2otel/issues/1281)) ([c6edfc2](https://github.com/rknightion/opnsense2otel/commit/c6edfc2c84ccac14bf57c01f9bdc195aa6dc596f))
+* **vended:** sync from rknightion/.github main ([#1284](https://github.com/rknightion/opnsense2otel/issues/1284)) ([c855c8e](https://github.com/rknightion/opnsense2otel/commit/c855c8edab803efb20d8a39122e2cb9d253a648a))
+* **vended:** sync from rknightion/.github main ([#1286](https://github.com/rknightion/opnsense2otel/issues/1286)) ([86b9a3e](https://github.com/rknightion/opnsense2otel/commit/86b9a3e6ab0042bba14acee6b6470216f4b53ca4))
+* **vended:** sync from rknightion/.github main ([#1291](https://github.com/rknightion/opnsense2otel/issues/1291)) ([1b2b165](https://github.com/rknightion/opnsense2otel/commit/1b2b165852b29acded096e23af303636143c4ec4))
+* **vended:** sync from rknightion/.github main ([#1295](https://github.com/rknightion/opnsense2otel/issues/1295)) ([2e20a20](https://github.com/rknightion/opnsense2otel/commit/2e20a202682f7e607105cbcca170ba1736f6a555))
+* **vended:** sync from rknightion/.github main ([#1301](https://github.com/rknightion/opnsense2otel/issues/1301)) ([d9d1ee0](https://github.com/rknightion/opnsense2otel/commit/d9d1ee04881a67f3c345fba4c907b47db150b37f))
+* **vended:** sync from rknightion/.github main ([#1302](https://github.com/rknightion/opnsense2otel/issues/1302)) ([50fabb6](https://github.com/rknightion/opnsense2otel/commit/50fabb694312a2cfd7e4f4f2d93c3724b12bd22b))
+* **vended:** sync from rknightion/.github main ([#1304](https://github.com/rknightion/opnsense2otel/issues/1304)) ([d11adec](https://github.com/rknightion/opnsense2otel/commit/d11adecd03a6184ae4c9446feb3b3ffdcd7951c5))
+* **vended:** sync from rknightion/.github main ([#1309](https://github.com/rknightion/opnsense2otel/issues/1309)) ([dd71948](https://github.com/rknightion/opnsense2otel/commit/dd719484d2bfb68e17612a6bf040e3f8c80d9706))
+* **vended:** sync from rknightion/.github main ([#1310](https://github.com/rknightion/opnsense2otel/issues/1310)) ([12c5926](https://github.com/rknightion/opnsense2otel/commit/12c5926841a5dad5b5e7e99a59fb04d1a8b35f05))
+* **vended:** sync from rknightion/.github main ([#1311](https://github.com/rknightion/opnsense2otel/issues/1311)) ([fa89477](https://github.com/rknightion/opnsense2otel/commit/fa894779293fac9853b5c362c19a970445e77d7e))
+* **vended:** sync from rknightion/.github main ([#1322](https://github.com/rknightion/opnsense2otel/issues/1322)) ([600e313](https://github.com/rknightion/opnsense2otel/commit/600e3130376a7f69a74734bae8b4ade4be594f21))
+
+
+### Documentation
+
+* use open issues labelled ready as the queue ([#1315](https://github.com/rknightion/opnsense2otel/issues/1315)) ([f0ba186](https://github.com/rknightion/opnsense2otel/commit/f0ba1861b9c0788dc682c0385bfae038f669c462))
+
+
+### Build & Infrastructure
+
+* lock python 3.15 for development and api helpers ([#1329](https://github.com/rknightion/opnsense2otel/issues/1329)) ([01b7960](https://github.com/rknightion/opnsense2otel/commit/01b7960b4b8ff5bdd53c27a020d9a1c9547cb4f2))
+
+
+### CI/CD
+
+* label automation-filed issues needs-triage ([#1327](https://github.com/rknightion/opnsense2otel/issues/1327)) ([9f5c46a](https://github.com/rknightion/opnsense2otel/commit/9f5c46a11cdad6a41689ad9b1585771b388d006d))
+* run PR metadata checks in their own workflow so body edits do not restart CI ([#1267](https://github.com/rknightion/opnsense2otel/issues/1267)) ([4c509e9](https://github.com/rknightion/opnsense2otel/commit/4c509e905dfd922b4f769a664d0c18e76965b4c0))
+* skip application suites on hub-pin, release and vend-sync pull requests ([#1287](https://github.com/rknightion/opnsense2otel/issues/1287)) ([db3c19a](https://github.com/rknightion/opnsense2otel/commit/db3c19ac67e5ce810de1dfe1cb59c5817e7a539b))
+* split the drift enrichment workflow by privilege ([#1253](https://github.com/rknightion/opnsense2otel/issues/1253)) ([11688f7](https://github.com/rknightion/opnsense2otel/commit/11688f757e4d237f8be117dd94489cd8984a671e))
+* trim repeated CI work (fleet CI review) ([#1285](https://github.com/rknightion/opnsense2otel/issues/1285)) ([7c1b362](https://github.com/rknightion/opnsense2otel/commit/7c1b3620c433cecdbce7502c86495029418a011e))
+
 ## [5.4.0](https://github.com/rknightion/opnsense2otel/compare/v5.3.5...v5.4.0) (2026-11-23)
 
 
