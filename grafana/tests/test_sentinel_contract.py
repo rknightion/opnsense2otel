@@ -59,23 +59,24 @@ class SentinelContractTest(unittest.TestCase):
         # them. `builders` is what the "shipped" side of every check below reads.
         cls.built = build_dashboard.build_family()
         cls.builders = [b for _, b in cls.built]
-        cls.contract = sentinel_contract.build_contract(
-            [(spec.title, b) for spec, b in cls.built])
+        cls.contract = sentinel_contract.build_contract([(spec.title, b) for spec, b in cls.built])
 
     # ---- completeness -----------------------------------------------------
     def test_every_shipped_prometheus_sentinel_appears_exactly_once(self):
         shipped = merge(sentinel_contract._extract_prometheus_sentinels, self.builders)
         documented = [e["name"] for e in self.contract["prometheus"]["sentinels"]]
         self.assertEqual(sorted(shipped), sorted(documented))
-        self.assertEqual(len(documented), len(set(documented)),
-                          "a sentinel is documented more than once")
+        self.assertEqual(
+            len(documented), len(set(documented)), "a sentinel is documented more than once"
+        )
 
     def test_every_shipped_loki_sentinel_appears_exactly_once(self):
         shipped = merge(sentinel_contract._extract_loki_sentinels, self.builders)
         documented = [e["name"] for e in self.contract["loki"]["sentinels"]]
         self.assertEqual(sorted(shipped), sorted(documented))
-        self.assertEqual(len(documented), len(set(documented)),
-                          "a Loki sentinel is documented more than once")
+        self.assertEqual(
+            len(documented), len(set(documented)), "a Loki sentinel is documented more than once"
+        )
 
     def test_prometheus_and_loki_sentinel_names_are_disjoint(self):
         prom_names = {e["name"] for e in self.contract["prometheus"]["sentinels"]}
@@ -102,17 +103,20 @@ class SentinelContractTest(unittest.TestCase):
 
     def test_by_scope_totals_match_a_direct_count(self):
         from collections import Counter
+
         live_counts = Counter(merge(lambda b: b._sentinel_scopes, self.builders).values())
         for mode in SENTINEL_SCOPES:
             with self.subTest(mode=mode):
-                self.assertEqual(live_counts.get(mode, 0),
-                                  self.contract["prometheus"]["by_scope"][mode])
+                self.assertEqual(
+                    live_counts.get(mode, 0), self.contract["prometheus"]["by_scope"][mode]
+                )
         self.assertEqual(sum(live_counts.values()), self.contract["prometheus"]["total"])
 
     # ---- the #114 / #417 presence-semantics regression guard --------------
     def test_exactly_the_documented_sentinel_is_value_tested(self):
         value_tested = {
-            e["name"] for e in self.contract["prometheus"]["sentinels"]
+            e["name"]
+            for e in self.contract["prometheus"]["sentinels"]
             if e["presence"] == sentinel_contract.PRESENCE_VALUE
         }
         self.assertEqual(EXPECTED_VALUE_TESTED_SENTINELS, value_tested)
@@ -121,8 +125,11 @@ class SentinelContractTest(unittest.TestCase):
         by_name = {e["name"]: e for e in self.contract["prometheus"]["sentinels"]}
         for name in DHCP_PRESENCE_SENTINELS:
             with self.subTest(name=name):
-                self.assertEqual(sentinel_contract.PRESENCE_EXISTENCE, by_name[name]["presence"],
-                                  f"{name} must gate on existence, not a lease/value threshold (#114)")
+                self.assertEqual(
+                    sentinel_contract.PRESENCE_EXISTENCE,
+                    by_name[name]["presence"],
+                    f"{name} must gate on existence, not a lease/value threshold (#114)",
+                )
 
     def test_every_loki_sentinel_is_existence_tested(self):
         for e in self.contract["loki"]["sentinels"]:
@@ -131,20 +138,26 @@ class SentinelContractTest(unittest.TestCase):
 
     # ---- every sentinel actually gates something ---------------------------
     def test_no_sentinel_is_registered_without_gating_a_tab_or_row(self):
-        dead = [e["name"] for e in
-                self.contract["prometheus"]["sentinels"] + self.contract["loki"]["sentinels"]
-                if not e["gates"]]
+        dead = [
+            e["name"]
+            for e in self.contract["prometheus"]["sentinels"] + self.contract["loki"]["sentinels"]
+            if not e["gates"]
+        ]
         self.assertEqual([], dead, f"sentinel(s) registered but never used as present=: {dead}")
 
     # ---- staleness: generated artifacts must match what ships NOW ---------
     def test_sentinel_contract_json_is_not_stale(self):
-        self.assertTrue(CONTRACT_PATH.exists(),
-                         f"{CONTRACT_PATH} does not exist — run `just dashboard`")
+        self.assertTrue(
+            CONTRACT_PATH.exists(), f"{CONTRACT_PATH} does not exist — run `just dashboard`"
+        )
         expected = sentinel_contract.contract_json(self.contract)
         actual = CONTRACT_PATH.read_text()
-        self.assertEqual(expected, actual,
-                          "grafana/sentinel-contract.json is stale relative to the live "
-                          "sentinel registry — run `just dashboard` and commit the result")
+        self.assertEqual(
+            expected,
+            actual,
+            "grafana/sentinel-contract.json is stale relative to the live "
+            "sentinel registry — run `just dashboard` and commit the result",
+        )
 
     def test_authoring_md_generated_section_is_not_stale(self):
         self.assertTrue(AUTHORING_PATH.exists())
@@ -153,11 +166,14 @@ class SentinelContractTest(unittest.TestCase):
         ei = doc.find(sentinel_contract.END_MARKER)
         self.assertGreaterEqual(bi, 0, "sentinelgen begin marker missing from AUTHORING.md")
         self.assertGreaterEqual(ei, 0, "sentinelgen end marker missing from AUTHORING.md")
-        current_section = doc[bi + len(sentinel_contract.BEGIN_MARKER):ei].strip()
+        current_section = doc[bi + len(sentinel_contract.BEGIN_MARKER) : ei].strip()
         expected_section = sentinel_contract.render_authoring_section(self.contract).strip()
-        self.assertEqual(expected_section, current_section,
-                          "AUTHORING.md's generated sentinel section is stale — run "
-                          "`just dashboard` and commit the result")
+        self.assertEqual(
+            expected_section,
+            current_section,
+            "AUTHORING.md's generated sentinel section is stale — run "
+            "`just dashboard` and commit the result",
+        )
 
 
 if __name__ == "__main__":

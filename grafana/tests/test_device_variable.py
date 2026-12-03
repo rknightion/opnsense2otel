@@ -82,9 +82,7 @@ LABEL_JOIN_RE = re.compile(
     r'^label_join\((?P<inner>.+),\s*"(?P<dst>[^"]*)",\s*"(?P<sep>[^"]*)",\s*"(?P<src>[^"]*)"\)$',
     re.DOTALL,
 )
-SELECTOR_RE = re.compile(
-    r"^(?P<metric>[a-zA-Z_:][a-zA-Z0-9_:]*)\{(?P<matchers>.*)\}$", re.DOTALL
-)
+SELECTOR_RE = re.compile(r"^(?P<metric>[a-zA-Z_:][a-zA-Z0-9_:]*)\{(?P<matchers>.*)\}$", re.DOTALL)
 MATCHER_RE = re.compile(
     r'^(?P<label>[a-zA-Z_][a-zA-Z0-9_]*)(?P<op>=~|!~|!=|=)"(?P<value>.*)"$', re.DOTALL
 )
@@ -283,24 +281,41 @@ def series_for(instance, *, pf=(), netflow=(), vnstat=(), overview=(), ifmap=())
     out = []
     base = {"opnsense_instance": instance, "job": JOB, "instance": TARGET}
     for device in pf:
-        out.append(("opnsense_firewall_in_ipv4_pass_packets_total",
-                    {**base, "interface": device}))
+        out.append(("opnsense_firewall_in_ipv4_pass_packets_total", {**base, "interface": device}))
     for device in netflow:
         out.append(("opnsense_netflow_cache_packets_total", {**base, "interface": device}))
     for device in vnstat:
         for direction in ("rx", "tx"):
-            out.append(("opnsense_vnstat_bytes_total",
-                        {**base, "interface": device, "direction": direction}))
+            out.append(
+                (
+                    "opnsense_vnstat_bytes_total",
+                    {**base, "interface": device, "direction": direction},
+                )
+            )
     for description, device in overview:
-        out.append(("opnsense_interfaces_info",
-                    {**base, "interface": description, "device": device,
-                     "identifier": description.lower(), "media": "1000baseT <full-duplex>",
-                     "link_type": "ethernet", "vlan_tag": "", "vlan_parent": "",
-                     "physical": "true"}))
+        out.append(
+            (
+                "opnsense_interfaces_info",
+                {
+                    **base,
+                    "interface": description,
+                    "device": device,
+                    "identifier": description.lower(),
+                    "media": "1000baseT <full-duplex>",
+                    "link_type": "ethernet",
+                    "vlan_tag": "",
+                    "vlan_parent": "",
+                    "physical": "true",
+                },
+            )
+        )
     for description, device, ifindex in ifmap:
-        out.append(("opnsense_flow_interface_info",
-                    {**base, "interface": description, "device": device,
-                     "ifindex": ifindex}))
+        out.append(
+            (
+                "opnsense_flow_interface_info",
+                {**base, "interface": description, "device": device, "ifindex": ifindex},
+            )
+        )
     return out
 
 
@@ -349,7 +364,8 @@ class DeviceVariableShapeTest(unittest.TestCase):
         self.assertTrue(catalogue, "metric catalogue is empty - extractor is broken")
         missing = sorted(metric for metric in ALL_SOURCES if metric not in catalogue)
         self.assertEqual(
-            [], missing,
+            [],
+            missing,
             f"$device union names {len(missing)} metric(s) the exporter does not "
             f"export: {missing}. A renamed or removed source is a SILENT operand.",
         )
@@ -451,7 +467,8 @@ class DeviceVariableSemanticsTest(unittest.TestCase):
 
     def test_interfaces_collector_alone_populates_the_picker(self):
         interfaces_only = series_for(
-            "fw1", overview=(("LAN", "igb0"), ("IOT", "igb1"), ("AAISP", "pppoe0")))
+            "fw1", overview=(("LAN", "igb0"), ("IOT", "igb1"), ("AAISP", "pppoe0"))
+        )
         self.assertEqual(self.options(interfaces_only), FULL_COLLECTOR_DEVICES)
 
     def test_full_collector_values_are_exactly_what_the_pf_only_source_gave(self):
@@ -463,10 +480,13 @@ class DeviceVariableSemanticsTest(unittest.TestCase):
         # so the same device arriving from five collectors is one option.
         options = self.options(FULL_COLLECTOR)
         self.assertEqual(len(options), len(set(options)))
-        pf_only = sorted({
-            labels["interface"] for metric, labels in FULL_COLLECTOR
-            if metric == "opnsense_firewall_in_ipv4_pass_packets_total"
-        })
+        pf_only = sorted(
+            {
+                labels["interface"]
+                for metric, labels in FULL_COLLECTOR
+                if metric == "opnsense_firewall_in_ipv4_pass_packets_total"
+            }
+        )
         self.assertEqual(options, pf_only)
         # The description space never leaks in - the whole point of #98.
         for description in ("LAN", "IOT", "AAISP"):
@@ -494,9 +514,9 @@ class DeviceVariableSemanticsTest(unittest.TestCase):
         self.assertEqual(self.options(with_unmapped), FULL_COLLECTOR_DEVICES)
 
     def test_two_appliances_sharing_a_device_name_stay_distinct(self):
-        fleet = series_for("fw1", pf=("igb0",), overview=(("LAN", "igb0"),)) + \
-            series_for("fw2", pf=("igb0", "ix0"),
-                       overview=(("LAN", "igb0"), ("WAN", "ix0")))
+        fleet = series_for("fw1", pf=("igb0",), overview=(("LAN", "igb0"),)) + series_for(
+            "fw2", pf=("igb0", "ix0"), overview=(("LAN", "igb0"), ("WAN", "ix0"))
+        )
         rows = grouped_rows(self.query, fleet)
         self.assertEqual(
             sorted((row["opnsense_instance"], row["device"]) for row in rows),
@@ -507,9 +527,9 @@ class DeviceVariableSemanticsTest(unittest.TestCase):
         self.assertEqual(self.options(fleet), ["igb0", "ix0"])
 
     def test_selecting_one_appliance_excludes_the_others_devices(self):
-        fleet = series_for("fw1", pf=("igb0",), overview=(("LAN", "igb0"),)) + \
-            series_for("fw2", pf=("igb0", "ix0"),
-                       overview=(("LAN", "igb0"), ("WAN", "ix0")))
+        fleet = series_for("fw1", pf=("igb0",), overview=(("LAN", "igb0"),)) + series_for(
+            "fw2", pf=("igb0", "ix0"), overview=(("LAN", "igb0"), ("WAN", "ix0"))
+        )
         self.assertEqual(self.options(fleet, selected=["fw1"]), ["igb0"])
         self.assertEqual(self.options(fleet, selected=["fw2"]), ["igb0", "ix0"])
         self.assertEqual(self.options(fleet, selected=["fw1", "fw2"]), ["igb0", "ix0"])

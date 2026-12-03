@@ -32,50 +32,86 @@ class TestAssignedInterfaces(unittest.TestCase):
 
 class TestOrphanInterfaceRefs(unittest.TestCase):
     def test_flags_legacy_rule_naming_unassigned_interface(self):
-        f = cl.orphan_interface_refs(cfg(IFACES + """
+        f = cl.orphan_interface_refs(
+            cfg(
+                IFACES
+                + """
         <filter><rule><interface>opt4</interface><descr>tailnet API</descr></rule></filter>
-        """))
+        """
+            )
+        )
         self.assertEqual([x.ref for x in f], ["opt4"])
         self.assertIn("tailnet API", f[0].where)
 
     def test_flags_mvc_rule_naming_unassigned_interface(self):
-        f = cl.orphan_interface_refs(cfg(IFACES + """
+        f = cl.orphan_interface_refs(
+            cfg(
+                IFACES
+                + """
         <OPNsense><Firewall><Filter><rules>
           <rule uuid="abc"><interface>opt4</interface><description>CI canary</description></rule>
         </rules></Filter></Firewall></OPNsense>
-        """))
+        """
+            )
+        )
         self.assertEqual([x.ref for x in f], ["opt4"])
 
     def test_accepts_assigned_interface(self):
-        self.assertEqual(cl.orphan_interface_refs(cfg(IFACES + """
+        self.assertEqual(
+            cl.orphan_interface_refs(
+                cfg(
+                    IFACES
+                    + """
         <filter><rule><interface>opt1</interface></rule></filter>
-        """)), [])
+        """
+                )
+            ),
+            [],
+        )
 
     def test_comma_separated_list_checks_every_member(self):
-        f = cl.orphan_interface_refs(cfg(IFACES + """
+        f = cl.orphan_interface_refs(
+            cfg(
+                IFACES
+                + """
         <filter><rule><interface>lan,opt1,opt9</interface></rule></filter>
-        """))
+        """
+            )
+        )
         self.assertEqual([x.ref for x in f], ["opt9"])
 
     def test_ignores_pseudo_interfaces(self):
         # 'any'/'lo0'/group names are legitimate rule targets with no stanza of
         # their own; flagging them would bury the real finding in noise.
-        self.assertEqual(cl.orphan_interface_refs(cfg(IFACES + """
+        self.assertEqual(
+            cl.orphan_interface_refs(
+                cfg(
+                    IFACES
+                    + """
         <filter>
           <rule><interface>any</interface></rule>
           <rule><interface>lo0</interface></rule>
           <rule><interface>openvpn</interface></rule>
         </filter>
-        """)), [])
+        """
+                )
+            ),
+            [],
+        )
 
     def test_covers_vips_gateways_and_radvd(self):
-        f = cl.orphan_interface_refs(cfg(IFACES + """
+        f = cl.orphan_interface_refs(
+            cfg(
+                IFACES
+                + """
         <virtualip><vip><interface>opt5</interface><descr>v</descr></vip></virtualip>
         <OPNsense>
           <Gateways><gateway_item><name>GW</name><interface>opt6</interface></gateway_item></Gateways>
           <radvd><entries uuid="e"><interface>opt7</interface></entries></radvd>
         </OPNsense>
-        """))
+        """
+            )
+        )
         self.assertEqual(sorted(x.ref for x in f), ["opt5", "opt6", "opt7"])
 
 
@@ -83,9 +119,11 @@ class TestDuplicateInterfaceKeys(unittest.TestCase):
     def test_flags_duplicate_opt_stanza(self):
         # The 2026-07-13 near-miss: the assignment API handed out an optN that
         # was already in use, producing two <opt4> stanzas.
-        f = cl.duplicate_interface_keys(cfg("""
+        f = cl.duplicate_interface_keys(
+            cfg("""
         <interfaces><opt4><if>a</if></opt4><opt4><if>b</if></opt4></interfaces>
-        """))
+        """)
+        )
         self.assertEqual([x.ref for x in f], ["opt4"])
 
     def test_clean_config(self):
@@ -94,28 +132,36 @@ class TestDuplicateInterfaceKeys(unittest.TestCase):
 
 class TestDisabledGateways(unittest.TestCase):
     def test_reports_disabled_items(self):
-        f = cl.disabled_gateways(cfg("""
+        f = cl.disabled_gateways(
+            cfg("""
         <OPNsense><Gateways>
           <gateway_item><name>WAN_DHCP</name><disabled>0</disabled></gateway_item>
           <gateway_item><name>LAN_DHCP</name><disabled>1</disabled></gateway_item>
         </Gateways></OPNsense>
-        """))
+        """)
+        )
         self.assertEqual([x.ref for x in f], ["LAN_DHCP"])
 
 
 class TestPluginListDrift(unittest.TestCase):
     def test_listed_but_not_installed(self):
-        f = cl.plugin_list_drift(cfg("""
+        f = cl.plugin_list_drift(
+            cfg("""
         <system><firmware><plugins>os-netbird,os-tor</plugins></firmware></system>
-        """), {"os-tor"})
+        """),
+            {"os-tor"},
+        )
         self.assertEqual([x.ref for x in f], ["os-netbird"])
 
     def test_installed_but_not_listed_is_info_only(self):
         # The testbeds were provisioned with bare `pkg install`, so 16 plugins are in
         # this state on both boxes; at WARN it would bury the one that matters.
-        f = cl.plugin_list_drift(cfg("""
+        f = cl.plugin_list_drift(
+            cfg("""
         <system><firmware><plugins>os-tor</plugins></firmware></system>
-        """), {"os-tor", "os-tailscale"})
+        """),
+            {"os-tor", "os-tailscale"},
+        )
         self.assertEqual([(x.level, x.ref) for x in f], [("INFO", "os-tailscale")])
 
     def test_info_findings_are_hidden_unless_verbose(self):
@@ -128,34 +174,54 @@ class TestPluginListDrift(unittest.TestCase):
         self.assertIn("os-tailscale", loud.getvalue())
 
     def test_no_drift(self):
-        self.assertEqual(cl.plugin_list_drift(cfg("""
+        self.assertEqual(
+            cl.plugin_list_drift(
+                cfg("""
         <system><firmware><plugins>os-tor</plugins></firmware></system>
-        """), {"os-tor"}), [])
+        """),
+                {"os-tor"},
+            ),
+            [],
+        )
 
 
 class TestReport(unittest.TestCase):
     def test_exit_code_is_one_when_an_error_is_found(self):
         out = io.StringIO()
-        rc = cl.lint(cfg(IFACES + "<filter><rule><interface>opt4</interface></rule></filter>"),
-                     "box", None, out)
+        rc = cl.lint(
+            cfg(IFACES + "<filter><rule><interface>opt4</interface></rule></filter>"),
+            "box",
+            None,
+            out,
+        )
         self.assertEqual(rc, 1)
         self.assertIn("opt4", out.getvalue())
 
     def test_exit_code_is_zero_for_warnings_only(self):
         out = io.StringIO()
-        rc = cl.lint(cfg(IFACES + """
+        rc = cl.lint(
+            cfg(
+                IFACES
+                + """
         <OPNsense><Gateways>
           <gateway_item><name>LAN_DHCP</name><disabled>1</disabled></gateway_item>
         </Gateways></OPNsense>
-        """), "box", None, out)
+        """
+            ),
+            "box",
+            None,
+            out,
+        )
         self.assertEqual(rc, 0)
         self.assertIn("LAN_DHCP", out.getvalue())
 
 
 class TestCompare(unittest.TestCase):
     def test_reports_entities_present_on_one_side_only(self):
-        a = cfg("<virtualip><vip><descr>TESTLAN CARP VIP</descr></vip>"
-                "<vip><descr>IPsec tunnel target</descr></vip></virtualip>")
+        a = cfg(
+            "<virtualip><vip><descr>TESTLAN CARP VIP</descr></vip>"
+            "<vip><descr>IPsec tunnel target</descr></vip></virtualip>"
+        )
         b = cfg("<virtualip><vip><descr>TESTLAN CARP VIP</descr></vip></virtualip>")
         out = io.StringIO()
         cl.compare(a, b, "102", "106", out)

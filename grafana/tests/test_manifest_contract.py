@@ -12,6 +12,7 @@ Explicitly OUT of scope here (left for the timeline/MissingSeries harness, #429'
 half): promtool-style rule evaluation, synthetic time series, multi-instance No
 Data/MissingSeries behaviour.
 """
+
 import copy
 import glob
 import importlib.util
@@ -150,14 +151,14 @@ class StackRoutingLabelContractTest(unittest.TestCase):
             try:
                 build_rules.HERE = tmp
                 outdir, written = build_rules.emit_grafana_managed(
-                    "test-prometheus", "test-opnsense2otel-alerts", stack=stack,
-            health_folder="test-opnsense-health-alerts"
+                    "test-prometheus",
+                    "test-opnsense2otel-alerts",
+                    stack=stack,
+                    health_folder="test-opnsense-health-alerts",
                 )
             finally:
                 build_rules.HERE = original_here
-            return [
-                (os.path.basename(p), json.loads(Path(p).read_text())) for p in written
-            ]
+            return [(os.path.basename(p), json.loads(Path(p).read_text())) for p in written]
 
     def test_stack_false_manifests_carry_no_routing_labels(self):
         for basename, manifest in self._emit(stack=False):
@@ -238,9 +239,7 @@ class PerInstanceLabelPreservationContractTest(unittest.TestCase):
             "sum by (opnsense_instance, interface, vhid)", "sum by (interface, vhid)"
         )
         errors = vm.validate_document(BASE_ALERT_NAME, doc)
-        self.assertTrue(
-            any("opnsense_instance" in e and "merge" in e for e in errors), errors
-        )
+        self.assertTrue(any("opnsense_instance" in e and "merge" in e for e in errors), errors)
 
     def test_bare_metric_with_no_aggregation_is_not_flagged(self):
         # opnsense_up carries opnsense_instance as a base-metric label with no
@@ -255,17 +254,13 @@ class PerInstanceLabelPreservationContractTest(unittest.TestCase):
         doc = _base_alert()
         doc["spec"]["annotations"]["summary"] += " on {{ $labels.reason }}"
         errors = vm.validate_document(BASE_ALERT_NAME, doc)
-        self.assertTrue(
-            any("reason" in e and "$labels" in e for e in errors), errors
-        )
+        self.assertTrue(any("reason" in e and "$labels" in e for e in errors), errors)
 
     def test_dangling_label_token_in_description_is_rejected(self):
         doc = _base_alert()
         doc["spec"]["annotations"]["description"] += " ({{ $labels.reason }})"
         errors = vm.validate_document(BASE_ALERT_NAME, doc)
-        self.assertTrue(
-            any("reason" in e and "$labels" in e for e in errors), errors
-        )
+        self.assertTrue(any("reason" in e and "$labels" in e for e in errors), errors)
 
     def test_label_token_actually_preserved_by_the_by_clause_passes(self):
         doc = _base_alert()
@@ -281,9 +276,7 @@ class PerInstanceLabelPreservationContractTest(unittest.TestCase):
             "sum by (opnsense_instance)", "sum by (action)"
         )
         errors = vm.validate_document(recording_name, doc)
-        self.assertTrue(
-            any("opnsense_instance" in e and "merge" in e for e in errors), errors
-        )
+        self.assertTrue(any("opnsense_instance" in e and "merge" in e for e in errors), errors)
 
 
 class RunbookAnchorContractTest(unittest.TestCase):
@@ -342,8 +335,7 @@ class RunbookAnchorContractTest(unittest.TestCase):
 
     def test_a_nonexistent_document_is_rejected(self):
         ok, why = vm._runbook_anchor_resolves(
-            "https://github.com/rknightion/opnsense2otel/blob/main/"
-            "grafana/DOES-NOT-EXIST.md#alerts"
+            "https://github.com/rknightion/opnsense2otel/blob/main/grafana/DOES-NOT-EXIST.md#alerts"
         )
         self.assertFalse(ok)
         self.assertIn("does not exist", why)

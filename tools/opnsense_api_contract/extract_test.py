@@ -16,28 +16,42 @@ def _docs_repo():
 
 
 def _controller_dir(root, module):
-    d = os.path.join(root, "src", "opnsense", "mvc", "app", "controllers", "OPNsense", module, "Api")
+    d = os.path.join(
+        root, "src", "opnsense", "mvc", "app", "controllers", "OPNsense", module, "Api"
+    )
     os.makedirs(d)
     return d
 
 
 def _place_valid(root):
     dest = _controller_dir(root, "Sample")
-    shutil.copy(os.path.join(HERE, "testdata", "Sample", "Api", "ExampleController.php"),
-                os.path.join(dest, "ExampleController.php"))
+    shutil.copy(
+        os.path.join(HERE, "testdata", "Sample", "Api", "ExampleController.php"),
+        os.path.join(dest, "ExampleController.php"),
+    )
 
 
 def _place_bad(root):
     dest = _controller_dir(root, "Bad")
-    shutil.copy(os.path.join(HERE, "testdata", "Bad", "Api", "InstallerController.php"),
-                os.path.join(dest, "InstallerController.php"))
+    shutil.copy(
+        os.path.join(HERE, "testdata", "Bad", "Api", "InstallerController.php"),
+        os.path.join(dest, "InstallerController.php"),
+    )
 
 
 def _run_extract(source, *extra, check=True):
     p = subprocess.run(
-        [sys.executable, os.path.join(HERE, "extract.py"),
-         "--docs", _docs_repo(), "--source", source, *extra],
-        capture_output=True, text=True,
+        [
+            sys.executable,
+            os.path.join(HERE, "extract.py"),
+            "--docs",
+            _docs_repo(),
+            "--source",
+            source,
+            *extra,
+        ],
+        capture_output=True,
+        text=True,
     )
     if check:
         assert p.returncode == 0, f"rc={p.returncode} stderr={p.stderr}"
@@ -66,8 +80,10 @@ def test_abstract_controller_emits_no_endpoints():
     with tempfile.TemporaryDirectory() as tmp:
         _place_valid(tmp)  # concrete OPNsense/Sample/Api/ExampleController.php
         absdir = _controller_dir(tmp, "Abstract")
-        shutil.copy(os.path.join(HERE, "testdata", "Abstract", "Api", "BaseController.php"),
-                    os.path.join(absdir, "BaseController.php"))
+        shutil.copy(
+            os.path.join(HERE, "testdata", "Abstract", "Api", "BaseController.php"),
+            os.path.join(absdir, "BaseController.php"),
+        )
 
         p = _run_extract(tmp)
         by_path = {e["path"]: e for e in json.loads(p.stdout)}

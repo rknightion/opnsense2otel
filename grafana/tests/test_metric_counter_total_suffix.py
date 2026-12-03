@@ -43,6 +43,7 @@ registry right now; it can and does go down. Its name deliberately has no `_tota
 suffix, and the coverage pin keeps the budget signal visible in both catalogues and
 dashboards.
 """
+
 import glob
 import re
 import unittest
@@ -114,8 +115,7 @@ class CounterMetricsEndInTotalTest(unittest.TestCase):
         managed_files = sorted(glob.glob(str(GRAFANA_MANAGED_DIR / "*.json")))
         self.assertTrue(managed_files, "expected grafana-managed alert manifests")
 
-        referenced = referenced_metric_names(
-            DASHBOARD_JSON, DASHBOARD_HEALTH_JSON, *managed_files)
+        referenced = referenced_metric_names(DASHBOARD_JSON, DASHBOARD_HEALTH_JSON, *managed_files)
 
         violations = []
         for name in sorted(referenced):
@@ -123,7 +123,8 @@ class CounterMetricsEndInTotalTest(unittest.TestCase):
                 violations.append(name)
 
         self.assertEqual(
-            [], violations,
+            [],
+            violations,
             "Counter-typed metrics referenced in the generated dashboards/alerts "
             "must end in _total (OTLP->Prometheus canonicalization appends it "
             "regardless of the Go-declared name, so the unsuffixed name returns "
@@ -136,14 +137,16 @@ class CounterMetricsEndInTotalTest(unittest.TestCase):
         again — which is the state #591 found it in."""
         catalogue = load_catalogue_types()
         for metric in (
-            "opnsense_exporter_logs_shipped_total",        # internal/logship
+            "opnsense_exporter_logs_shipped_total",  # internal/logship
             "opnsense_exporter_annotations_written_total",  # internal/annotations
-            "opnsense_exporter_otlp_exports_total",         # internal/telemetry
+            "opnsense_exporter_otlp_exports_total",  # internal/telemetry
         ):
             self.assertEqual(
-                "Counter", catalogue.get(metric),
+                "Counter",
+                catalogue.get(metric),
                 f"{metric} is typed Counter in docs/metrics/self-metrics.md but did "
-                "not reach this file's type table; the union with metrics.md is broken")
+                "not reach this file's type table; the union with metrics.md is broken",
+            )
 
     def test_the_health_dashboard_is_actually_scanned(self):
         """The other half of the widening. The health dashboard owns metrics that
@@ -152,10 +155,12 @@ class CounterMetricsEndInTotalTest(unittest.TestCase):
         main_only = referenced_metric_names(DASHBOARD_JSON)
         both = referenced_metric_names(DASHBOARD_JSON, DASHBOARD_HEALTH_JSON)
         self.assertGreater(
-            len(both - main_only), 20,
+            len(both - main_only),
+            20,
             "the health dashboard contributes almost no metrics the main dashboard "
             "lacks; either it was not read or the two files have converged, and "
-            "either way this guard's second surface needs re-checking")
+            "either way this guard's second surface needs re-checking",
+        )
 
     def test_the_two_catalogues_only_disagree_in_the_expected_direction(self):
         """Both documents type the ten `internal/collector` meta metrics they share.
@@ -168,26 +173,33 @@ class CounterMetricsEndInTotalTest(unittest.TestCase):
         unexpected = {
             name: (collector_types[name], self_types[name])
             for name in collector_types.keys() & self_types.keys()
-            if collector_types[name] != self_types[name]
-            and self_types[name] != UNTYPED_DECLARATION
+            if collector_types[name] != self_types[name] and self_types[name] != UNTYPED_DECLARATION
         }
         self.assertEqual(
-            {}, unexpected,
+            {},
+            unexpected,
             "the two generated catalogues type the same metric differently, and not "
             "in the benign untyped-Desc direction. Precedence would silently pick "
-            f"metrics.md; resolve it in docgen instead: {unexpected}")
+            f"metrics.md; resolve it in docgen instead: {unexpected}",
+        )
 
     def test_the_series_gauge_is_catalogued_and_referenced(self):
         """The current series-count Gauge must remain catalogued and panelled."""
         catalogue = load_catalogue_types()
-        self.assertEqual("Gauge", catalogue.get("opnsense_exporter_series"),
-                         "opnsense_exporter_series is a Gauge; it reports the "
-                         "current series count on the collector registry and goes "
-                         "down as well as up")
+        self.assertEqual(
+            "Gauge",
+            catalogue.get("opnsense_exporter_series"),
+            "opnsense_exporter_series is a Gauge; it reports the "
+            "current series count on the collector registry and goes "
+            "down as well as up",
+        )
         referenced = referenced_metric_names(DASHBOARD_JSON, DASHBOARD_HEALTH_JSON)
-        self.assertIn("opnsense_exporter_series", referenced,
-                      "the series gauge is no longer charted, so this pin no longer "
-                      "guards its catalogue and dashboard coverage")
+        self.assertIn(
+            "opnsense_exporter_series",
+            referenced,
+            "the series gauge is no longer charted, so this pin no longer "
+            "guards its catalogue and dashboard coverage",
+        )
 
 
 if __name__ == "__main__":

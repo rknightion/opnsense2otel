@@ -168,11 +168,12 @@ def build_contract(dashboards) -> dict:
     unchanged registry byte-for-byte agree — required for the `git diff
     --exit-code` staleness check in `just grafana-check`.
     """
-    if not isinstance(dashboards, list):   # a bare Builder, the pre-#431 signature
+    if not isinstance(dashboards, list):  # a bare Builder, the pre-#431 signature
         raise TypeError(
             "build_contract() takes a list of (dashboard_title, Builder) pairs, not a "
             "single Builder; passing one dashboard would silently omit the rest of the "
-            "family from the contract")
+            "family from the contract"
+        )
 
     scopes: dict[str, str] = {}
     gates: dict[str, list[str]] = {}
@@ -184,7 +185,8 @@ def build_contract(dashboards) -> dict:
                 raise ValueError(
                     f"sentinel {name!r} is declared with scope {scopes[name]!r} on one "
                     f"dashboard and {scope!r} on {title!r}; one sentinel name means one "
-                    "availability contract across the family")
+                    "availability contract across the family"
+                )
         for name, paths in sentinel_gates(builder.tabs, root=[title]).items():
             gates.setdefault(name, []).extend(paths)
         prom_queries.update(_extract_prometheus_sentinels(builder))
@@ -194,26 +196,30 @@ def build_contract(dashboards) -> dict:
     prom_entries = []
     for name in sorted(prom_queries):
         query = prom_queries[name]
-        prom_entries.append({
-            "name": name,
-            "datasource": "prometheus",
-            "scope": scopes.get(name, "UNDECLARED"),
-            "presence": _classify_presence(query),
-            "query": query,
-            "gates": gates.get(name, []),
-        })
+        prom_entries.append(
+            {
+                "name": name,
+                "datasource": "prometheus",
+                "scope": scopes.get(name, "UNDECLARED"),
+                "presence": _classify_presence(query),
+                "query": query,
+                "gates": gates.get(name, []),
+            }
+        )
 
     loki_entries = []
     for name in sorted(loki_queries):
         query = loki_queries[name]
-        loki_entries.append({
-            "name": name,
-            "datasource": "loki",
-            "scope": LOKI_SCOPE,
-            "presence": PRESENCE_EXISTENCE,
-            "query": query,
-            "gates": gates.get(name, []),
-        })
+        loki_entries.append(
+            {
+                "name": name,
+                "datasource": "loki",
+                "scope": LOKI_SCOPE,
+                "presence": PRESENCE_EXISTENCE,
+                "query": query,
+                "gates": gates.get(name, []),
+            }
+        )
 
     by_scope = Counter(e["scope"] for e in prom_entries)
 
@@ -267,12 +273,12 @@ def render_authoring_section(contract: dict) -> str:
     or writes a file itself, so it stays trivially testable."""
     prom = contract["prometheus"]
     loki = contract["loki"]
-    scope_summary = " / ".join(f"{mode} {prom['by_scope'].get(mode, 0)}" for mode in SENTINEL_SCOPES)
+    scope_summary = " / ".join(
+        f"{mode} {prom['by_scope'].get(mode, 0)}" for mode in SENTINEL_SCOPES
+    )
 
     lines = []
-    lines.append(
-        f"### Prometheus sentinels — {prom['total']} total ({scope_summary})"
-    )
+    lines.append(f"### Prometheus sentinels — {prom['total']} total ({scope_summary})")
     lines.append("")
     lines.extend(_render_table(prom["sentinels"]))
     lines.append("")
@@ -296,8 +302,4 @@ def inject_authoring_section(doc: str, content: str) -> str:
         )
     if ei < bi:
         raise ValueError("sentinelgen end marker appears before the begin marker")
-    return (
-        doc[:bi + len(BEGIN_MARKER)]
-        + "\n" + content.strip() + "\n"
-        + doc[ei:]
-    )
+    return doc[: bi + len(BEGIN_MARKER)] + "\n" + content.strip() + "\n" + doc[ei:]

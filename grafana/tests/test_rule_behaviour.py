@@ -33,8 +33,15 @@ sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
 import ruleeval  # noqa: E402
-from ruleeval import (ALERTING, EVAL_ERROR, NO_DATA, NODATA, NORMAL, PENDING,  # noqa: E402
-                      REASON_MISSING_SERIES)
+from ruleeval import (
+    ALERTING,
+    EVAL_ERROR,
+    NO_DATA,
+    NODATA,
+    NORMAL,
+    PENDING,  # noqa: E402
+    REASON_MISSING_SERIES,
+)
 
 
 def load_rules() -> dict:
@@ -94,10 +101,16 @@ class PendingPeriodTest(unittest.TestCase):
                 # Breach for one tick fewer than the pending period requires, then clear.
                 timeline = steady(breach, ticks) + steady(_clear_value(rule), 3)
                 states = ruleeval.evaluate(rule, timeline)
-                self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states[:ticks - 1]],
-                                 f"{title} reached Alerting before its pending period elapsed")
-                self.assertEqual(states[-1].states.get("fw1"), NORMAL,
-                                 f"{title} did not resolve after the breach cleared")
+                self.assertNotIn(
+                    ALERTING,
+                    [s.states.get("fw1") for s in states[: ticks - 1]],
+                    f"{title} reached Alerting before its pending period elapsed",
+                )
+                self.assertEqual(
+                    states[-1].states.get("fw1"),
+                    NORMAL,
+                    f"{title} did not resolve after the breach cleared",
+                )
 
     def test_a_sustained_breach_fires_exactly_when_the_pending_period_elapses(self):
         for title, rule in RULES.items():
@@ -106,12 +119,15 @@ class PendingPeriodTest(unittest.TestCase):
             with self.subTest(title=title):
                 states = ruleeval.evaluate(rule, steady(breach, ticks))
                 first_alerting = next(
-                    (s.tick for s in states if s.states.get("fw1") == ALERTING), None)
+                    (s.tick for s in states if s.states.get("fw1") == ALERTING), None
+                )
                 self.assertIsNotNone(first_alerting, f"{title} never fired on a sustained breach")
                 self.assertEqual(
-                    first_alerting * rule.interval_seconds, rule.for_seconds,
+                    first_alerting * rule.interval_seconds,
+                    rule.for_seconds,
                     f"{title} fired at {first_alerting * rule.interval_seconds}s, "
-                    f"pending period is {rule.for_seconds}s")
+                    f"pending period is {rule.for_seconds}s",
+                )
 
     def test_endpoint_errors_tolerates_a_transient_burst_but_not_a_sustained_one(self):
         """The named case from #429, spelled out rather than left to the sweep."""
@@ -120,9 +136,13 @@ class PendingPeriodTest(unittest.TestCase):
         pending_ticks = rule.for_seconds // rule.interval_seconds
 
         transient = ruleeval.evaluate(
-            rule, steady(clear, 3) + steady(breach, pending_ticks - 1) + steady(clear, 5))
-        self.assertNotIn(ALERTING, [s.states.get("fw1") for s in transient],
-                         "a burst shorter than the pending period paged someone")
+            rule, steady(clear, 3) + steady(breach, pending_ticks - 1) + steady(clear, 5)
+        )
+        self.assertNotIn(
+            ALERTING,
+            [s.states.get("fw1") for s in transient],
+            "a burst shorter than the pending period paged someone",
+        )
 
         sustained = ruleeval.evaluate(rule, steady(breach, pending_ticks + 2))
         self.assertEqual(sustained[-1].states.get("fw1"), ALERTING)
@@ -149,9 +169,12 @@ class MultiInstanceTest(unittest.TestCase):
         ticks = rule.for_seconds // rule.interval_seconds + 2
         timeline = [{"fw1": clear, "fw2": breach, "fw3": clear} for _ in range(ticks)]
         states = ruleeval.evaluate(rule, timeline)
-        self.assertEqual(states[-1].firing(), {"fw2"},
-                         "a stalled log pipeline on one box did not alert on exactly "
-                         f"that box: {states[-1].states}")
+        self.assertEqual(
+            states[-1].firing(),
+            {"fw2"},
+            "a stalled log pipeline on one box did not alert on exactly "
+            f"that box: {states[-1].states}",
+        )
 
     def test_one_instance_disappearing_is_MissingSeries_not_NoData(self):
         """The Grafana-only behaviour, and the reason #427 exists.
@@ -163,27 +186,41 @@ class MultiInstanceTest(unittest.TestCase):
         RESOLVES it. Nothing pages.
         """
         rule = RULES["OPNsenseExporterDown"]
-        self.assertEqual(rule.no_data_state, ALERTING,
-                         "premise moved: this test explains why noDataState=Alerting "
-                         "does not cover a single instance disappearing")
-        timeline = ([{"fw1": 1, "fw2": 1} for _ in range(3)]
-                    + [{"fw1": 1} for _ in range(5)])
+        self.assertEqual(
+            rule.no_data_state,
+            ALERTING,
+            "premise moved: this test explains why noDataState=Alerting "
+            "does not cover a single instance disappearing",
+        )
+        timeline = [{"fw1": 1, "fw2": 1} for _ in range(3)] + [{"fw1": 1} for _ in range(5)]
         states = ruleeval.evaluate(rule, timeline)
 
-        self.assertNotIn("", states[-1].states,
-                         "one series vanishing produced a rule-level NoData state; it "
-                         "is a MissingSeries, and noDataState must not apply")
+        self.assertNotIn(
+            "",
+            states[-1].states,
+            "one series vanishing produced a rule-level NoData state; it "
+            "is a MissingSeries, and noDataState must not apply",
+        )
         evictions = [s for s in states if s.reasons.get("fw2") == REASON_MISSING_SERIES]
-        self.assertEqual(len(evictions), 1,
-                         "the vanished instance was never evicted with a MissingSeries "
-                         "reason, or was reported as evicted more than once")
+        self.assertEqual(
+            len(evictions),
+            1,
+            "the vanished instance was never evicted with a MissingSeries "
+            "reason, or was reported as evicted more than once",
+        )
         self.assertEqual(evictions[0].states["fw2"], NORMAL)
-        self.assertNotIn("fw2", states[-1].states,
-                         "an evicted instance is still being reported; Grafana removes "
-                         "it from the UI once it is resolved as stale")
-        self.assertNotIn(ALERTING, [s.states.get("fw2") for s in states],
-                         "the vanished instance alerted; if this ever becomes true, "
-                         "OPNsenseExporterInstanceMissing is redundant")
+        self.assertNotIn(
+            "fw2",
+            states[-1].states,
+            "an evicted instance is still being reported; Grafana removes "
+            "it from the UI once it is resolved as stale",
+        )
+        self.assertNotIn(
+            ALERTING,
+            [s.states.get("fw2") for s in states],
+            "the vanished instance alerted; if this ever becomes true, "
+            "OPNsenseExporterInstanceMissing is redundant",
+        )
 
     def test_the_missing_series_holds_its_state_for_exactly_two_intervals_first(self):
         """The hold matters: it is what stops a single missed scrape resolving a
@@ -199,20 +236,26 @@ class MultiInstanceTest(unittest.TestCase):
         """
         rule = RULES["OPNsenseExporterDown"]
         firing_ticks = rule.for_seconds // rule.interval_seconds + 1
-        timeline = ([{"fw1": 1, "fw2": 0} for _ in range(firing_ticks)]
-                    + [{"fw1": 1} for _ in range(6)])
+        timeline = [{"fw1": 1, "fw2": 0} for _ in range(firing_ticks)] + [
+            {"fw1": 1} for _ in range(6)
+        ]
         states = ruleeval.evaluate(rule, timeline)
 
         self.assertEqual(states[firing_ticks - 1].states["fw2"], ALERTING)
         for offset in (0, 1):
-            self.assertEqual(states[firing_ticks + offset].states["fw2"], ALERTING,
-                             f"a firing instance was resolved {offset + 1} interval(s) "
-                             "after its series vanished; Grafana holds it for two")
+            self.assertEqual(
+                states[firing_ticks + offset].states["fw2"],
+                ALERTING,
+                f"a firing instance was resolved {offset + 1} interval(s) "
+                "after its series vanished; Grafana holds it for two",
+            )
         eviction = next(s for s in states if s.reasons.get("fw2") == REASON_MISSING_SERIES)
         self.assertEqual(eviction.states["fw2"], NORMAL)
-        self.assertEqual(eviction.tick, firing_ticks + 2,
-                         "eviction did not land on the third consecutive missing "
-                         "evaluation")
+        self.assertEqual(
+            eviction.tick,
+            firing_ticks + 2,
+            "eviction did not land on the third consecutive missing evaluation",
+        )
 
     def test_the_instance_missing_rule_is_what_actually_covers_the_gap(self):
         """`OPNsenseExporterInstanceMissing` sees it because its own query keeps the
@@ -232,27 +275,38 @@ class WholeQueryNoDataTest(unittest.TestCase):
             with self.subTest(title=title):
                 states = ruleeval.evaluate(rule, [NO_DATA] * ticks)
                 final = states[-1].states.get("")
-                expected = {"Alerting": ALERTING, "NoData": NODATA,
-                            "Ok": NORMAL, "KeepLast": NORMAL}[rule.no_data_state]
-                self.assertEqual(final, expected,
-                                 f"{title} with noDataState={rule.no_data_state} "
-                                 f"settled on {final}")
+                expected = {
+                    "Alerting": ALERTING,
+                    "NoData": NODATA,
+                    "Ok": NORMAL,
+                    "KeepLast": NORMAL,
+                }[rule.no_data_state]
+                self.assertEqual(
+                    final,
+                    expected,
+                    f"{title} with noDataState={rule.no_data_state} settled on {final}",
+                )
 
     def test_no_data_honours_the_pending_period_before_paging(self):
         """A single failed scrape on a 15m rule must not page."""
         rule = RULES["OPNsenseExporterDown"]
         states = ruleeval.evaluate(rule, [NO_DATA])
-        self.assertNotEqual(states[0].states.get(""), ALERTING,
-                            "one empty evaluation paged immediately despite a "
-                            f"{rule.for_seconds}s pending period")
+        self.assertNotEqual(
+            states[0].states.get(""),
+            ALERTING,
+            f"one empty evaluation paged immediately despite a {rule.for_seconds}s pending period",
+        )
 
     def test_exactly_the_intended_rules_page_on_a_vanished_fleet(self):
         """An inventory, so adding `noDataState: Alerting` to a rule is a decision
         someone makes rather than one that slips in."""
         paging = {t for t, r in RULES.items() if r.no_data_state == "Alerting"}
-        self.assertEqual(paging, {"OPNsenseExporterDown"},
-                         "the set of rules that page when the whole query returns "
-                         "nothing changed; that is a paging-behaviour change")
+        self.assertEqual(
+            paging,
+            {"OPNsenseExporterDown"},
+            "the set of rules that page when the whole query returns "
+            "nothing changed; that is a paging-behaviour change",
+        )
 
 
 class EvaluationErrorTest(unittest.TestCase):
@@ -277,8 +331,15 @@ class ModelSelfCheckTest(unittest.TestCase):
     """The model is only useful if it can be wrong. These break it on purpose."""
 
     def _rule(self, **kw):
-        base = dict(title="t", evaluator="gt", params=[0, 0], for_seconds=300,
-                    interval_seconds=60, no_data_state="NoData", exec_err_state="Error")
+        base = dict(
+            title="t",
+            evaluator="gt",
+            params=[0, 0],
+            for_seconds=300,
+            interval_seconds=60,
+            no_data_state="NoData",
+            exec_err_state="Error",
+        )
         base.update(kw)
         return ruleeval.Rule(**base)
 
@@ -288,8 +349,10 @@ class ModelSelfCheckTest(unittest.TestCase):
 
     def test_pending_is_reported_before_alerting(self):
         states = ruleeval.evaluate(self._rule(), steady(1, 6))
-        self.assertEqual([s.states["fw1"] for s in states],
-                         [PENDING, PENDING, PENDING, PENDING, PENDING, ALERTING])
+        self.assertEqual(
+            [s.states["fw1"] for s in states],
+            [PENDING, PENDING, PENDING, PENDING, PENDING, ALERTING],
+        )
 
     def test_a_null_value_is_not_a_breach(self):
         """`lt` rules are the trap: reading a null reduction as zero would make
@@ -317,8 +380,10 @@ def _breaching_value(rule):
     than hand-picked, so a rule that changes direction is still exercised."""
     p = rule.params
     candidates = {
-        "gt": p[0] + 1, "gte": p[0],
-        "lt": p[0] - 1, "lte": p[0],
+        "gt": p[0] + 1,
+        "gte": p[0],
+        "lt": p[0] - 1,
+        "lte": p[0],
         "within_range": (p[0] + p[1]) / 2,
         "outside_range": p[1] + 1,
     }
@@ -330,8 +395,10 @@ def _breaching_value(rule):
 def _clear_value(rule):
     p = rule.params
     candidates = {
-        "gt": p[0], "gte": p[0] - 1,
-        "lt": p[0], "lte": p[0] + 1,
+        "gt": p[0],
+        "gte": p[0] - 1,
+        "lt": p[0],
+        "lte": p[0] + 1,
         "within_range": p[0] - 1,
         "outside_range": (p[0] + p[1]) / 2,
     }

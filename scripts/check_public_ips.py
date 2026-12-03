@@ -113,7 +113,9 @@ def candidate_literals(line: str) -> list[str]:
     out = []
     for m in IPV4_RE.finditer(line):
         octets = m.group(1).split(".")
-        if len(octets) == 4 and all(0 <= int(o) <= 255 and (o == "0" or not o.startswith("0")) for o in octets):
+        if len(octets) == 4 and all(
+            0 <= int(o) <= 255 and (o == "0" or not o.startswith("0")) for o in octets
+        ):
             out.append(m.group(1))
     for m in IPV6_RE.finditer(line):
         out.append(m.group(1))
@@ -167,7 +169,9 @@ class Violation:
         return f"{self.file}:{self.line_no}: globally routable literal {self.literal!r}: {self.line_text.strip()[:160]}"
 
 
-def scan(files: list[str], allowlist: dict[tuple[str, str], str], root: Path = REPO_ROOT) -> tuple[list[Violation], list[str]]:
+def scan(
+    files: list[str], allowlist: dict[tuple[str, str], str], root: Path = REPO_ROOT
+) -> tuple[list[Violation], list[str]]:
     """Returns (bare violations, empty-justification violations-as-strings)."""
     violations: list[Violation] = []
     empty_justification: list[str] = []

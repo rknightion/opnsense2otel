@@ -67,7 +67,7 @@ def stream_selector(expr: str) -> str:
         elif char == "}":
             depth -= 1
             if depth == 0:
-                return expr[start:i + 1]
+                return expr[start : i + 1]
     return ""
 
 
@@ -82,8 +82,7 @@ def loki_panel_targets(builder) -> list[tuple[str, str]]:
             spec = query["spec"]
             if spec["datasource"].get("type") != "loki":
                 continue
-            targets.append((f"panel {title!r} ref {spec['refId']}",
-                            spec["query"]["spec"]["expr"]))
+            targets.append((f"panel {title!r} ref {spec['refId']}", spec["query"]["spec"]["expr"]))
     return targets
 
 
@@ -97,8 +96,7 @@ def loki_sentinel_targets(builder) -> list[tuple[str, str]]:
         query = spec["query"]
         if query["group"] != "loki":
             continue
-        targets.append((f"sentinel {spec['name']!r}",
-                        query["spec"]["__legacyStringValue"]))
+        targets.append((f"sentinel {spec['name']!r}", query["spec"]["__legacyStringValue"]))
     return targets
 
 
@@ -170,12 +168,13 @@ class UnreadStreamCoverageTest(unittest.TestCase):
 
     def test_every_previously_unread_stream_now_has_a_panel(self):
         missing = sorted(
-            source for source, matcher in UNREAD_STREAMS.items()
+            source
+            for source, matcher in UNREAD_STREAMS.items()
             if not any(matcher in stream_selector(expr) for _, expr in self.panels)
         )
         self.assertEqual(
-            [], missing,
-            f"these registered opnsense.source lanes are read by no panel: {missing}")
+            [], missing, f"these registered opnsense.source lanes are read by no panel: {missing}"
+        )
 
     def test_the_subsystemless_lanes_are_selected_on_source_not_subsystem(self):
         """The trap, checked at BOTH ends.
@@ -190,9 +189,11 @@ class UnreadStreamCoverageTest(unittest.TestCase):
         for lane, path in SUBSYSTEMLESS_LANES.items():
             with self.subTest(lane=lane, source=path):
                 self.assertNotIn(
-                    "AttrSubsystem", (repo / path).read_text(),
+                    "AttrSubsystem",
+                    (repo / path).read_text(),
                     f"{path} now stamps a subsystem — re-check whether the {lane} "
-                    "panels should select on it, and update this guard")
+                    "panels should select on it, and update this guard",
+                )
         for label, expr in self.panels:
             selector = stream_selector(expr)
             for lane in SUBSYSTEMLESS_LANES:
@@ -206,7 +207,8 @@ class UnreadStreamCoverageTest(unittest.TestCase):
         self.assertTrue(
             any(IDS_GAP_FILTER in expr for _, expr in self.panels),
             f"no panel filters on {IDS_GAP_FILTER}; the synthetic IDS gap record is "
-            "emitted and read by nothing")
+            "emitted and read by nothing",
+        )
 
 
 class LokiScopingTest(unittest.TestCase):
@@ -228,7 +230,8 @@ class LokiScopingTest(unittest.TestCase):
         self.assertTrue(self.sentinels, "no Loki sentinels found at all")
         self.assertTrue(self.annotations, "no Loki annotations found at all")
         self.assertEqual(
-            len(self.builder._loki_exprs), len(self.panels) + len(self.annotations),
+            len(self.builder._loki_exprs),
+            len(self.panels) + len(self.annotations),
             "Loki targets found by this test disagree with Builder._loki_exprs",
         )
 
@@ -248,7 +251,8 @@ class LokiScopingTest(unittest.TestCase):
             if INSTANCE_LABEL not in selector:
                 unscoped.append(f"{label} -> {selector}")
         self.assertEqual(
-            [], sorted(unscoped),
+            [],
+            sorted(unscoped),
             f"{len(unscoped)} LogQL target(s) query the whole fleet's logs:\n  "
             + "\n  ".join(sorted(unscoped)),
         )
@@ -268,7 +272,8 @@ class LokiScopingTest(unittest.TestCase):
                 if pos != -1 and pos < at:
                     late.append(f"{label}: matcher follows the {construct} -> {expr}")
         self.assertEqual(
-            [], sorted(late),
+            [],
+            sorted(late),
             "LogQL target(s) filter by appliance too late:\n  " + "\n  ".join(sorted(late)),
         )
 
@@ -278,11 +283,11 @@ class LokiScopingTest(unittest.TestCase):
         offbrand = [
             f"{label} -> {stream_selector(expr)}"
             for label, expr in self.everything
-            if label not in LOKI_SCOPE_EXCEPTIONS
-            and EXPECTED_MATCHER not in stream_selector(expr)
+            if label not in LOKI_SCOPE_EXCEPTIONS and EXPECTED_MATCHER not in stream_selector(expr)
         ]
         self.assertEqual(
-            [], sorted(offbrand),
+            [],
+            sorted(offbrand),
             f"LogQL target(s) not built through loki_sel():\n  " + "\n  ".join(sorted(offbrand)),
         )
 

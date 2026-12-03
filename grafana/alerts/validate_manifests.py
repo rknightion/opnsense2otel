@@ -14,6 +14,7 @@ Expected shapes:
   * every other *.json     -> rules.alerting.grafana.app/v0alpha1,
                               kind AlertRule or RecordingRule
 """
+
 import glob
 import json
 import os
@@ -91,7 +92,7 @@ def _runbook_anchor_resolves(url: str):
         _anchor_cache[url] = result
         return result
 
-    rel_path, anchor = url[len(prefix):].split("#", 1)
+    rel_path, anchor = url[len(prefix) :].split("#", 1)
     doc_path = os.path.join(REPO_ROOT, rel_path)
     if not os.path.isfile(doc_path):
         result = (False, f"{rel_path} does not exist in the repository")
@@ -122,8 +123,7 @@ def _rule_expr(spec: dict) -> str:
 
 def _agg_by_label_sets(expr: str):
     return [
-        {x.strip() for x in m.group(1).split(",") if x.strip()}
-        for m in AGG_BY_RE.finditer(expr)
+        {x.strip() for x in m.group(1).split(",") if x.strip()} for m in AGG_BY_RE.finditer(expr)
     ]
 
 
@@ -182,8 +182,7 @@ def validate_document(name: str, doc: dict) -> list:
         nds = spec.get("noDataState")
         if nds not in NODATA_STATES:
             errors.append(
-                f"{name}: invalid spec.noDataState {nds!r}, "
-                f"must be one of {sorted(NODATA_STATES)}"
+                f"{name}: invalid spec.noDataState {nds!r}, must be one of {sorted(NODATA_STATES)}"
             )
 
         ees = spec.get("execErrState")
@@ -293,8 +292,10 @@ def validate_dir(manifest_dir: str) -> list:
 
     for required in FOLDER_MANIFESTS:
         if required not in seen_folders:
-            errors.append(f"{required} is missing (both folder manifests must be present; "
-                          "a rule whose folder has no manifest fails to resolve on push)")
+            errors.append(
+                f"{required} is missing (both folder manifests must be present; "
+                "a rule whose folder has no manifest fails to resolve on push)"
+            )
 
     return errors
 

@@ -163,15 +163,20 @@ class DashboardHierarchyTest(unittest.TestCase):
     def test_optional_leaf_tabs_have_conditional_rendering(self):
         # Family-wide: OPTIONAL_TAB_PRESENCE is one registry covering both
         # dashboards, and "Log Shipping" is now gated on the health dashboard.
-        by_title = {tab["spec"]["title"]: tab
-                    for _, b in build_dashboard.build_family()
-                    for tab in leaf_tabs(b)}
+        by_title = {
+            tab["spec"]["title"]: tab
+            for _, b in build_dashboard.build_family()
+            for tab in leaf_tabs(b)
+        }
 
         for title in OPTIONAL_LEAVES:
             with self.subTest(title=title):
-                self.assertIn(title, by_title,
-                              f"{title} is in OPTIONAL_TAB_PRESENCE but no dashboard "
-                              "in the family builds a leaf tab with that title")
+                self.assertIn(
+                    title,
+                    by_title,
+                    f"{title} is in OPTIONAL_TAB_PRESENCE but no dashboard "
+                    "in the family builds a leaf tab with that title",
+                )
                 self.assertIn("conditionalRendering", by_title[title]["spec"])
 
     def test_fully_optional_domains_are_presence_gated(self):
@@ -260,7 +265,9 @@ class LogShippingSemanticsTest(unittest.TestCase):
             for query in queue_count["spec"]["data"]["spec"]["queries"]
         ]
         self.assertTrue(any("opnsense_exporter_logs_queue_length" in expr for expr in count_exprs))
-        self.assertTrue(any("opnsense_exporter_logs_queue_capacity" in expr for expr in count_exprs))
+        self.assertTrue(
+            any("opnsense_exporter_logs_queue_capacity" in expr for expr in count_exprs)
+        )
 
         queue_bytes = panel_for_metric(builder, "opnsense_exporter_logs_queue_bytes")
         byte_exprs = [
@@ -268,15 +275,21 @@ class LogShippingSemanticsTest(unittest.TestCase):
             for query in queue_bytes["spec"]["data"]["spec"]["queries"]
         ]
         self.assertTrue(any("opnsense_exporter_logs_queue_bytes" in expr for expr in byte_exprs))
-        self.assertTrue(any("opnsense_exporter_logs_queue_max_bytes" in expr for expr in byte_exprs))
+        self.assertTrue(
+            any("opnsense_exporter_logs_queue_max_bytes" in expr for expr in byte_exprs)
+        )
 
         ship_errors = panel_for_metric(builder, "opnsense_exporter_logs_ship_errors_total")
         description = ship_errors["spec"]["description"]
         self.assertIn("retry", description.lower())
         self.assertNotIn("dropped", description.lower())
 
-        received = panel_for_metric(builder, "opnsense_exporter_logs_last_received_timestamp_seconds")
-        exported = panel_for_metric(builder, "opnsense_exporter_logs_last_exported_timestamp_seconds")
+        received = panel_for_metric(
+            builder, "opnsense_exporter_logs_last_received_timestamp_seconds"
+        )
+        exported = panel_for_metric(
+            builder, "opnsense_exporter_logs_last_exported_timestamp_seconds"
+        )
         self.assertIn("admitted", received["spec"]["description"].lower())
         self.assertIn("acknowledged", exported["spec"]["description"].lower())
 
@@ -301,15 +314,17 @@ class CARPOperationalEventSemanticsTest(unittest.TestCase):
         self.assertEqual(state["spec"]["title"], "CARP VIP Status")
         self.assertEqual(events["spec"]["title"], "CARP Transition Events")
         self.assertIn(
-            'sum by (opnsense_instance, event, from, to, interface, vhid) '
-            '(rate(opnsense_log_events_carp_total{'
+            "sum by (opnsense_instance, event, from, to, interface, vhid) "
+            "(rate(opnsense_log_events_carp_total{"
             'opnsense_instance=~"$opnsense_instance"}[$__rate_interval]))',
             builder._exprs,
         )
 
     def test_carp_panel_names_the_closed_vocabulary_and_where_the_cause_lives(self):
         builder = build_dashboard.build_all()
-        description = panel_for_metric(builder, "opnsense_log_events_carp_total")["spec"]["description"]
+        description = panel_for_metric(builder, "opnsense_log_events_carp_total")["spec"][
+            "description"
+        ]
 
         for value in ("state_changed", "demoted", "promoted"):
             self.assertIn(value, description)
@@ -336,8 +351,8 @@ class GatewayOperationalEventSemanticsTest(unittest.TestCase):
         self.assertEqual(state["spec"]["title"], "Gateway Status")
         self.assertEqual(alarms["spec"]["title"], "Gateway Alarm Events")
         self.assertIn(
-            'sum by (opnsense_instance, gateway, event) '
-            '(rate(opnsense_log_events_gateway_total{'
+            "sum by (opnsense_instance, gateway, event) "
+            "(rate(opnsense_log_events_gateway_total{"
             'opnsense_instance=~"$opnsense_instance",'
             'event=~"alarm_started|alarm_cleared"}[$__rate_interval]))',
             builder._exprs,
@@ -354,8 +369,8 @@ class RadiusOperationalEventSemanticsTest(unittest.TestCase):
         panel = panel_for_metric(builder, "opnsense_log_events_radius_total")
         self.assertEqual(panel["spec"]["title"], "RADIUS Access Events by Result (rate)")
         self.assertIn(
-            'sum by (opnsense_instance, event, result, client_scope) '
-            '(rate(opnsense_log_events_radius_total{'
+            "sum by (opnsense_instance, event, result, client_scope) "
+            "(rate(opnsense_log_events_radius_total{"
             'opnsense_instance=~"$opnsense_instance"}[$__rate_interval]))',
             builder._exprs,
         )
@@ -384,7 +399,7 @@ class ZenarmorQuerySemanticsTest(unittest.TestCase):
         )
 
         self.assertIn(
-            'opnsense_log_events_zenarmor_total{'
+            "opnsense_log_events_zenarmor_total{"
             'opnsense_instance=~"$opnsense_instance",'
             'action="block"}[$__rate_interval]',
             expression,
@@ -398,8 +413,8 @@ class VPNLifecycleEventSemanticsTest(unittest.TestCase):
         panel = panel_for_metric(builder, "opnsense_log_events_vpn_total")
         self.assertEqual(panel["spec"]["title"], "VPN Lifecycle Events by Backend & Event (rate)")
         self.assertIn(
-            'sum by (opnsense_instance, backend, event, result) '
-            '(rate(opnsense_log_events_vpn_total{'
+            "sum by (opnsense_instance, backend, event, result) "
+            "(rate(opnsense_log_events_vpn_total{"
             'opnsense_instance=~"$opnsense_instance"}[$__rate_interval]))',
             builder._exprs,
         )
@@ -419,8 +434,8 @@ class VPNLifecycleEventSemanticsTest(unittest.TestCase):
 
         panel = panel_for_title(builder, "VPN Lifecycle Failures by Connection (rate)")
         self.assertIn(
-            'topk by (opnsense_instance) (20, sum by (opnsense_instance, backend, event, connection) '
-            '(rate(opnsense_log_events_vpn_total{'
+            "topk by (opnsense_instance) (20, sum by (opnsense_instance, backend, event, connection) "
+            "(rate(opnsense_log_events_vpn_total{"
             'opnsense_instance=~"$opnsense_instance",'
             'result="failure"}[$__rate_interval])))',
             builder._exprs,
@@ -434,8 +449,17 @@ class VPNLifecycleEventSemanticsTest(unittest.TestCase):
     def test_no_vpn_panel_query_can_reference_an_identity_dimension(self):
         builder = build_dashboard.build_all()
 
-        forbidden = ("username", "user_name", "common_name", "serial", "identity",
-                     "peer_address", "spi", "connection_id", "instance_id")
+        forbidden = (
+            "username",
+            "user_name",
+            "common_name",
+            "serial",
+            "identity",
+            "peer_address",
+            "spi",
+            "connection_id",
+            "instance_id",
+        )
         for expression in builder._exprs:
             if "opnsense_log_events_vpn_total" not in expression:
                 continue
@@ -449,8 +473,7 @@ def panel_unit(panel):
 
 def panel_exprs(panel):
     return [
-        query["spec"]["query"]["spec"]["expr"]
-        for query in panel["spec"]["data"]["spec"]["queries"]
+        query["spec"]["query"]["spec"]["expr"] for query in panel["spec"]["data"]["spec"]["queries"]
     ]
 
 
@@ -495,11 +518,11 @@ class IngestPanelUnitSplitTest(unittest.TestCase):
 
         for raw in (
             'rate(opnsense_syslog_dropped_total{opnsense_instance=~"$opnsense_instance"}'
-            '[$__rate_interval])',
+            "[$__rate_interval])",
             'rate(opnsense_syslog_truncated_messages_total{opnsense_instance=~"$opnsense_instance"}'
-            '[$__rate_interval])',
+            "[$__rate_interval])",
             'rate(opnsense_syslog_truncated_bytes_total{opnsense_instance=~"$opnsense_instance"}'
-            '[$__rate_interval])',
+            "[$__rate_interval])",
         ):
             self.assertIn(raw, builder._exprs)
 
@@ -519,19 +542,17 @@ class IngestPanelUnitSplitTest(unittest.TestCase):
         byte_rate = panel_for_title(builder, "NetFlow Ingest Bytes (bytes/sec)")
         self.assertEqual(panel_unit(byte_rate), "Bps")
         byte_exprs = panel_exprs(byte_rate)
-        self.assertTrue(
-            any("opnsense_flow_netflow_bytes_received_total" in e for e in byte_exprs)
-        )
+        self.assertTrue(any("opnsense_flow_netflow_bytes_received_total" in e for e in byte_exprs))
         self.assertFalse(any("datagrams_total" in e for e in byte_exprs))
         desc = byte_rate["spec"]["description"].lower()
         self.assertIn("bytes/sec", desc)
         self.assertIn("not a datagram count", desc)
 
         for raw in (
-            'sum by (opnsense_instance, result) (rate(opnsense_flow_netflow_datagrams_total'
+            "sum by (opnsense_instance, result) (rate(opnsense_flow_netflow_datagrams_total"
             '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval]))',
             'rate(opnsense_flow_netflow_bytes_received_total{opnsense_instance=~"$opnsense_instance"}'
-            '[$__rate_interval])',
+            "[$__rate_interval])",
         ):
             self.assertIn(raw, builder._exprs)
 
@@ -558,9 +579,9 @@ class IngestPanelUnitSplitTest(unittest.TestCase):
         self.assertIn("not a request count", desc)
 
         for raw in (
-            'rate(opnsense_exporter_logs_zenarmor_bulk_requests_total'
+            "rate(opnsense_exporter_logs_zenarmor_bulk_requests_total"
             '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval])',
-            'rate(opnsense_exporter_logs_zenarmor_bulk_bytes_total'
+            "rate(opnsense_exporter_logs_zenarmor_bulk_bytes_total"
             '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval])',
         ):
             self.assertIn(raw, builder._exprs)

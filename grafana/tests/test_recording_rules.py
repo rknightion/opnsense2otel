@@ -38,9 +38,7 @@ class RecordingRulesTabTest(unittest.TestCase):
 
         expected_metrics = {rule["metric"] for rule in RECORDING}
         queried_metrics = {
-            metric
-            for expression in builder._exprs
-            for metric in METRIC_NAME.findall(expression)
+            metric for expression in builder._exprs for metric in METRIC_NAME.findall(expression)
         }
         self.assertEqual(queried_metrics, expected_metrics)
 
@@ -111,13 +109,9 @@ class RecordingRulesTabTest(unittest.TestCase):
         for title, variable in expected_conditions.items():
             with self.subTest(row=title):
                 condition = rows_by_title[title]["spec"]["conditionalRendering"]
-                self.assertEqual(
-                    condition["spec"]["items"][0]["spec"]["variable"], variable
-                )
+                self.assertEqual(condition["spec"]["items"][0]["spec"]["variable"], variable)
 
-        self.assertNotIn(
-            "conditionalRendering", rows_by_title["Resource Pressure"]["spec"]
-        )
+        self.assertNotIn("conditionalRendering", rows_by_title["Resource Pressure"]["spec"])
         self.assertNotIn("conditionalRendering", rows_by_title["Traffic"]["spec"])
 
 
@@ -142,22 +136,24 @@ class RecordingRuleDashboardPlacementTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import build_dashboard
+
         cls.by_uid = {spec.uid: b for spec, b in build_dashboard.build_family()}
         cls.uids = __import__("uids")
 
     def _dashboards_charting(self, metric):
-        return {uid for uid, b in self.by_uid.items()
-                if any(metric in expr for expr in b._exprs)}
+        return {uid for uid, b in self.by_uid.items() if any(metric in expr for expr in b._exprs)}
 
     def test_every_recording_rule_is_charted_on_the_health_dashboard(self):
         for rule in RECORDING:
             with self.subTest(metric=rule["metric"]):
                 charted = self._dashboards_charting(rule["metric"])
                 self.assertIn(
-                    self.uids.HEALTH_UID, charted,
+                    self.uids.HEALTH_UID,
+                    charted,
                     f"{rule['metric']} is charted on {sorted(charted) or 'no dashboard'}; "
                     "every bundled recording rule belongs on the Recording rules tab, "
-                    "which lives on the exporter health dashboard since #523")
+                    "which lives on the exporter health dashboard since #523",
+                )
 
     def test_the_precomputed_series_are_not_also_charted_on_the_main_dashboard(self):
         """The reason the tab moved. A recording rule's output appearing on the
@@ -165,8 +161,7 @@ class RecordingRuleDashboardPlacementTest(unittest.TestCase):
         raw one and the precomputed one — and no way to tell which is authoritative."""
         for rule in RECORDING:
             with self.subTest(metric=rule["metric"]):
-                self.assertNotIn(self.uids.MAIN_UID,
-                                 self._dashboards_charting(rule["metric"]))
+                self.assertNotIn(self.uids.MAIN_UID, self._dashboards_charting(rule["metric"]))
 
 
 if __name__ == "__main__":

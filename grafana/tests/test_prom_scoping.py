@@ -70,8 +70,8 @@ import build_dashboard  # noqa: E402
 # Spelled out rather than imported from builder: this is the contract the
 # dashboards owe the datasource, and a test that imports the constant it checks
 # cannot fail when that constant changes. Same reasoning as test_loki_scoping.
-INSTANCE_MATCHER = re.compile(r'opnsense_instance\s*=~?')
-JOB_MATCHER = re.compile(r'\bjob\s*=~?')
+INSTANCE_MATCHER = re.compile(r"opnsense_instance\s*=~?")
+JOB_MATCHER = re.compile(r"\bjob\s*=~?")
 
 # Selectors deliberately left unscoped, each with its reason. EMPTY BY DESIGN:
 # every selector in the family is scoped through `sel()` or a job matcher today,
@@ -111,7 +111,7 @@ def selectors(expr: str) -> list[tuple[str, str]]:
                 depth -= 1
                 if depth == 0:
                     name = re.search(r"([A-Za-z_:][A-Za-z0-9_:]*)$", expr[:start])
-                    out.append((name.group(1) if name else "", expr[start:j + 1]))
+                    out.append((name.group(1) if name else "", expr[start : j + 1]))
                     i = j + 1
                     break
         else:
@@ -121,7 +121,7 @@ def selectors(expr: str) -> list[tuple[str, str]]:
 
 
 def unscoped(metric: str, selector: str) -> str:
-    """"" if the selector is correctly scoped, else why it is not.
+    """ "" if the selector is correctly scoped, else why it is not.
 
     The two regimes are ASYMMETRIC, and the asymmetry is the whole rule:
 
@@ -188,8 +188,11 @@ class PromScoping(unittest.TestCase):
         self.assertTrue(unscoped("opnsense_feature_available", '{enabled="false"}'))
         self.assertTrue(unscoped("opnsense_feature_available", '{job=~"opnsense.*"}'))
         self.assertFalse(
-            unscoped("opnsense_feature_available",
-                     '{opnsense_instance=~"$opnsense_instance",enabled="false"}'))
+            unscoped(
+                "opnsense_feature_available",
+                '{opnsense_instance=~"$opnsense_instance",enabled="false"}',
+            )
+        )
 
     def test_the_check_catches_an_unscoped_runtime_metric(self):
         """Negative control for the other regime, and for its boundary.
@@ -218,14 +221,20 @@ class PromScoping(unittest.TestCase):
         self.assertGreater(len(self.targets), 900, "prom targets not scanned")
         self.assertGreater(len(found), 900, "no selectors parsed out of the family")
         self.assertGreater(
-            sum(1 for m, _ in found if "opnsense" in m), 900,
-            "the opnsense-namespace regime has no selectors to check")
+            sum(1 for m, _ in found if "opnsense" in m),
+            900,
+            "the opnsense-namespace regime has no selectors to check",
+        )
         self.assertGreater(
-            sum(1 for m, _ in found if "opnsense" not in m), 5,
-            "the runtime regime has no selectors to check")
-        self.assertFalse([m for m, _ in found if not m],
-                         "a selector with no leading metric name cannot be routed "
-                         "to either regime — decide which rule applies")
+            sum(1 for m, _ in found if "opnsense" not in m),
+            5,
+            "the runtime regime has no selectors to check",
+        )
+        self.assertFalse(
+            [m for m, _ in found if not m],
+            "a selector with no leading metric name cannot be routed "
+            "to either regime — decide which rule applies",
+        )
 
     def test_the_parser_survives_a_brace_in_a_label_value(self):
         """Why brace-matching rather than a regex. A greedy or non-greedy regex

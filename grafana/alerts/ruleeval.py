@@ -66,8 +66,8 @@ REASON_MISSING_SERIES = "MissingSeries"
 MISSING_SERIES_INTERVALS = 2
 
 # Timeline sentinels. A tick is one of these, or a {series: value} mapping.
-NO_DATA = "__no_data__"      # query ran, returned no dimensions at all
-EVAL_ERROR = "__error__"     # query failed / timed out
+NO_DATA = "__no_data__"  # query ran, returned no dimensions at all
+EVAL_ERROR = "__error__"  # query failed / timed out
 
 
 class Unsupported(Exception):
@@ -130,7 +130,8 @@ class Rule:
         if fn is None:
             raise Unsupported(
                 f"{self.title}: evaluator {self.evaluator!r} is not modelled; add it "
-                "to _EVALUATORS rather than letting the rule pass unchecked")
+                "to _EVALUATORS rather than letting the rule pass unchecked"
+            )
         return fn(value, self.params)
 
 
@@ -148,7 +149,8 @@ def rule_from_manifest(doc: dict) -> Rule:
     if len(conditions) != 1:
         raise Unsupported(
             f"{spec['title']}: {len(conditions)} threshold conditions; this model "
-            "assumes the single-condition shape build_rules.py emits")
+            "assumes the single-condition shape build_rules.py emits"
+        )
     evaluator = conditions[0]["evaluator"]
     return Rule(
         title=spec["title"],
@@ -166,8 +168,8 @@ def rule_from_manifest(doc: dict) -> Rule:
 class _Instance:
     state: str = NORMAL
     reason: str = ""
-    breaching_since: int | None = None   # tick index of the first consecutive breach
-    missing_for: int = 0                 # consecutive intervals absent
+    breaching_since: int | None = None  # tick index of the first consecutive breach
+    missing_for: int = 0  # consecutive intervals absent
     evicted: bool = False
 
 
@@ -176,7 +178,7 @@ class Evaluation:
     """One tick's outcome, per series plus the rule-level state."""
 
     tick: int
-    states: dict = field(default_factory=dict)   # series -> state
+    states: dict = field(default_factory=dict)  # series -> state
     reasons: dict = field(default_factory=dict)  # series -> reason (only if set)
 
     def firing(self) -> set:
@@ -261,8 +263,9 @@ def _advance_series(rule: Rule, inst: _Instance, tick: int, breaching: bool) -> 
     inst.state = ALERTING if elapsed >= rule.for_seconds else PENDING
 
 
-def _advance_rule_level(rule: Rule, inst: _Instance, tick: int,
-                        configured: str, transient: str) -> None:
+def _advance_rule_level(
+    rule: Rule, inst: _Instance, tick: int, configured: str, transient: str
+) -> None:
     """NoData/Error honour the pending period before settling on their configured
     state, so a single failed evaluation on a rule with a long `for` does not page."""
     # `build_rules.py` emits Grafana's own spelling, "Ok". "OK"/"Normal" are
