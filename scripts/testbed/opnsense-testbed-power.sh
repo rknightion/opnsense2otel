@@ -197,6 +197,45 @@ hold_is_live() {
   [ "$now" -lt "$expiry" ]
 }
 
+# Only the host-side JSON readers need Python. Do not resolve an interpreter
+# from a relative PATH entry, the current checkout or an active virtualenv.
+host_python() (
+  local dir candidate uv fallback="" IFS=:
+  local -a path_entries absolute_path=()
+  read -ra path_entries <<< "${PATH:-}"
+  for dir in "${path_entries[@]}"; do
+    [[ "$dir" = /* ]] || continue
+    [[ "$dir" != "${VIRTUAL_ENV:-}/bin" && "$dir" != "${CONDA_PREFIX:-}/bin" ]] || continue
+    [[ ! -f "$dir/../pyvenv.cfg" ]] || continue
+    absolute_path+=("$dir")
+  done
+  for dir in "${absolute_path[@]}" /opt/homebrew/bin /home/linuxbrew/.linuxbrew/bin; do
+    candidate="$dir/python3.15"
+    if is_python_315 "$candidate"; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  export PATH="${absolute_path[*]}"
+  unset VIRTUAL_ENV CONDA_PREFIX
+  if [[ -n "$PATH" ]] && uv=$(type -P uv); then
+    fallback=$("$uv" --directory / python find --system --no-project --no-config --no-python-downloads 3.15) || return 1
+  fi
+  if [[ "$fallback" = /* ]] && is_python_315 "$fallback"; then
+    printf '%s\n' "$fallback"
+    return 0
+  fi
+  return 1
+)
+
+is_python_315() {
+  [[ -x "$1" ]] && "$1" -I -c 'import sys; sys.exit(sys.version_info[:2] != (3, 15))' >/dev/null 2>&1
+}
+
+require_host_python() {
+  python_315=$(host_python) || die "Python 3.15 is required on the host; provision Homebrew python@3.15"
+}
+
 # update_verdict reads a firmware check result and says what to do with it.
 #
 # The input is /tmp/pkg_upgrade.json, which `configctl firmware probe` writes.
@@ -216,7 +255,8 @@ hold_is_live() {
 update_verdict() {
   local file=$1
   [ -f "$file" ] || { echo unusable; return; }
-  python3 - "$file" <<'PYEOF'
+  if [[ -z "${python_315:-}" ]]; then require_host_python; fi
+  "$python_315" -I - "$file" <<'PYEOF'
 import json, sys
 
 try:
@@ -274,7 +314,8 @@ PYEOF
 check_identity() {
   local file=$1
   [ -f "$file" ] || return 0
-  python3 - "$file" <<'PYEOF'
+  if [[ -z "${python_315:-}" ]]; then require_host_python; fi
+  "$python_315" -I - "$file" <<'PYEOF'
 import json, sys
 
 try:
@@ -300,6 +341,8 @@ snapshot_name() {
 
 # --- Test seam. MUST stay above anything that reads state or touches a guest.
 # Production invocations never pass --decide-only.
+# Do not accept an interpreter path from the caller's environment.
+python_315=
 if [ "${1-}" = "--decide-only" ]; then
   case "${2-}" in
     allowed) if is_allowed "${3-}"; then echo yes; else echo no; fi ;;
@@ -969,8 +1012,8 @@ update_guest() {
   url=$(ready_url_for "$id") || die "update_guest: no ready URL for guest $id"
 
   probe_check "$id" "$work"
-  verdict=$(update_verdict "$work")
-  before=$(check_identity "$work")
+  verdict=$(update_verdict "$work") || verdict=unusable
+  before=$(check_identity "$work") || before=
 
   case "$verdict" in
     current)
@@ -1038,8 +1081,8 @@ update_guest() {
 
   # Prove it took, rather than assuming a box that boots was upgraded.
   probe_check "$id" "$work"
-  after=$(check_identity "$work")
-  verdict=$(update_verdict "$work")
+  after=$(check_identity "$work") || after=
+  verdict=$(update_verdict "$work") || verdict=unusable
   rm -f "$work"
 
   case "$verdict" in
@@ -1113,6 +1156,8 @@ update_hold_seconds() {
 # never be read as drift or as an unreachable box.
 cmd_update() {
   local id status broken=0 failed=0 unknown=0 touched_unknown=0 not_running=0
+  # Resolve on the host before taking a lock or touching any guest.
+  require_host_python
 
   # TAKE A HOLD FIRST. The down timer is otherwise free to fire in the middle of
   # an upgrade and pull the power on a box that is part-way through writing a
