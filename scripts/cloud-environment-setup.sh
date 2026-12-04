@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # LOCAL AGENT WARNING: this script provisions hosted cloud environments. If you
 # are not a cloud agent, do not execute it. Configure the environment service to
-# run `bash scripts/cloud-environment-setup.sh`; do not use it for local setup.
-# Compatible with Codex cloud and Claude Code cloud setup scripts.
+# run `bash scripts/cloud-environment-setup.sh` from the checkout root. Put a
+# trusted uv executable on the image's absolute PATH before running setup. uv
+# provisions Python 3.15 from the project pin. Do not use this script locally.
 
 set -euo pipefail
 
@@ -12,13 +13,21 @@ HELM_VERSION="3.19.0"
 LOCAL_BIN="${HOME}/.local/bin"
 LOCAL_SHARE="${HOME}/.local/share"
 GO_ROOT="${LOCAL_SHARE}/go"
-PYTHON_VENV="${LOCAL_SHARE}/opnsense2otel-python"
+require_uv() {
+  UV=$(type -P uv) || UV=
+  if [[ "$UV" != /* || ! -x "$UV" ]]; then
+    printf 'A trusted uv executable on an absolute PATH entry is required in the cloud image.\n' >&2
+    exit 1
+  fi
+}
+
+require_uv
 mkdir -p "${LOCAL_BIN}" "${LOCAL_SHARE}"
 
 # Codex setup and agent commands run in different shells, while Claude cloud
 # persists the setup filesystem in its environment cache. Keep every user-installed
 # tool available to either agent rather than relying on this process's exports.
-PATH_LINE='export GOROOT="$HOME/.local/share/go"; export PATH="$HOME/.local/bin:$GOROOT/bin:$HOME/.local/share/opnsense2otel-python/bin:$PATH"'
+PATH_LINE='export GOROOT="$HOME/.local/share/go"; export PATH="$HOME/.local/bin:$GOROOT/bin:$PATH"'
 touch "${HOME}/.bashrc"
 if ! grep -Fqx "${PATH_LINE}" "${HOME}/.bashrc"; then
   printf '\n# opnsense2otel Codex cloud tools\n%s\n' "${PATH_LINE}" >>"${HOME}/.bashrc"
@@ -28,7 +37,7 @@ export PATH="${LOCAL_BIN}:${GO_ROOT}/bin:${PATH}"
 require_bootstrap_tools() {
   local missing=()
   local command
-  for command in curl docker gcc git make npm python3 sha256sum tar; do
+  for command in curl docker gcc git make npm sha256sum tar; do
     command -v "${command}" >/dev/null 2>&1 || missing+=("${command}")
   done
 
@@ -51,8 +60,7 @@ require_bootstrap_tools() {
   fi
   "${apt[@]}" update
   DEBIAN_FRONTEND=noninteractive "${apt[@]}" install -y --no-install-recommends \
-    build-essential ca-certificates coreutils curl docker.io git make nodejs npm \
-    python3 python3-pip python3-venv tar
+    build-essential ca-certificates coreutils curl docker.io git make nodejs npm tar
 }
 
 install_go() {
@@ -74,7 +82,7 @@ install_go() {
   metadata="$(mktemp)"
   curl --fail --location --retry 3 --silent --show-error \
     'https://go.dev/dl/?mode=json&include=all' -o "${metadata}"
-  checksum="$(python3 - "${metadata}" "${archive}" <<'PY'
+  checksum="$("${UV}" run --locked --no-sync python -I - "${metadata}" "${archive}" <<'PY'
 import json
 import sys
 
@@ -101,7 +109,7 @@ PY
 }
 
 golangci_lint_pin() {
-  python3 - "$1" <<'PYCODE'
+  "${UV}" run --locked --no-sync python -I - "$1" <<'PYCODE'
 import re
 import sys
 
@@ -147,19 +155,15 @@ install_helm() {
 }
 
 install_python_tools() {
-  if [[ ! -x "${PYTHON_VENV}/bin/python" ]]; then
-    python3 -m venv "${PYTHON_VENV}"
-  fi
-  "${PYTHON_VENV}/bin/python" -m pip install --disable-pip-version-check --quiet \
-    -r tools/opnsense_api_contract/requirements.txt
+  "${UV}" sync --locked --group api-contract --group repo-meta
 }
 
 require_bootstrap_tools
+install_python_tools
 install_go
 export GOROOT="${GO_ROOT}"
 install_golangci_lint
 install_helm
-install_python_tools
 
 # Prime the committed module graph while setup still has internet access. Project
 # builds normally use vendor/, but the Go tool can still need toolchain metadata.
@@ -169,4 +173,4 @@ printf 'Codex cloud environment ready:\n'
 go version
 golangci-lint version
 helm version --short
-"${PYTHON_VENV}/bin/python" --version
+"${UV}" run --locked --no-sync python --version

@@ -274,9 +274,9 @@ func segmentRequirements(line int, tokens []string) []requirementRef {
 	return refs
 }
 
-// TestCloudSetupRequirementsFilesExist keeps the cloud setup script from installing
-// Python packages out of a requirements file the repository does not carry: pip stops
-// at the first missing file, so the script never reached its end on a clean checkout.
+// TestCloudSetupRequirementsFilesExist keeps cloud setup usable on a clean
+// checkout. Require the locked project and tooling groups, and still reject
+// missing requirements files on any pip route introduced later.
 func TestCloudSetupRequirementsFilesExist(t *testing.T) {
 	root, err := repotest.Root()
 	if err != nil {
@@ -286,15 +286,23 @@ func TestCloudSetupRequirementsFilesExist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := 0
 	for _, ref := range cloudScriptRequirements(string(data)) {
-		found++
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(ref.path))); err != nil {
 			t.Errorf("scripts/cloud-environment-setup.sh:%d: pip requirements file %s: %v", ref.line, ref.path, err)
 		}
 	}
-	if found == 0 {
-		t.Error("scripts/cloud-environment-setup.sh installs no pip requirements file: the API contract tools need one")
+	for _, name := range []string{"pyproject.toml", "uv.lock", ".python-version"} {
+		if info, err := os.Stat(filepath.Join(root, name)); err != nil || !info.Mode().IsRegular() {
+			t.Errorf("cloud setup needs a regular %s file: %v", name, err)
+		}
+	}
+	const sync = `"${UV}" sync --locked --group api-contract --group repo-meta`
+	var lockedSync bool
+	for _, line := range strings.Split(string(data), "\n") {
+		lockedSync = lockedSync || strings.TrimSpace(line) == sync
+	}
+	if !lockedSync {
+		t.Errorf("cloud setup must provision its locked Python dependency groups with %s", sync)
 	}
 }
 
@@ -399,12 +407,12 @@ func TestCloudSetupInstallsThePinnedLinter(t *testing.T) {
 }
 
 // runLinterInstall runs script from its top through its one real
-// install_golangci_lint call, skipping only the two bootstrap steps that need the
-// network, so anything the script does before that call counts. go is a stub on
-// PATH, and HOME is a temp directory because the script's top level writes to it.
+// install_golangci_lint call, skipping only the bootstrap steps that need the
+// network. The pin parser uses the already synced project (just setup or CI).
+// go is a stub on PATH, and HOME is temporary because setup writes to it.
 func runLinterInstall(t *testing.T, root, script string) (string, error) {
 	t.Helper()
-	for _, step := range []string{setupMainSequence, "install_go", setupInstallFunc} {
+	for _, step := range []string{setupMainSequence, "install_python_tools", "install_go", setupInstallFunc} {
 		if n := len(regexp.MustCompile(`(?m)^`+step+`$`).FindAllString(script, -1)); n != 1 {
 			t.Fatalf("setup script calls %s %d times at top level, want 1", step, n)
 		}
@@ -420,11 +428,11 @@ func runLinterInstall(t *testing.T, root, script string) (string, error) {
 		t.Fatal(err)
 	}
 	run := `set -euo pipefail
-eval "$(sed -e '/^` + setupMainSequence + `$/d' -e '/^install_go$/d' -e '/^` + setupInstallFunc + `$/q' "$1")"
+eval "$(sed -e '/^` + setupMainSequence + `$/d' -e '/^install_python_tools$/d' -e '/^install_go$/d' -e '/^` + setupInstallFunc + `$/q' "$1")"
 `
 	cmd := exec.Command("bash", "-c", run, "bash", scriptPath)
 	cmd.Dir = root
-	cmd.Env = append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "GO_ARGS="+argsPath, "HOME="+dir)
+	cmd.Env = append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "GO_ARGS="+argsPath, "HOME="+dir, "UV_OFFLINE=1")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("%w: %s", err, out)
 	}
