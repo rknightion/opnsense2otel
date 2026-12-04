@@ -1,0 +1,5 @@
+scripts:
+  setup: just setup
+worktree:
+  sharedDirectories:
+    - .tools
