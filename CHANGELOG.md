@@ -1,5 +1,29 @@
 # Changelog
 
+## [5.4.2](https://github.com/rknightion/opnsense2otel/compare/v5.4.1...v5.4.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* use python 3.15 for non-firewall helpers ([#1333](https://github.com/rknightion/opnsense2otel/issues/1333)) ([a16d2a6](https://github.com/rknightion/opnsense2otel/commit/a16d2a60284581c7e54180046a7af432cf845432))
+
+
+### Miscellaneous
+
+* **deps:** update anthropics/claude-code-action action to v1.0.294 ([#1331](https://github.com/rknightion/opnsense2otel/issues/1331)) ([7e390b4](https://github.com/rknightion/opnsense2otel/commit/7e390b4f49b9f30d0a755e6a42ead4c11dfba964))
+* **deps:** update anthropics/claude-code-action action to v1.0.295 ([#1342](https://github.com/rknightion/opnsense2otel/issues/1342)) ([e32d528](https://github.com/rknightion/opnsense2otel/commit/e32d528471142e079d0296161af61dc56fd0913a))
+* **deps:** update dependency ty to v1.2.0 ([#1343](https://github.com/rknightion/opnsense2otel/issues/1343)) ([b9be1ca](https://github.com/rknightion/opnsense2otel/commit/b9be1ca07a4fcb2611e0db77dfd5649ad8cbbebc))
+* **deps:** update module github.com/goreleaser/goreleaser/v2 to v2.20.4 ([#1336](https://github.com/rknightion/opnsense2otel/issues/1336)) ([664eb3e](https://github.com/rknightion/opnsense2otel/commit/664eb3edf3cae94f0521e9e215425cc47a1fd49f))
+* **deps:** update rknightion/.github action to v1.42.4 ([#1339](https://github.com/rknightion/opnsense2otel/issues/1339)) ([b0032e8](https://github.com/rknightion/opnsense2otel/commit/b0032e8e9892446999cbfed1e29682c1d1524014))
+* **deps:** update rknightion/.github action to v1.42.4 ([#1340](https://github.com/rknightion/opnsense2otel/issues/1340)) ([fa670f0](https://github.com/rknightion/opnsense2otel/commit/fa670f0f37e35c3c67a10cadbe354847d1c85cf6))
+* **orca:** add orca.yaml and .worktreeinclude for worktree setup ([#1341](https://github.com/rknightion/opnsense2otel/issues/1341)) ([f65fccf](https://github.com/rknightion/opnsense2otel/commit/f65fccfa28f5ce56bc27f038a7882ee0c03ffc22))
+* **vended:** sync from rknightion/.github main ([#1344](https://github.com/rknightion/opnsense2otel/issues/1344)) ([ac588ca](https://github.com/rknightion/opnsense2otel/commit/ac588ca249e887cddf785a21225c98dd80e970ab))
+
+
+### CI/CD
+
+* drop ready_for_review workflow trigger ([#1338](https://github.com/rknightion/opnsense2otel/issues/1338)) ([aff550c](https://github.com/rknightion/opnsense2otel/commit/aff550cf666ed0ffbde369abead3e070b15b82cd))
+
 ## [5.4.1](https://github.com/rknightion/opnsense2otel/compare/v5.4.0...v5.4.1) (2026-12-03)
 
 
