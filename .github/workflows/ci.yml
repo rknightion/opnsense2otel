@@ -64,9 +64,9 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
-      - uses: rknightion/.github/.github/actions/setup-uv@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-uv@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
       - run: uv sync --locked
 
       - name: Run tests
@@ -97,7 +97,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       - name: Run linters
         run: just lint
@@ -111,8 +111,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
-      - uses: rknightion/.github/.github/actions/setup-uv@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
+      - uses: rknightion/.github/.github/actions/setup-uv@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
       - run: uv sync --locked
 
       - name: Lint Python helpers
@@ -155,7 +155,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       # This is a deterministic blocking smoke gate. Longer corpus-retaining runs
       # live in fuzz.yml so normal CI neither restores nor publishes mutable corpus.
@@ -188,7 +188,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       - name: Verify generated docs match code (docgen + doclint + registry gate)
         run: just docs-check
@@ -208,12 +208,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
-      - uses: rknightion/.github/.github/actions/setup-uv@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-uv@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
       - run: uv sync --locked
 
       # Validates the exact documented Compose block, the systemd credential
@@ -242,9 +242,9 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: tools/promqlcheck/go.sum
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
-      - uses: rknightion/.github/.github/actions/setup-uv@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-uv@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
       - run: uv sync --locked
 
       # The builders' own unit tests, run first and named separately so a failure
@@ -272,7 +272,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       # NOTE: no OTEL build-telemetry driver-opts here — the OTEL_EXPORTER_OTLP_ENDPOINT
       # / _HEADERS repo secrets it referenced were never provisioned, so it set
@@ -464,7 +464,7 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       - name: govulncheck
         run: just vuln
@@ -484,7 +484,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+      - uses: rknightion/.github/.github/actions/setup-just@bb517b707face85c62feee79104c88b64bf2bdc5 # v1.44.0
 
       # Pull requests build one target (linux/amd64) to prove the tree compiles and the config is
       # valid; the full matrix, archives and SBOMs run on push to main and on the release PR (head
