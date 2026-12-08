@@ -19,11 +19,11 @@
       "datasourceTemplate": "go"
     },
     {
-      "description": "Bump the # renovate-annotated tooling pins in the justfile (#135).",
+      "description": "Track digest-pinned and version-pinned tool and container versions in justfile and semconv.just (#135, #1366).",
       "customType": "regex",
-      "managerFilePatterns": ["/^justfile$/"],
+      "managerFilePatterns": ["/^(?:justfile|semconv\\.just)$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[a-z_]+_version\\s*:=\\s*\\\"(?<currentValue>v[0-9.]+)\\\""
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n[a-z_]+_version := \"(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
       ]
     }
   ],

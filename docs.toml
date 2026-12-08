@@ -60,6 +60,7 @@ Collectors = [
     { Overview = "metrics/overview.md" },
     { "Complete Reference" = "metrics/metrics.md" },
     { "Self-Metrics" = "metrics/self-metrics.md" },
+    { "OTLP Telemetry Schema" = "telemetry.md" },
 ]
 
 [[site.nav]]

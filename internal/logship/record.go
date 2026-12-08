@@ -16,7 +16,11 @@
 // opt-in that costs the exporter nothing; see sink_otlp.go.
 package logship
 
-import "time"
+import (
+	"time"
+
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+)
 
 // Severity is an optional per-record severity. The zero value (SeverityInfo) is
 // used when a Source does not classify a line. Values map to OTLP/Loki severity
@@ -42,7 +46,7 @@ const (
 	// attrSource is namespaced (opnsense.source, not a bare "source") so the custom
 	// resource key can never collide with a semconv/Loki-reserved key. Promote it as
 	// `opnsense.source` in the tenant otlp_config. service.* stay semconv-standard.
-	attrSource            = "opnsense.source"
+	attrSource            = string(semconv.SourceKey)
 	attrServiceName       = "service.name"
 	attrServiceInstanceID = "service.instance.id"
 )
@@ -68,7 +72,7 @@ const (
 // and must set it under exactly this key — the OTLP sink only hoists THIS key onto
 // the resource, so a source using a bare "subsystem" literal would silently leave it
 // on the record, unpromotable. Set it via logship.AttrSubsystem, never a literal.
-const AttrSubsystem = "opnsense.subsystem"
+const AttrSubsystem = string(semconv.SubsystemKey)
 
 // reservedAttributeKeys is the set the pipeline defensively removes from every
 // Record.Attributes before shipping. Kept as a package var so tests assert the

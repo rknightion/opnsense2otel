@@ -1,5 +1,7 @@
 package logship
 
+import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+
 // AttrDeviceCategory and AttrInterface are the two SHAPE dimensions a Source may set
 // on a Record, alongside AttrSubsystem and AttrAction. Like those, the OTLP sink
 // HOISTS them off the record onto the OTLP resource, which is the only place Loki can
@@ -41,6 +43,6 @@ package logship
 // Adding a THIRD shape dimension means re-checking maxLogResources against
 // observedResourceCombos — the key count is a product, not a sum.
 const (
-	AttrDeviceCategory = "opnsense.device_category"
-	AttrInterface      = "opnsense.interface"
+	AttrDeviceCategory = string(semconv.DeviceCategoryKey)
+	AttrInterface      = string(semconv.InterfaceKey)
 )

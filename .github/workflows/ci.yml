@@ -262,6 +262,29 @@ jobs:
       - name: Verify dashboard coverage, regeneration freshness and manifest validity
         run: just grafana-check
 
+  semconv:
+    name: semconv check
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: rknightion/.github/.github/actions/setup-just@f103ce475506e7b7d9e1be3666fe09477bf5e381 # v1.45.2
+
+      - name: Verify Weaver registry and generated semconv files
+        run: just semconv-check </dev/null
+
   docker-build:
     needs: [changes]
     if: needs.changes.outputs.app == 'true'
@@ -552,7 +575,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # backlog freeze step reads the pull request file list
-    needs: [changes, repo-meta, build-test, lint, python-static, fuzz-smoke, docs, deployment-contracts, grafana, govulncheck, goreleaser-snapshot, docker-build, helm-validate, privacy-sweep, zizmor]
+    needs: [changes, repo-meta, build-test, lint, python-static, fuzz-smoke, docs, semconv, deployment-contracts, grafana, govulncheck, goreleaser-snapshot, docker-build, helm-validate, privacy-sweep, zizmor]
     steps:
       - name: Fail if any required job did not pass
         if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
@@ -572,7 +595,7 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           APP: ${{ needs.changes.outputs.app }}
-          SUITES: ${{ needs.build-test.result }} ${{ needs.fuzz-smoke.result }} ${{ needs.docs.result }} ${{ needs.deployment-contracts.result }} ${{ needs.grafana.result }} ${{ needs.docker-build.result }} ${{ needs.goreleaser-snapshot.result }} ${{ needs.helm-validate.result }}
+          SUITES: ${{ needs.build-test.result }} ${{ needs.fuzz-smoke.result }} ${{ needs.docs.result }} ${{ needs.semconv.result }} ${{ needs.deployment-contracts.result }} ${{ needs.grafana.result }} ${{ needs.docker-build.result }} ${{ needs.goreleaser-snapshot.result }} ${{ needs.helm-validate.result }}
         run: |
           if [[ "$CHANGES" != success || ( "$APP" != true && "$APP" != false ) ]]; then
             echo "::error::changes gave no verdict (result $CHANGES, app '$APP')"

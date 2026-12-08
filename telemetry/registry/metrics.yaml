@@ -1,0 +1,12 @@
+groups:
+  - id: metric.up
+    type: metric
+    metric_name: up
+    stability: development
+    brief: >-
+      Whether the opnsense2otel is alive (always 1 while it is exporting).
+      Push-mode equivalent of the target `up` series a Prometheus server synthesizes on scrape;
+      exported only over OTLP. Absence/staleness signals the exporter is down.
+      Firewall reachability is reported separately by opnsense_up.
+    instrument: gauge
+    unit: "1"
