@@ -1,11 +1,12 @@
 package opnsense
 
 import (
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 )
 
 // Interface link-state values. The OPNsense/FreeBSD kernel link state is

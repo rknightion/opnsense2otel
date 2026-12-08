@@ -16,38 +16,6 @@ import (
 	"github.com/rknightion/opnsense2otel/v5/internal/options"
 )
 
-type selfLogHandlerSink struct {
-	mu      sync.Mutex
-	entries []Entry
-	err     error
-	tries   int
-}
-
-func (s *selfLogHandlerSink) Emit(_ context.Context, batch []Entry) SinkResult {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.tries++
-	if s.err != nil {
-		return retryResult(batch, s.err)
-	}
-	s.entries = append(s.entries, batch...)
-	return ackedResult(batch)
-}
-
-func (s *selfLogHandlerSink) Shutdown(context.Context) error { return nil }
-
-func (s *selfLogHandlerSink) got() []Entry {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return append([]Entry(nil), s.entries...)
-}
-
-func (s *selfLogHandlerSink) attempts() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.tries
-}
-
 func TestSelfLogHandlerConvertsRecordForTheOTLPPipeline(t *testing.T) {
 	var stderr slog.Handler = slog.NewTextHandler(io.Discard, nil)
 	h := NewSelfLogHandler(stderr)

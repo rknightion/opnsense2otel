@@ -793,29 +793,6 @@ func signalled(ch chan struct{}) bool {
 
 // --- reconstructing ifinfo order (#363) -------------------------------------
 
-// The pair that broke #361's assumption, captured live on 2026-07-24 after a
-// PPPoE reconnect. get_interface_config is in ATTACH order, so the recreated
-// pppoe0 is last; ifinfo sorts by kernel index, so it is back at 15. The netgraph
-// hook proved ifinfo right: rc.d/netflow re-derived it as iface15.
-func bouncedAttachOrder() []string {
-	return []string{
-		"ixl0", "ixl1", "ixl2", "ixl3", "igb0", "igb1", "lo0", "enc0",
-		"pflog0", "pfsync0", "ixl0_vlan100", "ixl0_vlan25", "ixl0_vlan50",
-		"zen0", "tailscale0", "pppoe0",
-	}
-}
-
-// bouncedStated is what traffic/interface reports: an index for the CONFIGURED
-// interfaces only. The unconfigured remainder has none, which is the whole
-// difficulty — and also why it works, since only a configured interface can be
-// destroyed and recreated at runtime.
-func bouncedStated() map[string]uint32 {
-	return map[string]uint32{
-		"ixl0": 1, "ixl1": 2, "ixl0_vlan100": 11, "ixl0_vlan25": 12,
-		"ixl0_vlan50": 13, "zen0": 14, "pppoe0": 15, "tailscale0": 16,
-	}
-}
-
 func ifinfoTruth() []string {
 	return []string{
 		"ixl0", "ixl1", "ixl2", "ixl3", "igb0", "igb1", "lo0", "enc0",

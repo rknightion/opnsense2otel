@@ -25,7 +25,7 @@ func TestAvailabilityProbeTableIsWellFormed(t *testing.T) {
 
 	gated := make(map[opnsense.EndpointName]bool)
 	for _, name := range opnsense.PluginGatedEndpoints() {
-		gated[opnsense.EndpointName(name)] = true
+		gated[name] = true
 	}
 
 	seen := make(map[string]bool, len(featureAvailabilityProbes))

@@ -87,12 +87,9 @@ The version is embedded at build time via `-ldflags -X main.version=...`. The `v
 
 ### Linters
 
-The project uses `golangci-lint` with:
+The project uses `golangci-lint` v2 (`default: standard`, plus `bodyclose`, `depguard`, `errorlint`, `forbidigo`, `gosec`, `misspell`, `revive`, `unconvert`, and `gofmt`/`goimports`) alongside `deadcode -test ./...`.
 
-- `gosec`, `misspell`, and `revive` enabled
-- `unused` disabled
-
-Linting runs in CI. Locally, `just fmt` rewrites formatting and `just lint` runs the pinned repo-local linter without rewriting source.
+Linting runs in CI. Locally, `just fmt` rewrites formatting and `just lint` runs the pinned repo-local linters and `deadcode` without rewriting source.
 
 ### Commit messages
 

@@ -2,9 +2,10 @@ package opnsense
 
 import (
 	"encoding/json"
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 	"strconv"
 	"strings"
+
+	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 )
 
 const fetchOpenVPNPayload = `{"current":1,"rowCount":-1,"sort":{},"searchPhrase":""}`

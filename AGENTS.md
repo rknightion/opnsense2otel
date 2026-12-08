@@ -188,7 +188,7 @@ What a review pass should look for:
 - `version.txt` and `CHANGELOG.md` are managed by release-please from conventional commits. There is
   no "changes from upstream" list to maintain - the README carries a short hard-fork notice and
   nothing else.
-- `misspell` and `revive` are on, `unused` is off, deliberately.
+- Go linting follows the shared v2 baseline (`default: standard` including `unused`, plus `bodyclose`, `depguard`, `errorlint`, `forbidigo`, `gosec`, `misspell`, `revive`, `unconvert`, `gofmt`, `goimports`) and `deadcode -test ./...` via `just lint`.
 - Never hand-edit generated output: content between `<!-- docgen:begin/end -->` markers, the
   docgen-generated doc pages, `grafana/dashboard*.json`, or the alert manifests. Edit the builder and
   run the generator.

@@ -372,10 +372,6 @@ type limitedListener struct {
 	m   *metrics
 }
 
-func newLimitedListener(ln net.Listener, max int) net.Listener {
-	return newLimitedListenerWithMetrics(ln, max, nil)
-}
-
 func newLimitedListenerWithMetrics(ln net.Listener, max int, m *metrics) net.Listener {
 	return &limitedListener{Listener: ln, sem: make(chan struct{}, max), m: m}
 }

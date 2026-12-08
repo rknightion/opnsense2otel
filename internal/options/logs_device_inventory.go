@@ -14,16 +14,9 @@ var logsConfigSnapshotDevicesEnabled = kingpin.Flag(
 		"heartbeat.",
 ).Envar("OPN2OTEL_LOGS_CONFIG_SNAPSHOT_DEVICES_ENABLED").Default("false").Bool()
 
-// LogsConfigSnapshotDeviceInventoryEnabled reports whether the device-inventory
+// LogsConfigSnapshotDevicesEnabled reports whether the device-inventory
 // configstate family is enabled. It does not imply --logs.enabled or any other
 // snapshot family.
 func LogsConfigSnapshotDevicesEnabled() bool {
 	return *logsConfigSnapshotDevicesEnabled
-}
-
-// LogsConfigSnapshotDeviceInventoryEnabled is retained as a descriptive alias
-// for callers that name the family rather than the frozen flag segment. The
-// public CLI/env contract is LogsConfigSnapshotDevicesEnabled above.
-func LogsConfigSnapshotDeviceInventoryEnabled() bool {
-	return LogsConfigSnapshotDevicesEnabled()
 }

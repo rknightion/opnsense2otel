@@ -52,18 +52,6 @@ func Netflow() (NetflowConfig, error) {
 	return cfg, nil
 }
 
-// NetflowWorkers returns the resolved worker count. Callers that need startup
-// validation should use Netflow, not this convenience accessor.
-func NetflowWorkers() int {
-	return netflowWorkersValue()
-}
-
-// NetflowQueueSize returns the resolved queue depth. Callers that need startup
-// validation should use Netflow, not this convenience accessor.
-func NetflowQueueSize() int {
-	return netflowQueueSizeValue()
-}
-
 func netflowWorkersValue() int {
 	if *flowNetflowWorkers == 0 {
 		return DefaultNetflowWorkers

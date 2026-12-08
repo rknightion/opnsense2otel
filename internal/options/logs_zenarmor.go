@@ -182,11 +182,6 @@ type ZenarmorConfig struct {
 	Warnings []string
 }
 
-// LogsZenarmorEnabled reports whether the receiver is switched on, without
-// resolving or validating the rest of the configuration. main uses it to decide
-// whether enrichment is wanted before the full config is built.
-func LogsZenarmorEnabled() bool { return *logsZenarmorEnabled }
-
 // LogsZenarmorEnrichWanted reports whether an enabled receiver also wants
 // enrichment. Kept separate from LogsZenarmor so main can answer "does anything
 // need the enrichment refresher?" without ordering constraints on config building.

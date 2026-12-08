@@ -33,7 +33,6 @@ type ipsecCollector struct {
 	phase1_bytes_out    *prometheus.Desc
 	phase1_packets_in   *prometheus.Desc
 	phase1_packets_out  *prometheus.Desc
-	phase2              *prometheus.Desc
 	phase2_install_time *prometheus.Desc
 	phase2_bytes_in     *prometheus.Desc
 	phase2_bytes_out    *prometheus.Desc

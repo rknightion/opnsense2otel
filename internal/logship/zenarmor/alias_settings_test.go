@@ -27,7 +27,7 @@ func serverWithMetrics(t *testing.T) (*httptest.Server, prometheus.Gatherer, *st
 	return srv, reg, &logbuf
 }
 
-func getBody(t *testing.T, url string) (*http.Response, []byte) {
+func getBody(t *testing.T, url string) (int, http.Header, []byte) {
 	t.Helper()
 	resp, err := http.Get(url) //nolint:noctx // test client
 	if err != nil {
@@ -35,7 +35,7 @@ func getBody(t *testing.T, url string) (*http.Response, []byte) {
 	}
 	b, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
-	return resp, b
+	return resp.StatusCode, resp.Header, b
 }
 
 // TestAliasProbeHandled: the hourly GET /<family>*/_alias probe is answered 200 {}
@@ -43,11 +43,11 @@ func getBody(t *testing.T, url string) (*http.Response, []byte) {
 func TestAliasProbeHandled(t *testing.T) {
 	srv, reg, logbuf := serverWithMetrics(t)
 
-	resp, body := getBody(t, srv.URL+"/zenarmor_0000000000_019695d7_conn%2A/_alias")
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	status, headers, body := getBody(t, srv.URL+"/zenarmor_0000000000_019695d7_conn%2A/_alias")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
 	}
-	if resp.Header.Get("X-Elastic-Product") != "Elasticsearch" {
+	if headers.Get("X-Elastic-Product") != "Elasticsearch" {
 		t.Fatal("missing product header")
 	}
 	var obj map[string]any
@@ -71,11 +71,11 @@ func TestSettingsProbeHandled(t *testing.T) {
 	srv, reg, logbuf := serverWithMetrics(t)
 
 	idx := "zenarmor_0000000000_019695d7_conn_write"
-	resp, body := getBody(t, srv.URL+"/"+idx+"/_settings")
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	status, headers, body := getBody(t, srv.URL+"/"+idx+"/_settings")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
 	}
-	if resp.Header.Get("X-Elastic-Product") != "Elasticsearch" {
+	if headers.Get("X-Elastic-Product") != "Elasticsearch" {
 		t.Fatal("missing product header")
 	}
 	var obj map[string]map[string]map[string]map[string]any
@@ -101,9 +101,9 @@ func TestSettingsProbeHandled(t *testing.T) {
 // falls through to unhandled — the two probe routes are the only ones added.
 func TestUnrelatedIndexPathStillUnhandled(t *testing.T) {
 	srv, reg, _ := serverWithMetrics(t)
-	resp, _ := getBody(t, srv.URL+"/some_index/_mapping")
-	if resp.StatusCode != http.StatusOK { // unhandled still answers 200 {}
-		t.Fatalf("status = %d", resp.StatusCode)
+	status, _, _ := getBody(t, srv.URL+"/some_index/_mapping")
+	if status != http.StatusOK { // unhandled still answers 200 {}
+		t.Fatalf("status = %d", status)
 	}
 	if n := rejectCount(t, reg, "unhandled_endpoint"); n != 1 {
 		t.Fatalf("unhandled_endpoint = %v, want 1 (an unmodelled sub-resource)", n)

@@ -171,7 +171,8 @@ func TestSlowBodyClientIsDisconnected(t *testing.T) {
 	// deadline and reports a timeout — which is the regression.
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	if _, err := conn.Read(make([]byte, 1)); err != nil {
-		if ne, ok := err.(net.Error); ok && ne.Timeout() {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
 			t.Fatal("server did not bound a stalled request body — the connection was still open after 5s")
 		}
 		// EOF / connection reset: the server closed it. That is the pass.
@@ -267,8 +268,11 @@ func TestLimitedListenerCountsConnectionCapRejection(t *testing.T) {
 	}
 	if _, err := second.Read(make([]byte, 1)); err == nil {
 		t.Fatal("the over-cap connection should have been closed")
-	} else if ne, ok := err.(net.Error); ok && ne.Timeout() {
-		t.Fatal("the over-cap connection was left open")
+	} else {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			t.Fatal("the over-cap connection was left open")
+		}
 	}
 
 	if err := held.Close(); err != nil {

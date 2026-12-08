@@ -1,10 +1,11 @@
 package opnsense
 
 import (
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 	"math"
 	"net"
 	"strings"
+
+	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 )
 
 // keaLeaseStats mirrors the top-level `stats` object OPNsense computes over
