@@ -1,5 +1,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+import 'semconv.just'
+
 binary_name := "opnsense2otel-local"
 tools_dir := justfile_directory() / ".tools"
 version := env('VERSION', `git describe --tags --always --dirty 2>/dev/null || echo dev`)

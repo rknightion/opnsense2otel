@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
@@ -655,10 +656,10 @@ func (s *otlpSink) loggerFor(ctx context.Context, key resourceKey) (*resourceLog
 	attrs := make([]attribute.KeyValue, 0, len(s.base)+5)
 	attrs = append(attrs, s.base...)
 	if key.source != "" {
-		attrs = append(attrs, attribute.String(attrSource, key.source))
+		attrs = append(attrs, semconv.SourceKey.String(key.source))
 	}
 	if key.subsystem != "" {
-		attrs = append(attrs, attribute.String(AttrSubsystem, key.subsystem))
+		attrs = append(attrs, semconv.SubsystemKey.String(key.subsystem))
 	}
 	// Only when set, for all three below: an absent value must stay ABSENT rather
 	// than become opnsense.action="" / opnsense.interface="". An empty string reads
@@ -667,13 +668,13 @@ func (s *otlpSink) loggerFor(ctx context.Context, key resourceKey) (*resourceLog
 	// and every syslog record (which has no device and no interface at all) would
 	// join one enormous empty-valued stream.
 	if key.action != "" {
-		attrs = append(attrs, attribute.String(AttrAction, key.action))
+		attrs = append(attrs, semconv.ActionKey.String(key.action))
 	}
 	if key.deviceCategory != "" {
-		attrs = append(attrs, attribute.String(AttrDeviceCategory, key.deviceCategory))
+		attrs = append(attrs, semconv.DeviceCategoryKey.String(key.deviceCategory))
 	}
 	if key.iface != "" {
-		attrs = append(attrs, attribute.String(AttrInterface, key.iface))
+		attrs = append(attrs, semconv.InterfaceKey.String(key.iface))
 	}
 	res, err := resource.New(ctx, resource.WithAttributes(attrs...))
 	if err != nil {

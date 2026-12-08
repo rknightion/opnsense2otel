@@ -1,5 +1,7 @@
 package logship
 
+import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+
 // AttrAction is the normalised, CODE-DEFINED disposition a Source may set on a
 // Record: did this firewall let the thing through, or stop it?
 //
@@ -21,7 +23,7 @@ package logship
 //  2. action multiplies the sink's resource-key count (source x subsystem x
 //     action) against maxLogResources. Binary keeps that budget affordable; a
 //     four- or five-value vocabulary would not, for no query benefit.
-const AttrAction = "opnsense.action"
+const AttrAction = string(semconv.ActionKey)
 
 // The complete AttrAction vocabulary. Anything else is a bug. Adding a third value
 // means re-checking the sink's maxLogResources budget.

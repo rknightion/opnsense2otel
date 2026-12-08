@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
 )
 
 // syntheticInstanceLabel is the instance label applied to the synthetic `up`
@@ -35,11 +36,11 @@ const syntheticInstanceLabel = "opnsense_instance"
 func newSyntheticUpGatherer(instance string) (prometheus.Gatherer, error) {
 	reg := prometheus.NewRegistry()
 	up := prometheus.NewGauge(prometheus.GaugeOpts{
-		Name: "up",
-		Help: "Whether the opnsense2otel is alive (always 1 while it is exporting). " +
-			"Push-mode equivalent of the target `up` series a Prometheus server synthesizes on scrape; " +
-			"exported only over OTLP. Absence/staleness signals the exporter is down. " +
-			"Firewall reachability is reported separately by opnsense_up.",
+		// Keep literal "up" so scripts/docgen/selfmetrics.go can statically confirm
+		// this OTLP-only gauge is outside the opnsense_exporter_* namespace;
+		// TestSemconvMetricAndAttributeParity pins it to semconv.UpName.
+		Name:        "up",
+		Help:        semconv.UpDescription,
 		ConstLabels: prometheus.Labels{syntheticInstanceLabel: instance},
 	})
 	up.Set(1)

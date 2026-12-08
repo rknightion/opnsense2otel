@@ -1,0 +1,38 @@
+groups:
+  - id: registry.opnsense
+    type: attribute_group
+    brief: Custom OTLP resource attributes defined by opnsense2otel for stream indexing.
+    attributes:
+      - id: opnsense.action
+        type:
+          members:
+            - id: pass
+              value: "pass"
+              brief: "Traffic or query was allowed."
+              stability: development
+            - id: block
+              value: "block"
+              brief: "Traffic, query or peer was blocked or dropped."
+              stability: development
+        stability: development
+        brief: "Normalised disposition across firewall, IDS, DNS and CrowdSec lanes."
+      - id: opnsense.device_category
+        type: string
+        stability: development
+        brief: "Clamped device category assigned by Zenarmor."
+        examples: ["laptop"]
+      - id: opnsense.interface
+        type: string
+        stability: development
+        brief: "Resolved OPNsense interface description."
+        examples: ["LAN"]
+      - id: opnsense.source
+        type: string
+        stability: development
+        brief: "Log source name that emitted the record."
+        examples: ["filterlog"]
+      - id: opnsense.subsystem
+        type: string
+        stability: development
+        brief: "Coarse code-defined subsystem grouping for the log record."
+        examples: ["firewall"]
