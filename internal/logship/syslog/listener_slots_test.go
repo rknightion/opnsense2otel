@@ -3,6 +3,7 @@ package syslog
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"net"
 	"testing"
 	"time"
@@ -104,8 +105,11 @@ func TestPlainTCPFloodCannotExhaustTLSBudget(t *testing.T) {
 	}
 	if _, err := second.Read(make([]byte, 1)); err == nil {
 		t.Fatal("the over-cap plaintext connection should have been closed")
-	} else if ne, ok := err.(net.Error); ok && ne.Timeout() {
-		t.Fatal("the over-cap plaintext connection was left open — MaxConns is not enforced on TCP")
+	} else {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			t.Fatal("the over-cap plaintext connection was left open — MaxConns is not enforced on TCP")
+		}
 	}
 
 	// And yet an mTLS sender still gets in.

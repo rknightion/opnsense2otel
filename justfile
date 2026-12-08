@@ -23,13 +23,15 @@ goreleaser_version := "v2.20.5"
 # renovate: datasource=github-releases depName=golangci/golangci-lint
 golangci_lint_version := "v2.15.0"
 export GOLANGCI_LINT_PIN := golangci_lint_version
+# renovate: datasource=go depName=golang.org/x/tools
+deadcode_version := "v0.53.0"
 
 # show the task surface
 default:
     @just --list
 
 # install locked development tooling and warm the Go module cache (idempotent)
-setup: _tool-go-licenses _tool-syft _tool-kubeconform _tool-govulncheck _tool-goreleaser _tool-golangci-lint
+setup: _tool-go-licenses _tool-syft _tool-kubeconform _tool-govulncheck _tool-goreleaser _tool-golangci-lint _tool-deadcode
     go mod download
     uv sync --locked
     @echo "setup: .tools populated, modules downloaded, Python tooling synced"
@@ -38,23 +40,29 @@ setup: _tool-go-licenses _tool-syft _tool-kubeconform _tool-govulncheck _tool-go
 
 # format Go sources, Python helpers and the justfile in place
 [group('check')]
-fmt:
-    gofmt -s -w $(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*')
+fmt: _tool-golangci-lint
+    {{ quote(tools_dir / "golangci-lint") }} fmt
     just --fmt
     uv run --locked ruff format grafana scripts tools --exclude '*.md'
 
 # verify formatting without writing
 [group('check')]
 [no-exit-message]
-fmt-check:
+fmt-check: _tool-golangci-lint
     just --fmt --check
-    @out=$(gofmt -s -l $(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*')); if [ -n "$out" ]; then echo "gofmt -s would rewrite:"; echo "$out"; exit 1; fi
+    {{ quote(tools_dir / "golangci-lint") }} fmt --diff
     uv run --locked ruff format --check grafana scripts tools --exclude '*.md'
 
-# run the pinned Go linter over every package (read-only)
+# report unreachable functions across the module including tests
 [group('check')]
 [no-exit-message]
-lint: _tool-golangci-lint
+deadcode: _tool-deadcode
+    @out=$({{ quote(tools_dir / "deadcode") }} -test ./...); if [ -n "$out" ]; then echo "deadcode found unreachable functions:"; echo "$out"; exit 1; fi
+
+# run the pinned Go linter and deadcode check over every package (read-only)
+[group('check')]
+[no-exit-message]
+lint: _tool-golangci-lint deadcode
     {{ quote(tools_dir / "golangci-lint") }} version
     {{ quote(tools_dir / "golangci-lint") }} run ./...
 
@@ -411,6 +419,11 @@ _tool-govulncheck:
 _tool-goreleaser:
     @mkdir -p '{{ tools_dir }}'
     @{ test -x '{{ tools_dir }}/goreleaser' && test "$(cat '{{ tools_dir }}/goreleaser.pin' 2>/dev/null)" = 'github.com/goreleaser/goreleaser/v2@{{ goreleaser_version }}' && '{{ tools_dir }}/goreleaser' --version >/dev/null 2>&1; } || { GOBIN='{{ tools_dir }}' go install github.com/goreleaser/goreleaser/v2@{{ goreleaser_version }} && printf '%s\n' 'github.com/goreleaser/goreleaser/v2@{{ goreleaser_version }}' > '{{ tools_dir }}/goreleaser.pin'; }
+
+[private]
+_tool-deadcode:
+    @mkdir -p '{{ tools_dir }}'
+    @{ test -x '{{ tools_dir }}/deadcode' && test "$(cat '{{ tools_dir }}/deadcode.pin' 2>/dev/null)" = 'golang.org/x/tools/cmd/deadcode@{{ deadcode_version }}' && '{{ tools_dir }}/deadcode' -help >/dev/null 2>&1; } || { GOBIN='{{ tools_dir }}' go install golang.org/x/tools/cmd/deadcode@{{ deadcode_version }} && printf '%s\n' 'golang.org/x/tools/cmd/deadcode@{{ deadcode_version }}' > '{{ tools_dir }}/deadcode.pin'; }
 
 # Emit release tool pins so CI and releases resolve the same versions.
 [private]

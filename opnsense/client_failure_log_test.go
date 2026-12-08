@@ -550,7 +550,7 @@ func TestStreamBodyReadKeepsErrorClass(t *testing.T) {
 				t.Errorf("n = %d, want the 3 bytes read alongside the error", n)
 			}
 			if tc.wantEOF {
-				if err != io.EOF {
+				if err != io.EOF { //nolint:errorlint // Asserts bare unwrapped io.EOF per io.Reader contract.
 					t.Fatalf("err = %v, want bare io.EOF", err)
 				}
 				return

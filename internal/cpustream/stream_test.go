@@ -3,6 +3,7 @@ package cpustream
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -307,7 +308,7 @@ func TestReadFramesHandlesSSEFraming(t *testing.T) {
 	err := readFrames(bufio.NewReader(strings.NewReader(body)), func(pct map[string]float64) {
 		got = append(got, pct)
 	})
-	if err != nil && err != io.EOF {
+	if err != nil && !errors.Is(err, io.EOF) {
 		t.Fatalf("readFrames: %v", err)
 	}
 	want := []float64{10, 20, 30}

@@ -1,8 +1,9 @@
 package collector
 
 import (
-	"github.com/prometheus/common/promslog"
 	"testing"
+
+	"github.com/prometheus/common/promslog"
 )
 
 func TestLogEventsCollector_WANEdgesAndTimestampPersist(t *testing.T) {

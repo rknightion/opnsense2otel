@@ -1,12 +1,13 @@
 package syslog
 
 import (
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
 	"net/netip"
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/rknightion/opnsense2otel/v5/internal/logship"
+	"github.com/rknightion/opnsense2otel/v5/internal/options"
 )
 
 func (f *fakeSink) ObservePPPLink(iface, event string, timestamp float64) bool {

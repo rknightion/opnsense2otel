@@ -654,9 +654,9 @@ func pinnedLintRecipeProblems(data []byte) []string {
 	if regexp.MustCompile(`(?i)\bv?[0-9]+\.[0-9]|@["']?v?[0-9]|@["']?latest`).MatchString(body) {
 		problems = append(problems, "justfile: _tool-golangci-lint holds a version literal or @latest")
 	}
-	lint, ok := recipeBody(data, regexp.MustCompile(`^lint: _tool-golangci-lint$`))
+	lint, ok := recipeBody(data, regexp.MustCompile(`^lint: _tool-golangci-lint deadcode$`))
 	if !ok {
-		return append(problems, "justfile: lint must depend on _tool-golangci-lint")
+		return append(problems, "justfile: lint must depend on _tool-golangci-lint and deadcode")
 	}
 	const binary = `{{ quote(tools_dir / "golangci-lint") }}`
 	want := []string{binary + " version", binary + " run ./..."}

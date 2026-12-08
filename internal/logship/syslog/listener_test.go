@@ -959,8 +959,11 @@ func TestListenerMaxConns(t *testing.T) {
 	buf := make([]byte, 1)
 	if _, err := second.Read(buf); err == nil {
 		t.Fatal("the over-cap connection should have been closed by the server")
-	} else if ne, ok := err.(net.Error); ok && ne.Timeout() {
-		t.Fatal("the over-cap connection was left open — MaxConns is not enforced")
+	} else {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			t.Fatal("the over-cap connection was left open — MaxConns is not enforced")
+		}
 	}
 }
 

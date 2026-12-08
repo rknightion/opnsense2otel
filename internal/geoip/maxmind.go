@@ -198,7 +198,7 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 
 	client := d.Client
 	if client == nil {
-		client = http.DefaultClient
+		client = &http.Client{Timeout: d.Timeout}
 	}
 	resp, err := client.Do(req)
 	if err != nil {

@@ -62,21 +62,6 @@ func (h *countingHandler) Handle(_ context.Context, r slog.Record) error {
 func (h *countingHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
 func (h *countingHandler) WithGroup(string) slog.Handler      { return h }
 
-func (h *countingHandler) count() int {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return len(h.msgs)
-}
-
-func (h *countingHandler) lastAttrs() map[string]string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if len(h.attr) == 0 {
-		return nil
-	}
-	return h.attr[len(h.attr)-1]
-}
-
 func (h *countingHandler) countWithAttr(key string) int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
