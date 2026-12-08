@@ -25,7 +25,7 @@ jobs:
         with:
           ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@f103ce475506e7b7d9e1be3666fe09477bf5e381 # v1.45.2
+      - uses: rknightion/.github/.github/actions/setup-just@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
       - name: Resolve pinned go-licenses version + module
         id: pin
         run: |
@@ -117,7 +117,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - uses: rknightion/.github/.github/actions/setup-just@f103ce475506e7b7d9e1be3666fe09477bf5e381 # v1.45.2
+      - uses: rknightion/.github/.github/actions/setup-just@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
       # Only go-licenses notices here; the shared reusable already generates +
       # attaches the image SPDX+CycloneDX SBOMs (same filenames — don't double-upload).
       - name: Generate + attach third-party notices
