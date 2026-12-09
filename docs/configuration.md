@@ -440,10 +440,12 @@ and liveness alerts (`up == 0`, `absent(up)`) key off it. In **OTLP push mode th
 is no scraper**, so nothing generates that series and those alerts silently stop
 working.
 
-To keep them working, the exporter emits its own `up` series, but **only over
+For push-mode liveness, the exporter emits its own `up` series, but **only over
 OTLP**: a gauge fixed at `1` while the exporter is running and exporting, labelled
 with `opnsense_instance`. When the exporter stops, it stops pushing and the series
 goes stale/absent - exactly the signal an `absent(up)` (or staleness) alert needs.
+An `up == 0` alert alone does not fire when the pushed series disappears. Use an
+absence or staleness alert to detect that case.
 This mirrors Prometheus target-up semantics: `up` reports whether the **exporter**
 is alive, not whether the firewall behind it is healthy (that is
 [`opnsense_up`](metrics/metrics.md), which reflects OPNsense API reachability).
