@@ -26,7 +26,7 @@ goreleaser_version := "v2.20.5"
 golangci_lint_version := "v2.16.0"
 export GOLANGCI_LINT_PIN := golangci_lint_version
 # renovate: datasource=go depName=golang.org/x/tools
-deadcode_version := "v0.53.0"
+deadcode_version := "v0.54.0"
 
 # show the task surface
 default:
