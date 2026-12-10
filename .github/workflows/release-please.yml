@@ -113,7 +113,7 @@ jobs:
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       qualify-release-tag: true
-      go-version: "1.27.4"
+      go-version: "1.27.5"
       install-cosign: true # keyless-sign the checksums (see .goreleaser.yml signs:)
       goreleaser-version: ${{ needs.tool-pins.outputs.goreleaser }}
       pre-cmd: "go install github.com/anchore/syft/cmd/syft@${{ needs.tool-pins.outputs.syft }}" # archive SBOMs
