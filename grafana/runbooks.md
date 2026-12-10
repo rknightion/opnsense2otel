@@ -832,12 +832,12 @@ time() - opnsense_log_events_dhcp6c_address_updated_timestamp_seconds
 
 **Expression:**
 ```promql
-sum by (reason, opnsense_instance) (rate(opnsense_log_events_dhcp6_alloc_fail_total[5m]))
+sum by (reason, opnsense_instance) (rate(opnsense_log_events_dhcp6_alloc_fail_total{reason!="no_pools"}[5m]))
 ```
 
 **What it measures:** Rate of failed DHCPv6 transactions reported by kea-dhcp6, by reason. Counted once per transaction (one DUID and tid): kea emits up to three lines per failure sharing a tid and only the cause line is counted, and a client that retransmits the same refused SOLICIT is not counted again. The exporter remembers each counted transaction for 2h after its last sighting (4096 at most). A device restart picks a new tid and counts once.
 
-**Threshold & window:** gt 0 on a 5m window, sustained for 30m. The pending period deliberately EXCEEDS the window (#594): a lone refusal keeps a rate window non-empty for the width of that window, so a pending period shorter than the window fires on a single event. Requiring every rolling 5m window to be non-empty for 30m straight means a real stuck pool fires while an occasional refusal does not. Since #1202 the counter does not tick on retransmissions either, so a refused client retrying the same transaction for hours (a Thread border router with no pd-pools to be given) adds one count when it first asks and one per device restart, and leaves the rule in Normal the rest of the time. Only a steady stream of DIFFERENT failed transactions holds the window non-empty for the full 30m.
+**Threshold & window:** gt 0 on a 5m window, sustained for 30m, on every reason except no_pools (excluded: this firewall deliberately has no pd-pools, so Thread border router prefix requests always produce it; see the opnsense AGENTS notes). The pending period deliberately EXCEEDS the window (#594): a lone refusal keeps a rate window non-empty for the width of that window, so a pending period shorter than the window fires on a single event. Requiring every rolling 5m window to be non-empty for 30m straight means a real stuck pool fires while an occasional refusal does not. Since #1202 the counter does not tick on retransmissions either, so a refused client retrying the same transaction for hours (a Thread border router with no pd-pools to be given) adds one count when it first asks and one per device restart, and leaves the rule in Normal the rest of the time. Only a steady stream of DIFFERENT failed transactions holds the window non-empty for the full 30m.
 
 **Absent / no-data semantics:** Default noDataState (Ok). No series means kea-dhcp6 has refused nothing, which is the normal state.
 
@@ -861,8 +861,8 @@ sum by (reason, opnsense_instance) (rate(opnsense_log_events_dhcp6_alloc_fail_to
 
 ## OPNsenseDHCP6ClientsStuckInSolicit
 
-**Severity:** warning  
-**Pending window:** 30m0s  
+**Severity:** info  
+**Pending window:** 120m0s  
 **Rule name:** `opnsense-dhcp6-clients-stuck-in-solicit`
 
 **Expression:**
@@ -872,7 +872,7 @@ max by (opnsense_instance) (opnsense_log_events_dhcp6_solicit_stuck_clients)
 
 **What it measures:** The number of distinct DHCPv6 clients (by DUID) kea-dhcp6 has advertised an address to under one transaction id, advertised again under the same id at least 10 minutes after the first advertisement, and has not allocated or renewed a lease for since. The gauge is evaluated at scrape time: a client leaves the count on its next ALLOC, RENEW or REUSE, or 2h after its last such sighting (a client that stays stuck retransmits roughly hourly, so it keeps refreshing it). A normal exchange (milliseconds) and a quick retransmission (seconds) never count. The DUID is never a label.
 
-**Threshold & window:** gt 0 sustained for 30m. The 10 minute advertisement gap is already in the metric, so for_min only needs to ride out a client that recovers shortly after it is counted, not to prove persistence. The gauge never exceeds the number of DHCPv6 clients, so any positive value is a real client without an address. A gauge, not a rate: it needs no window shorter than the pending period.
+**Threshold & window:** gt 2 sustained for 2h, severity info. One to two stuck clients are routinely Apple or private-MAC Wi-Fi devices whose IPv4 works and which recover by themselves (the old gt 0 for 30m fired on 5 of 7 days for them), so only a cluster of three or more for two hours is worth a look; a lone stuck client still shows in the gauge and the DHCPv6 dashboard panel. The 10 minute advertisement gap is already in the metric. A gauge, not a rate: it needs no window shorter than the pending period.
 
 **Absent / no-data semantics:** Default noDataState (Ok). The exporter emits the series (0 when nothing is stuck) whenever the log-events collector is on; no series means the collector is disabled or kea-dhcp6 syslog is not being received, in which case this rule cannot see anything.
 
