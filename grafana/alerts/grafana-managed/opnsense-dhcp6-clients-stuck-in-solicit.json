@@ -14,16 +14,16 @@
     "title": "OPNsenseDHCP6ClientsStuckInSolicit",
     "noDataState": "Ok",
     "execErrState": "Error",
-    "for": "30m0s",
+    "for": "120m0s",
     "trigger": {
       "interval": "1m"
     },
     "labels": {
-      "severity": "warning"
+      "severity": "info"
     },
     "annotations": {
       "summary": "OPNsense DHCPv6 clients are stuck in SOLICIT and have no address ({{ $labels.opnsense_instance }})",
-      "description": "At least one DHCPv6 client has been retransmitting the same SOLICIT for over 30m: kea advertised it an address, kea advertised the same transaction again 10 minutes or more later, and the client has never sent the REQUEST that would take the address. Nothing is refused, so OPNsenseDHCP6AllocationFailures cannot see this. The usual cause is that the router cannot resolve the client's new link-local address by neighbour discovery, so the unicast ADVERTISE is dropped and the client sits with no IPv6 address.",
+      "description": "More than two DHCPv6 clients have been retransmitting the same SOLICIT for over 2h: kea advertised it an address, kea advertised the same transaction again 10 minutes or more later, and the client has never sent the REQUEST that would take the address. Nothing is refused, so OPNsenseDHCP6AllocationFailures cannot see this. The usual cause is that the router cannot resolve the client's new link-local address by neighbour discovery, so the unicast ADVERTISE is dropped and the client sits with no IPv6 address.",
       "runbook_url": "https://github.com/rknightion/opnsense2otel/blob/main/grafana/runbooks.md#opnsensedhcp6clientsstuckinsolicit",
       "__dashboardUid__": "opnsense-exporter",
       "__panelId__": "337"
@@ -65,8 +65,8 @@
               "evaluator": {
                 "type": "gt",
                 "params": [
-                  0,
-                  0
+                  2,
+                  2
                 ]
               },
               "operator": {

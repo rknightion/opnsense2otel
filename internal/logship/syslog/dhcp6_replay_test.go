@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ const allocFailRuleManifest = "../../../grafana/alerts/grafana-managed/opnsense-
 // allocFailRule is the part of the committed rule the replay evaluates: the window of
 // its rate() and its pending period, read from the manifest so the test cannot drift
 // from the rule it claims to exercise.
-func allocFailRule(t *testing.T) (window, pending time.Duration) {
+func allocFailRule(t *testing.T) (window, pending time.Duration, excluded []string) {
 	t.Helper()
 	raw, err := os.ReadFile(allocFailRuleManifest)
 	if err != nil {
@@ -43,17 +44,21 @@ func allocFailRule(t *testing.T) (window, pending time.Duration) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		t.Fatalf("parse rule manifest: %v", err)
 	}
-	m := regexp.MustCompile(`rate\([a-z0-9_]+\[(\d+[smh])\]\)`).FindStringSubmatch(doc.Spec.Expressions.A.Model.Expr)
+	// rate(metric[window]) or rate(metric{matchers}[window]); the matchers may exclude reasons.
+	m := regexp.MustCompile(`rate\([a-z0-9_]+(?:\{([^}]*)\})?\[(\d+[smh])\]\)`).FindStringSubmatch(doc.Spec.Expressions.A.Model.Expr)
 	if m == nil {
 		t.Fatalf("no rate window in %q", doc.Spec.Expressions.A.Model.Expr)
 	}
-	if window, err = time.ParseDuration(m[1]); err != nil {
+	for _, ex := range regexp.MustCompile(`reason!="([a-z_]+)"`).FindAllStringSubmatch(m[1], -1) {
+		excluded = append(excluded, ex[1])
+	}
+	if window, err = time.ParseDuration(m[2]); err != nil {
 		t.Fatal(err)
 	}
 	if pending, err = time.ParseDuration(doc.Spec.For); err != nil {
 		t.Fatal(err)
 	}
-	return window, pending
+	return window, pending, excluded
 }
 
 type replayEvent struct {
@@ -90,9 +95,10 @@ func breachRuns(increments []time.Time, start, end time.Time, window time.Durati
 }
 
 // replayCounts feeds events in time order through one deriver and returns when the
-// alloc-fail counter incremented. tracker nil replays the pre-#1202 behaviour (count
-// every cause line).
-func replayCounts(t *testing.T, tr *dhcp6Tracker, events []replayEvent) []time.Time {
+// alloc-fail counter incremented for a reason the rule counts (excluded reasons are
+// dropped, as the rule's label matcher drops them). tracker nil replays the pre-#1202
+// behaviour (count every cause line).
+func replayCounts(t *testing.T, tr *dhcp6Tracker, events []replayEvent, excluded []string) []time.Time {
 	t.Helper()
 	sort.SliceStable(events, func(i, j int) bool { return events[i].at.Before(events[j].at) })
 	sink := &fakeSink{}
@@ -100,8 +106,11 @@ func replayCounts(t *testing.T, tr *dhcp6Tracker, events []replayEvent) []time.T
 	for _, e := range events {
 		before := len(callsOf(sink, "dhcp6_alloc_fail"))
 		feedDHCP6(t, sink, tr, e.at, e.line)
-		if len(callsOf(sink, "dhcp6_alloc_fail")) > before {
-			out = append(out, e.at)
+		calls := callsOf(sink, "dhcp6_alloc_fail")
+		for _, c := range calls[before:] {
+			if !slices.Contains(excluded, c.args[0]) {
+				out = append(out, e.at)
+			}
 		}
 	}
 	return out
@@ -125,7 +134,7 @@ func retransmitOffsets() []time.Duration {
 // and retransmit the same tid hourly; one of them then restarts and starts a new
 // transaction. The day-long refusal of those is not a lease outage.
 func TestDHCP6AllocFailReplayBorderRoutersDoNotHoldThePendingState(t *testing.T) {
-	window, pending := allocFailRule(t)
+	window, pending, excluded := allocFailRule(t)
 	start := time.Date(2026, 8, 14, 2, 0, 0, 0, time.UTC)
 	end := start.Add(18 * time.Hour)
 
@@ -137,17 +146,17 @@ func TestDHCP6AllocFailReplayBorderRoutersDoNotHoldThePendingState(t *testing.T)
 		first := start.Add(time.Duration(i*11) * time.Minute)
 		tid := fmt.Sprintf("0x%x", 0x2edf40+i)
 		for _, off := range retransmitOffsets() {
-			events = append(events, replayEvent{first.Add(off), keaNoPools(routers[i], tid)})
+			events = append(events, replayEvent{first.Add(off), keaExhausted(routers[i], tid)})
 		}
 	}
 	// One restart: router 0 comes back with a new tid six hours in and walks the whole
 	// backoff ladder again.
 	restart := start.Add(6 * time.Hour)
 	for _, off := range retransmitOffsets() {
-		events = append(events, replayEvent{restart.Add(off), keaNoPools(routers[0], "0x7c0de1")})
+		events = append(events, replayEvent{restart.Add(off), keaExhausted(routers[0], "0x7c0de1")})
 	}
 
-	counted := replayCounts(t, newDHCP6Tracker(), append([]replayEvent(nil), events...))
+	counted := replayCounts(t, newDHCP6Tracker(), append([]replayEvent(nil), events...), excluded)
 	if len(counted) != 6 {
 		t.Fatalf("counted %d failures, want 6 (five transactions and one restart): %v", len(counted), counted)
 	}
@@ -169,7 +178,7 @@ func TestDHCP6AllocFailReplayBorderRoutersDoNotHoldThePendingState(t *testing.T)
 
 	// The old behaviour, for contrast: counting every cause line keeps the rule breached
 	// all day. (Guards against this test passing because the replay was empty.)
-	old := replayCounts(t, nil, events)
+	old := replayCounts(t, nil, events, excluded)
 	if len(old) <= 6*10 {
 		t.Fatalf("the stateless replay counted only %d lines; the replay does not exercise retransmissions", len(old))
 	}
@@ -182,20 +191,51 @@ func TestDHCP6AllocFailReplayBorderRoutersDoNotHoldThePendingState(t *testing.T)
 // missing address pool: every client fails, each with its own tid) still holds the rule
 // breached for longer than its pending period, so it still fires.
 func TestDHCP6AllocFailReplayDistinctTransactionsStillFire(t *testing.T) {
-	window, pending := allocFailRule(t)
+	window, pending, excluded := allocFailRule(t)
 	start := time.Date(2026, 8, 14, 2, 0, 0, 0, time.UTC)
 	var events []replayEvent
 	for i := 0; i < int(pending/time.Minute)+10; i++ {
 		// A different client with a different tid every two minutes.
 		duid := fmt.Sprintf("00:01:00:01:ff:ff:ff:ff:04:00:00:00:%02x:%02x", i>>8, i&0xff)
-		events = append(events, replayEvent{start.Add(time.Duration(i) * 2 * time.Minute), keaNoPools(duid, fmt.Sprintf("0x%x", 0x100000+i))})
+		events = append(events, replayEvent{start.Add(time.Duration(i) * 2 * time.Minute), keaExhausted(duid, fmt.Sprintf("0x%x", 0x100000+i))})
 	}
-	counted := replayCounts(t, newDHCP6Tracker(), events)
+	counted := replayCounts(t, newDHCP6Tracker(), events, excluded)
 	if len(counted) != len(events) {
 		t.Fatalf("counted %d of %d distinct failed transactions", len(counted), len(events))
 	}
 	longest, _ := breachRuns(counted, start, start.Add(time.Duration(len(events))*2*time.Minute), window)
 	if longest <= pending {
 		t.Fatalf("continuous refusal of distinct transactions breached for only %v, want more than the %v pending period", longest, pending)
+	}
+}
+
+// keaExhausted is the bare ALLOC_FAIL cause line: pools were tried and every candidate
+// address was taken, the reason the rule counts.
+func keaExhausted(duid, tid string) string {
+	return "WARN  [kea-dhcp6.alloc-engine.0x4b6ab5a79810] ALLOC_ENGINE_V6_ALLOC_FAIL duid=[" + duid + "], [no hwaddr info], tid=" + tid + ": failed to allocate an IPv6 lease after 3 attempt(s)"
+}
+
+// The rule excludes reason="no_pools" (by design here: kea has no pd-pools, so every
+// IA_PD-only SOLICIT is refused). A day of those must never breach it, while the same
+// replay still shows the exporter counting them.
+func TestDHCP6AllocFailReplayNoPoolsIsExcludedFromTheRule(t *testing.T) {
+	window, _, excluded := allocFailRule(t)
+	if !slices.Contains(excluded, keaAllocFailReasonNoPools) {
+		t.Fatalf("rule excludes %v, want it to exclude %q", excluded, keaAllocFailReasonNoPools)
+	}
+	start := time.Date(2026, 8, 14, 2, 0, 0, 0, time.UTC)
+	var events []replayEvent
+	for _, off := range retransmitOffsets() {
+		events = append(events, replayEvent{start.Add(off), keaNoPools("00:01:00:01:ee:ee:ee:ee:03:00:00:00:00:01", "0x2edf40")})
+	}
+	if got := replayCounts(t, nil, append([]replayEvent(nil), events...), nil); len(got) == 0 {
+		t.Fatal("the exporter counted no no_pools failures, so this replay proves nothing")
+	}
+	counted := replayCounts(t, nil, events, excluded)
+	if len(counted) != 0 {
+		t.Fatalf("%d no_pools failures reach the rule, want 0", len(counted))
+	}
+	if l, _ := breachRuns(counted, start, start.Add(18*time.Hour), window); l != 0 {
+		t.Fatalf("no_pools held the rule breached for %v", l)
 	}
 }

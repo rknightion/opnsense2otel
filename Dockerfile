@@ -1,6 +1,6 @@
 # Digest-pinned builder (matches the pinned distroless runtime below) so a mutable-tag
 # push can't slip an unreviewed builder image into a release build (#148). Digest is the
-# multi-arch index for golang:1.27.4-alpine; Renovate keeps it fresh (pinDigests, renovate.json).
+# multi-arch index for golang:1.27.5-alpine; Renovate keeps it fresh (pinDigests, renovate.json).
 FROM --platform=${BUILDPLATFORM:-linux/amd64} mirror.gcr.io/library/golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS build
 
 # Refresh trust before any build-time network access; the pinned builder predates the CA fix.
