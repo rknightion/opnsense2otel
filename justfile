@@ -21,7 +21,7 @@ kubeconform_version := "v0.8.0"
 # renovate: datasource=go depName=golang.org/x/vuln
 govulncheck_version := "v1.10.0"
 # renovate: datasource=go depName=github.com/goreleaser/goreleaser/v2
-goreleaser_version := "v2.20.5"
+goreleaser_version := "v2.20.6"
 # renovate: datasource=github-releases depName=golangci/golangci-lint
 golangci_lint_version := "v2.16.0"
 export GOLANGCI_LINT_PIN := golangci_lint_version
