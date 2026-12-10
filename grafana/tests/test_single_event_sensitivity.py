@@ -318,7 +318,7 @@ class DHCP6ClientsStuckInSolicitTest(unittest.TestCase):
     A client advertised an address whose unicast ADVERTISE never reaches it retransmits
     the same SOLICIT for hours with no IPv6 address, and nothing fails. The gauge
     `opnsense_log_events_dhcp6_solicit_stuck_clients` counts those clients; the rule
-    pages on it above 0 for 30m. It is a gauge, not a rate, so the windowed sweep above
+    fires (info) on it above 2 for 2h. It is a gauge, not a rate, so the windowed sweep above
     does not classify it. The same property is stated here directly: one scrape that sees
     a stuck client, or a client that recovers inside the pending period, never pages, and
     a client that stays stuck does.
@@ -338,19 +338,19 @@ class DHCP6ClientsStuckInSolicitTest(unittest.TestCase):
         self.assertNotIn(self.TITLE, WINDOWED)
 
     def test_one_scrape_with_a_stuck_client_never_pages(self):
-        timeline = [{"fw1": 1}] + [{"fw1": 0} for _ in range(5)]
+        timeline = [{"fw1": 3}] + [{"fw1": 0} for _ in range(5)]
         states = ruleeval.evaluate(self.rule, timeline)
         self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states])
 
     def test_a_client_that_recovers_inside_the_pending_period_never_pages(self):
         pending_ticks = self.rule.for_seconds // self.rule.interval_seconds
-        timeline = [{"fw1": 1} for _ in range(pending_ticks - 1)] + [{"fw1": 0} for _ in range(5)]
+        timeline = [{"fw1": 3} for _ in range(pending_ticks - 1)] + [{"fw1": 0} for _ in range(5)]
         states = ruleeval.evaluate(self.rule, timeline)
         self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states])
 
     def test_a_gauge_that_flaps_never_pages(self):
         timeline = [
-            {"fw1": 1 if i % 2 == 0 else 0}
+            {"fw1": 3 if i % 2 == 0 else 0}
             for i in range(4 * self.rule.for_seconds // self.rule.interval_seconds)
         ]
         states = ruleeval.evaluate(self.rule, timeline)
@@ -358,8 +358,18 @@ class DHCP6ClientsStuckInSolicitTest(unittest.TestCase):
 
     def test_a_client_that_stays_stuck_fires(self):
         ticks = self.rule.for_seconds // self.rule.interval_seconds + 2
-        states = ruleeval.evaluate(self.rule, [{"fw1": 1} for _ in range(ticks)])
+        states = ruleeval.evaluate(self.rule, [{"fw1": 3} for _ in range(ticks)])
         self.assertEqual(states[-1].states.get("fw1"), ALERTING)
+
+    def test_one_or_two_stuck_clients_never_page_however_long(self):
+        # Apple/private-MAC Wi-Fi clients with working IPv4 sit here for days.
+        ticks = 4 * self.rule.for_seconds // self.rule.interval_seconds
+        for stuck in (1, 2):
+            states = ruleeval.evaluate(self.rule, [{"fw1": stuck} for _ in range(ticks)])
+            self.assertNotIn(ALERTING, [s.states.get("fw1") for s in states], stuck)
+
+    def test_it_is_informational_and_waits_two_hours(self):
+        self.assertEqual(self.rule.for_seconds, 2 * 3600)
 
     def test_a_healthy_zero_never_pages(self):
         ticks = 4 * self.rule.for_seconds // self.rule.interval_seconds
