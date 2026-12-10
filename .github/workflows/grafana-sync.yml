@@ -70,7 +70,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
+      - uses: rknightion/.github/.github/actions/setup-uv@935b50d64be47c30ac44d81831571ee35a6c76e2 # v1.48.0
       - run: uv sync --locked
 
       # The default GITHUB_TOKEN cannot write to another repository. This used to be
@@ -83,7 +83,7 @@ jobs:
       # note this lane pushes commits rather than firing a repository_dispatch.
       - name: Mint a scoped GitSync token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
+        uses: rknightion/.github/.github/actions/broker-token@935b50d64be47c30ac44d81831571ee35a6c76e2 # v1.48.0
         with:
           permission-set: gitsync
           # One shared permission set — all three publisher repos target the same hub
@@ -179,7 +179,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
+      - uses: rknightion/.github/.github/actions/setup-uv@935b50d64be47c30ac44d81831571ee35a6c76e2 # v1.48.0
       - run: uv sync --locked
 
       - name: install gcx
