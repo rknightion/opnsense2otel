@@ -19,7 +19,7 @@ syft_version := "v1.57.2"
 # renovate: datasource=github-releases depName=yannh/kubeconform
 kubeconform_version := "v0.8.0"
 # renovate: datasource=go depName=golang.org/x/vuln
-govulncheck_version := "v1.10.0"
+govulncheck_version := "v1.11.0"
 # renovate: datasource=go depName=github.com/goreleaser/goreleaser/v2
 goreleaser_version := "v2.20.6"
 # renovate: datasource=github-releases depName=golangci/golangci-lint
