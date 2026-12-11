@@ -348,6 +348,22 @@ opnsense_temperature_celsius > 75
 
 ## Alerting rules
 
+The DHCPv6 rules below depend on [metrics derived from received syslog](syslog-receiver.md#derived-metrics-and-sampling).
+To apply the bundled rules to an existing Grafana deployment, update the manifests
+using the [Grafana deployment instructions](https://github.com/rknightion/opnsense2otel/blob/main/grafana/README.md#alerts--recording-rules).
+
+The bundled Grafana-managed `OPNsenseDHCP6AllocationFailures` rule excludes
+`reason="no_pools"`. This includes missing address pools as well as prefix
+delegation pools, so a missing address pool will not trigger the rule. The
+exporter still counts these failures; monitor
+`opnsense_log_events_dhcp6_alloc_fail_total{reason="no_pools"}` separately if
+you need that coverage. See the [allocation failures runbook](https://github.com/rknightion/opnsense2otel/blob/main/grafana/runbooks.md#opnsensedhcp6allocationfailures).
+
+The bundled `OPNsenseDHCP6ClientsStuckInSolicit` rule fires at severity `info`
+when the stuck-client count stays above two for `2h`. One or two stuck clients
+remain visible in the gauge and dashboard but do not trigger this rule. See the
+[stuck clients runbook](https://github.com/rknightion/opnsense2otel/blob/main/grafana/runbooks.md#opnsensedhcp6clientsstuckinsolicit).
+
 Example Prometheus alerting rules for OPNsense monitoring:
 
 ```yaml title="opnsense-alerts.yml"
