@@ -1,5 +1,25 @@
 # Changelog
 
+## [5.4.3](https://github.com/rknightion/opnsense2otel/compare/v5.4.2...v5.4.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/prometheus/prometheus to v0.317.0 ([#1396](https://github.com/rknightion/opnsense2otel/issues/1396)) ([5817481](https://github.com/rknightion/opnsense2otel/commit/5817481ba18a9fc18619e1a41462eb5b39df06cf))
+* **deps:** update module google.golang.org/grpc to v1.86.0 ([#1398](https://github.com/rknightion/opnsense2otel/issues/1398)) ([b634d9f](https://github.com/rknightion/opnsense2otel/commit/b634d9f4a11a1092edf60a2b59b14f8769263d0a))
+
+
+### Miscellaneous
+
+* **deps:** update anthropics/claude-code-action action to v1.0.297 ([#1401](https://github.com/rknightion/opnsense2otel/issues/1401)) ([1d88d7e](https://github.com/rknightion/opnsense2otel/commit/1d88d7e1c2a3e17163909a165d016c3aa6a57631))
+* **deps:** update anthropics/claude-code-action action to v1.0.298 ([#1402](https://github.com/rknightion/opnsense2otel/issues/1402)) ([21ad981](https://github.com/rknightion/opnsense2otel/commit/21ad981e61ab7ebbf0224bbf01cd8329aebba405))
+* **deps:** update mirror.gcr.io/library/golang:1.27.5-alpine docker digest to 116c17d ([#1399](https://github.com/rknightion/opnsense2otel/issues/1399)) ([a492fdd](https://github.com/rknightion/opnsense2otel/commit/a492fdd4388cf3246e0f2bcdc3b60c4de5e799b8))
+* **deps:** update opnsense-docs digest to 65ad305 ([#1400](https://github.com/rknightion/opnsense2otel/issues/1400)) ([3a2e680](https://github.com/rknightion/opnsense2otel/commit/3a2e680108aa3e1008afb7a24269e86367dc0eb0))
+* **deps:** update opnsense-docs digest to 8f3f0a9 ([#1395](https://github.com/rknightion/opnsense2otel/issues/1395)) ([70bd566](https://github.com/rknightion/opnsense2otel/commit/70bd56620aa2d44d111dbe73726d96a29ffba049))
+* **deps:** update rknightion/.github action to v1.48.3 ([#1403](https://github.com/rknightion/opnsense2otel/issues/1403)) ([5793a41](https://github.com/rknightion/opnsense2otel/commit/5793a412dbe9f56e1420b098a3980bad72684458))
+* **deps:** update rknightion/.github action to v1.48.3 ([#1404](https://github.com/rknightion/opnsense2otel/issues/1404)) ([abe849d](https://github.com/rknightion/opnsense2otel/commit/abe849dd88c1efa1705909454391f473a6ad8fca))
+* **vended:** sync from rknightion/.github main ([#1405](https://github.com/rknightion/opnsense2otel/issues/1405)) ([1661a99](https://github.com/rknightion/opnsense2otel/commit/1661a99ce0c6b352bf4130706ef33799324250ac))
+
 ## [5.4.2](https://github.com/rknightion/opnsense2otel/compare/v5.4.1...v5.4.2) (2026-12-11)
 
 
