@@ -79,7 +79,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
+      - uses: rknightion/.github/.github/actions/setup-just@760958a49b02f7889874fa65b2a1230ebdf34eb7 # v1.49.0
       - name: Preflight release tool pins
         run: |
           set -euo pipefail
@@ -139,7 +139,7 @@ jobs:
         with:
           ref: refs/tags/${{ needs.rc.outputs.tag }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
+      - uses: rknightion/.github/.github/actions/setup-just@760958a49b02f7889874fa65b2a1230ebdf34eb7 # v1.49.0
       - name: Resolve release tool pins
         id: pin
         run: |
