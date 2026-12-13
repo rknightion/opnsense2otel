@@ -3,105 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preload" href="/_static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/_static/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <title>{{.Title}} · opnsense2otel</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%232f81f7'/><path d='M4 11 L7 5 L9 9 L12 5' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style nonce="{{.Nonce}}">
-/* ─────────────────────────────────────────────────────────────────────────────
-   m7kni Design System v2 - 2otel console family token block.
-   SHARED VERBATIM across tailscale2otel, opnsense2otel, graph2otel,
-   codexlb2otel. Do not edit in one repo only. Generated from
-   packages/tokens (DTCG) - hex values are the resolved sRGB of the oklch
-   sources noted per line.
-   ───────────────────────────────────────────────────────────────────────── */
+/* Orbit v3 for embedded 2otel consoles. Values from @m7kni/tokens.
+   Keep the same --t2o-* names across products and the page self-contained. */
 :root{
-  /* Type */
-  --t2o-sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --t2o-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --t2o-fs-2xs:10px;   /* uppercase micro labels */
-  --t2o-fs-xs:11px;    /* mono sub-values, notes, badges */
-  --t2o-fs-sm:12.5px;  /* table cells, controls, machine text */
-  --t2o-fs-md:13.5px;  /* body copy */
-  --t2o-fs-lg:15px;    /* page title, card values */
-  --t2o-fs-xl:18px;    /* posture values */
-  --t2o-fs-2xl:24px;   /* rare, one per page at most */
+  --t2o-sans:"Space Grotesk",system-ui,sans-serif;
+  --t2o-mono:"Space Grotesk",ui-monospace,monospace;
+  --t2o-fs-2xs:11px;
+  --t2o-fs-xs:12px;
+  --t2o-fs-sm:13px;
+  --t2o-fs-md:14px;
+  --t2o-fs-lg:15px;
+  --t2o-fs-xl:18px;
+  --t2o-fs-2xl:24px;
   --t2o-fw-regular:400;
   --t2o-fw-medium:500;
   --t2o-fw-semibold:600;
-  --t2o-tracking-label:0.13em;
-
-  /* Space and shape */
-  --t2o-space-1:4px;  --t2o-space-2:8px;  --t2o-space-3:12px;
-  --t2o-space-4:16px; --t2o-space-5:20px; --t2o-space-6:24px;
-  --t2o-radius-control:3px;    /* buttons, inputs, chips, badges */
-  --t2o-radius-container:0px;  /* panels, cards, tables - square */
-  --t2o-radius-overlay:6px;    /* tooltips, popovers */
-  --t2o-row:36px;              /* table row height */
-  --t2o-dur-fast:120ms; --t2o-dur-base:160ms;
-
-  /* Light theme - the default */
-  --t2o-bg:#eef3f6;            /* oklch(0.962 0.007 227) */
-  --t2o-surface:#f6fafb;       /* oklch(0.982 0.004 227) */
-  --t2o-raised:#ffffff;        /* oklch(1 0 0) - table headers, inputs */
-  --t2o-hover:#e7eef1;         /* oklch(0.945 0.009 227) */
-  --t2o-selected:#dee8ec;      /* oklch(0.925 0.012 227) */
-  --t2o-track:#c7cfd3;         /* oklch(0.85 0.01 227) - bar troughs */
-  --t2o-fg:#192124;            /* oklch(0.24 0.012 227) */
-  --t2o-fg-soft:#384146;       /* oklch(0.37 0.015 227) */
-  --t2o-fg-muted:#59666b;      /* oklch(0.5 0.018 227) */
-  --t2o-fg-faint:#869196;      /* oklch(0.65 0.015 227) - placeholder/disabled ONLY */
-  --t2o-accent:#1d6a8a;        /* petrol */
-  --t2o-accent-hover:#175874;
-  --t2o-accent-soft:#e4eef4;   /* banner and selected-row wash */
-  --t2o-on-accent:#ffffff;
-  --t2o-line:#d9dfe2;          /* oklch(0.9 0.008 227) */
-  --t2o-line-strong:#bec5c9;   /* oklch(0.82 0.01 227) */
-  --t2o-ok:#2f7d4f;
-  --t2o-warn:#8f6410;
-  --t2o-fail:#a83a2e;
-
-  /* Direction pair - see section 7 */
+  --t2o-fw-bold:700;
+  --t2o-tracking-label:0.01em;
+  --t2o-space-1:4px;
+  --t2o-space-2:8px;
+  --t2o-space-3:12px;
+  --t2o-space-4:16px;
+  --t2o-space-5:20px;
+  --t2o-space-6:24px;
+  --t2o-radius-status:6px;
+  --t2o-radius-control:8px;
+  --t2o-radius-group:12px;
+  --t2o-radius-container:16px;
+  --t2o-radius-overlay:16px;
+  --t2o-row:36px;
+  --t2o-row-narrow:44px;
+  --t2o-dur-fast:120ms;
+  --t2o-dur-base:160ms;
+  --t2o-ease:cubic-bezier(0.22,0.74,0.3,1);
   --t2o-tx:var(--t2o-accent);
   --t2o-rx:var(--t2o-fg);
+  --t2o-bg:#ffffff;
+  --t2o-surface:#ffffff;
+  --t2o-raised:#ffffff;
+  --t2o-hover:#eef5f5;
+  --t2o-selected:#d3f3ec;
+  --t2o-track:#bbd5d4;
+  --t2o-fg:#102e2e;
+  --t2o-fg-soft:#405860;
+  --t2o-fg-muted:#405d5d;
+  --t2o-fg-faint:#667f79;
+  --t2o-accent:#00645c;
+  --t2o-accent-hover:#004c50;
+  --t2o-accent-soft:#d3f3ec;
+  --t2o-on-accent:#ffffff;
+  --t2o-line:#d0e2e2;
+  --t2o-line-strong:#667f79;
+  --t2o-ok:#155d3a;
+  --t2o-warn:#7c4304;
+  --t2o-fail:#a02b21;
+  --t2o-ok-bg:#e2f6ec;
+  --t2o-warn-bg:#fff0d6;
+  --t2o-fail-bg:#ffebe7;
+  --t2o-nav:#003f40;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
 }
 
-/* No stored preference: follow the OS. Explicit data-theme always wins. */
+/* No stored preference follows the OS. The default is light. */
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme]){
-    --t2o-bg:#101618; --t2o-surface:#161d20; --t2o-raised:#1e2529;
-    --t2o-hover:#1b2225; --t2o-selected:#222a2e; --t2o-track:#373f42;
-    --t2o-fg:#e1e5e8; --t2o-fg-soft:#b7bfc3; --t2o-fg-muted:#95a1a6; --t2o-fg-faint:#697478;
-    --t2o-accent:#66aecb; --t2o-accent-hover:#7cbcd6; --t2o-accent-soft:#1f2f38;
-    --t2o-on-accent:#0e161b;
-    --t2o-line:#2a3235; --t2o-line-strong:#40494e;
-    --t2o-ok:#5fae7f; --t2o-warn:#c9a04a; --t2o-fail:#d97b64;
-  }
+:root:not([data-theme]){
+  --t2o-bg:#07191c;
+  --t2o-surface:#10282b;
+  --t2o-raised:#1b3439;
+  --t2o-hover:#163335;
+  --t2o-selected:#143d3d;
+  --t2o-track:#335557;
+  --t2o-fg:#f6fcf3;
+  --t2o-fg-soft:#d6efeb;
+  --t2o-fg-muted:#b4cdc8;
+  --t2o-fg-faint:#7b9993;
+  --t2o-accent:#65e6cb;
+  --t2o-accent-hover:#8cebd2;
+  --t2o-accent-soft:#143d3d;
+  --t2o-on-accent:#07191c;
+  --t2o-line:#25484b;
+  --t2o-line-strong:#7b9993;
+  --t2o-ok:#94e6b4;
+  --t2o-warn:#ffcf8a;
+  --t2o-fail:#ffad9f;
+  --t2o-ok-bg:#103e32;
+  --t2o-warn-bg:#462f16;
+  --t2o-fail-bg:#4f2526;
+  --t2o-nav:#002e32;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
+}
 }
 :root[data-theme="light"]{
-  --t2o-bg:#eef3f6; --t2o-surface:#f6fafb; --t2o-raised:#ffffff;
-  --t2o-hover:#e7eef1; --t2o-selected:#dee8ec; --t2o-track:#c7cfd3;
-  --t2o-fg:#192124; --t2o-fg-soft:#384146; --t2o-fg-muted:#59666b; --t2o-fg-faint:#869196;
-  --t2o-accent:#1d6a8a; --t2o-accent-hover:#175874; --t2o-accent-soft:#e4eef4;
+  --t2o-bg:#ffffff;
+  --t2o-surface:#ffffff;
+  --t2o-raised:#ffffff;
+  --t2o-hover:#eef5f5;
+  --t2o-selected:#d3f3ec;
+  --t2o-track:#bbd5d4;
+  --t2o-fg:#102e2e;
+  --t2o-fg-soft:#405860;
+  --t2o-fg-muted:#405d5d;
+  --t2o-fg-faint:#667f79;
+  --t2o-accent:#00645c;
+  --t2o-accent-hover:#004c50;
+  --t2o-accent-soft:#d3f3ec;
   --t2o-on-accent:#ffffff;
-  --t2o-line:#d9dfe2; --t2o-line-strong:#bec5c9;
-  --t2o-ok:#2f7d4f; --t2o-warn:#8f6410; --t2o-fail:#a83a2e;
+  --t2o-line:#d0e2e2;
+  --t2o-line-strong:#667f79;
+  --t2o-ok:#155d3a;
+  --t2o-warn:#7c4304;
+  --t2o-fail:#a02b21;
+  --t2o-ok-bg:#e2f6ec;
+  --t2o-warn-bg:#fff0d6;
+  --t2o-fail-bg:#ffebe7;
+  --t2o-nav:#003f40;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
 }
 :root[data-theme="dark"]{
-  --t2o-bg:#101618; --t2o-surface:#161d20; --t2o-raised:#1e2529;
-  --t2o-hover:#1b2225; --t2o-selected:#222a2e; --t2o-track:#373f42;
-  --t2o-fg:#e1e5e8; --t2o-fg-soft:#b7bfc3; --t2o-fg-muted:#95a1a6; --t2o-fg-faint:#697478;
-  --t2o-accent:#66aecb; --t2o-accent-hover:#7cbcd6; --t2o-accent-soft:#1f2f38;
-  --t2o-on-accent:#0e161b;
-  --t2o-line:#2a3235; --t2o-line-strong:#40494e;
-  --t2o-ok:#5fae7f; --t2o-warn:#c9a04a; --t2o-fail:#d97b64;
+  --t2o-bg:#07191c;
+  --t2o-surface:#10282b;
+  --t2o-raised:#1b3439;
+  --t2o-hover:#163335;
+  --t2o-selected:#143d3d;
+  --t2o-track:#335557;
+  --t2o-fg:#f6fcf3;
+  --t2o-fg-soft:#d6efeb;
+  --t2o-fg-muted:#b4cdc8;
+  --t2o-fg-faint:#7b9993;
+  --t2o-accent:#65e6cb;
+  --t2o-accent-hover:#8cebd2;
+  --t2o-accent-soft:#143d3d;
+  --t2o-on-accent:#07191c;
+  --t2o-line:#25484b;
+  --t2o-line-strong:#7b9993;
+  --t2o-ok:#94e6b4;
+  --t2o-warn:#ffcf8a;
+  --t2o-fail:#ffad9f;
+  --t2o-ok-bg:#103e32;
+  --t2o-warn-bg:#462f16;
+  --t2o-fail-bg:#4f2526;
+  --t2o-nav:#002e32;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
 }
 
-/* ── Compatibility aliases ───────────────────────────────────────────────────
-   The three templates already reference --bg/--panel/--line/... in hundreds of
-   places, including inside JS that writes `fill:"var(--rx)"` into SVG. Keeping
-   these aliases means the restyle lands as a palette swap plus targeted
-   per-page edits, not a rename sweep. New CSS should use the --t2o-* names.
-   ───────────────────────────────────────────────────────────────────────── */
+/* Compatibility aliases for the embedded chart and table renderers. */
 :root{
   --bg:var(--t2o-bg);
   --panel:var(--t2o-surface);
@@ -119,20 +184,39 @@
   --rx:var(--t2o-rx);
   --mono:var(--t2o-mono);
 }
-@font-face{
-  font-family:"Hanken Grotesk"; font-style:normal; font-weight:100 900; font-display:swap;
-  src:url("/_static/fonts/hanken-grotesk-latin.woff2") format("woff2");
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+/* space-grotesk-vietnamese-wght-normal */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/_static/fonts/space-grotesk-vietnamese.woff2") format("woff2-variations");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
-@font-face{
-  font-family:"Hanken Grotesk"; font-style:normal; font-weight:100 900; font-display:swap;
-  src:url("/_static/fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
-  unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF;
+
+/* space-grotesk-latin-ext-wght-normal */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/_static/fonts/space-grotesk-latin-ext.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-@font-face{
-  font-family:"JetBrains Mono"; font-style:normal; font-weight:100 800; font-display:swap;
-  src:url("/_static/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+
+/* space-grotesk-latin-wght-normal */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/_static/fonts/space-grotesk-latin.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
 :root{
   --t2o-chart-grid:var(--t2o-line);
   --t2o-chart-axis:var(--t2o-fg-muted);
@@ -152,37 +236,96 @@
   :root:not([data-theme]){color-scheme:dark}
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--t2o-bg);color:var(--t2o-fg-soft);font:var(--t2o-fs-md)/1.5 var(--t2o-sans)}
-a{color:var(--t2o-accent);text-decoration:none}
-a:hover{text-decoration:underline}
-code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);background:var(--t2o-raised);padding:1px 5px;border-radius:var(--t2o-radius-control)}
-header{padding:12px 20px;background:var(--t2o-surface);border-bottom:1px solid var(--t2o-line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-header h1{margin:0;font:var(--t2o-fw-semibold) var(--t2o-fs-lg)/1.2 var(--t2o-sans);color:var(--t2o-fg)}
-header .ver{font:var(--t2o-fs-xs)/1.3 var(--t2o-mono);color:var(--t2o-fg-muted)}
+body{
+  --rail:clamp(204px,16.8vw,244px);
+  --gutter:clamp(20px,3vw,48px);
+  margin:0;padding-left:var(--rail);
+  background:var(--t2o-bg);color:var(--t2o-fg);
+  font:var(--t2o-fw-regular) var(--t2o-fs-md)/1.5 var(--t2o-sans);
+  font-variant-numeric:tabular-nums;
+}
+a{color:var(--t2o-accent);text-underline-offset:3px}
+a:hover{color:var(--t2o-accent-hover)}
+code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
+:focus-visible{outline:2px solid var(--t2o-accent);outline-offset:3px}
+
+/* Navigation remains a single tab list at every width. */
+.console-nav{
+  position:fixed;inset:0 auto 0 0;z-index:5;width:var(--rail);
+  padding:0 16px 16px;overflow:auto;
+  background:var(--t2o-nav);color:var(--t2o-on-nav);
+}
+h1{overflow-wrap:anywhere;display:flex;align-items:center;min-height:60px;margin:0 12px 8px;font-size:clamp(20px,1.68vw,25px);font-weight:700;letter-spacing:-.05em}
+nav.tabs{display:flex;flex-direction:column;gap:5px}
+.tab-btn{
+  display:flex;align-items:center;gap:12px;min-height:var(--t2o-row);
+  padding:6px 12px;border:0;border-radius:var(--t2o-radius-control);
+  background:transparent;color:inherit;text-align:left;
+  font:var(--t2o-fw-medium) var(--t2o-fs-lg)/1.3 var(--t2o-sans);
+  cursor:pointer;transition:background var(--t2o-dur-base) var(--t2o-ease);
+}
+.tab-btn>svg{width:20px;height:20px;flex:none}
+.tab-btn:hover{background:rgb(255 255 255 / 12%)}
+.tab-btn:focus-visible{outline-color:var(--t2o-nav-selected)}
+.tab-btn.active{background:var(--t2o-nav-selected);color:var(--t2o-on-nav-selected);font-weight:var(--t2o-fw-semibold)}
+.tab-count{
+  display:inline-flex;align-items:center;gap:4px;margin-left:auto;
+  padding:2px 6px;border-radius:var(--t2o-radius-status);
+  color:var(--t2o-fail);background:var(--t2o-fail-bg);font-size:var(--t2o-fs-xs);font-weight:600;
+}
+.tab-count::before{content:"";width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
+.tab-count[hidden],section[data-tab]{display:none}
+section[data-tab].active{display:block}
+
+header{
+  min-height:60px;padding:10px var(--gutter);border-bottom:1px solid var(--t2o-line);
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+header .ver{max-width:100%;color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);overflow-wrap:anywhere}
 header .spacer{flex:1}
-main{max-width:1320px;margin:0 auto;padding:18px 24px 60px}
+.controls{display:inline-flex;gap:8px;align-items:center}
+button.ctl,#refreshNow{
+  display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:36px;
+  background:var(--t2o-hover);color:var(--t2o-fg);border:0;
+  border-radius:var(--t2o-radius-control);padding:6px 14px;cursor:pointer;
+  font:600 var(--t2o-fs-md)/1.3 var(--t2o-sans);text-decoration:none;
+  transition:background var(--t2o-dur-base) var(--t2o-ease);
+}
+button.ctl:hover{background:var(--t2o-selected)}
+#themeToggle{width:36px;padding:0}
+#themeToggle svg{width:20px;height:20px}
+#refreshNow{background:var(--t2o-action);color:var(--t2o-on-action);box-shadow:inset 0 -2px 0 rgb(51 33 0 / 18%)}
+#refreshNow:hover{background:color-mix(in srgb,var(--t2o-action),white 16%)}
+main,footer{width:100%;max-width:1680px;margin:auto;padding:24px var(--gutter)}
+footer{border-top:1px solid var(--t2o-line);font-size:var(--t2o-fs-sm);color:var(--t2o-fg-muted)}
 section{margin:0 0 26px}
-section>h2,.sub-h{font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted);margin:26px 0 12px}
+section>h2,.sub-h{color:var(--t2o-fg);font-size:22px;letter-spacing:-.025em;line-height:1.25;margin:24px 0 12px;font-weight:650}
+.sub-h:first-child{margin-top:0}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.card{background:var(--t2o-surface);border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container);padding:10px 12px}
-.card .k{font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted);margin-bottom:6px}
-.card .v{font:var(--t2o-fw-medium) var(--t2o-fs-lg)/1.2 var(--t2o-mono);font-variant-numeric:tabular-nums;color:var(--t2o-fg)}
+.cards + .cards{margin-top:12px}
+.card{background:var(--t2o-surface);border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container);padding:14px 16px;overflow-wrap:anywhere}
+.card .k{font-size:var(--t2o-fs-sm);font-weight:500;color:var(--t2o-fg-muted);margin-bottom:6px}
+.card .v{font-weight:650;font-size:22px;line-height:1.2;letter-spacing:-.03em}
+@media(min-width:1181px){
+  .cards:has(>:last-child:nth-child(9)),.cards:has(>:last-child:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cards:has(>:last-child:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
 .card .sub{font:var(--t2o-fs-xs)/1.4 var(--t2o-mono);color:var(--t2o-fg-muted);margin-top:4px;overflow-wrap:anywhere}
 .card.crit{border-color:var(--t2o-fail)}
 .card.warn2{border-color:var(--t2o-warn)}
 table,.t2o-table{width:100%;border-collapse:collapse;background:var(--t2o-surface);border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container);overflow:hidden}
 .t2o-table{width:100%;border-collapse:collapse;background:var(--t2o-surface);border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container)}
-.t2o-table th{position:sticky;top:0;z-index:1;background:var(--t2o-raised);border-bottom:1px solid var(--t2o-line-strong);padding:7px 12px;text-align:left;font-family:var(--t2o-sans);font-size:var(--t2o-fs-2xs);font-weight:600;letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted);white-space:nowrap}
+.t2o-table th{position:sticky;top:0;z-index:1;background:var(--t2o-hover);border-bottom:1px solid var(--t2o-line-strong);padding:7px 12px;text-align:left;font-family:var(--t2o-sans);font-size:var(--t2o-fs-2xs);font-weight:600;letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted);white-space:nowrap}
 .t2o-table td{padding:8px 12px;height:var(--t2o-row);vertical-align:top;border-bottom:1px solid var(--t2o-line);font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);font-variant-numeric:tabular-nums}
 .t2o-table tbody tr:last-child td{border-bottom:0}
-.t2o-table tbody tr:hover{background:var(--t2o-raised)}
+.t2o-table tbody tr:hover{background:var(--t2o-hover)}
 .t2o-table td.num{text-align:right;white-space:nowrap}
 .t2o-table td .sub{display:block;font-size:var(--t2o-fs-xs);color:var(--t2o-fg-muted);margin-top:1px}
 table th,table td{padding:8px 12px;border-bottom:1px solid var(--t2o-line);vertical-align:top;font-variant-numeric:tabular-nums}
-table th{position:sticky;top:0;z-index:1;background:var(--t2o-raised);border-bottom-color:var(--t2o-line-strong);font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted);white-space:nowrap}
+table th{position:sticky;top:0;z-index:1;background:var(--t2o-hover);border-bottom-color:var(--t2o-line-strong);font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted);white-space:nowrap}
 table td{height:var(--t2o-row);font:var(--t2o-fs-sm)/1.4 var(--t2o-mono)}
 table tbody tr:last-child td{border-bottom:0}
-table tbody tr:hover{background:var(--t2o-raised)}
+table tbody tr:hover{background:var(--t2o-hover)}
 table td.num{text-align:right;white-space:nowrap}
 table td .sub{display:block;font-size:var(--t2o-fs-xs);color:var(--t2o-fg-muted);margin-top:1px}
 .t2o-row--alert{box-shadow:inset var(--t2o-row-marker) 0 0 var(--t2o-fail)}
@@ -195,10 +338,10 @@ tr.err-row td{color:var(--t2o-fail)}
 .muted{color:var(--t2o-fg-muted)}
 .empty{color:var(--t2o-fg-muted);text-align:center;padding:16px}
 .note{color:var(--t2o-fg-soft);font-size:var(--t2o-fs-sm);line-height:1.65;max-width:940px}
-.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 6px;border:1px solid currentColor;border-radius:var(--t2o-radius-control);background:transparent!important;color:var(--t2o-fg-muted);font:var(--t2o-fw-semibold) var(--t2o-fs-xs)/1.4 var(--t2o-sans);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.badge-ok,.badge.ok{color:var(--t2o-ok)}
-.badge-bad,.badge.bad,.badge.err,.badge.critical,.badge.degraded{color:var(--t2o-fail)}
-.badge-warn,.badge.warn,.badge.warning{color:var(--t2o-warn)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:var(--t2o-radius-status);background:var(--t2o-hover);color:var(--t2o-fg-muted);font:var(--t2o-fw-semibold) var(--t2o-fs-xs)/1.4 var(--t2o-sans);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.badge-ok,.badge.ok{color:var(--t2o-ok);background:var(--t2o-ok-bg)}
+.badge-bad,.badge.bad,.badge.err,.badge.critical,.badge.degraded{color:var(--t2o-fail);background:var(--t2o-fail-bg)}
+.badge-warn,.badge.warn,.badge.warning{color:var(--t2o-warn);background:var(--t2o-warn-bg)}
 .badge-pending,.badge.pending,.badge.none{color:var(--t2o-fg-muted)}
 .badge-neutral{color:var(--t2o-fg-muted)}
 .badge-ok::before,.badge.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
@@ -218,17 +361,21 @@ svg.spark polyline{fill:none;stroke:var(--t2o-series-1);stroke-width:1.5;vector-
 .outcomes{display:inline-flex;gap:2px;align-items:center}
 .outcomes .cell{width:5px;height:14px;background:var(--t2o-ok);display:inline-block}
 .outcomes .cell.bad{background:var(--t2o-fail)}
-.filter{width:100%;max-width:340px;margin-bottom:10px;padding:7px 11px;background:var(--t2o-raised);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);color:var(--t2o-fg);font:var(--t2o-fs-sm)/1.3 var(--t2o-sans)}
-.filter::placeholder{color:var(--t2o-fg-faint)}
-.filter:focus,button.ctl:focus,button.tab-btn:focus{outline:2px solid var(--t2o-accent);outline-offset:2px}
+.filter{min-height:var(--t2o-row);width:100%;max-width:340px;margin-bottom:10px;padding:7px 11px;background:var(--t2o-raised);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);color:var(--t2o-fg);font:var(--t2o-fs-sm)/1.3 var(--t2o-sans)}
+.filter::placeholder{color:var(--t2o-fg-muted)}
 .scroll{max-height:460px;overflow:auto;border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container)}
 .scroll.tall{max-height:75vh}
 .scroll table{border:0;border-radius:0}
-.rollup{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:0;background:var(--t2o-surface);border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container);margin-bottom:18px}
-.rollup .rc{padding:10px 12px;border-right:1px solid var(--t2o-line);display:flex;flex-direction:column}
-.rollup .rc:last-child{border-right:0}
-.rollup .rc .rv{font:var(--t2o-fw-medium) var(--t2o-fs-xl)/1.2 var(--t2o-mono);font-variant-numeric:tabular-nums;color:var(--t2o-fg)}
-.rollup .rc .rk{font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted)}
+/* The health strip is separate from the time series below it. */
+.rollup{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 0;
+  background:var(--t2o-surface);border:1px solid var(--t2o-line);
+  border-radius:var(--t2o-radius-container);padding-block:18px;margin-bottom:18px;
+}
+.rollup .rc{display:flex;flex-direction:column;gap:4px;padding-inline:16px;border-left:1px solid var(--t2o-line);min-width:0}
+.rollup .rc:first-child{border-left:0}
+.rollup .rc .rv{font-size:clamp(19px,1.75vw,28px);font-weight:650;letter-spacing:-.035em;color:var(--t2o-fg);overflow-wrap:anywhere;line-height:1.2}
+.rollup .rc .rk{order:-1;color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);font-weight:500}
 .reasons{display:flex;align-items:center;gap:8px;padding:7px 20px;background:var(--t2o-accent-soft);color:var(--t2o-fg-soft);font:var(--t2o-fs-xs)/1.4 var(--t2o-mono);border-bottom:1px solid var(--t2o-line)}
 .reasons svg{flex:0 0 auto}
 #staleBanner{display:none;padding:8px 20px;background:var(--t2o-surface);color:var(--t2o-fg-soft);font:var(--t2o-fs-sm)/1.4 var(--t2o-sans);border-bottom:1px solid var(--t2o-line)}
@@ -238,22 +385,9 @@ svg.spark polyline{fill:none;stroke:var(--t2o-series-1);stroke-width:1.5;vector-
 .chart{width:100%;height:var(--t2o-chart-h);display:block}
 .chart-wrap{position:relative}
 .chart-tip{position:absolute;display:none;pointer-events:none;background:var(--t2o-raised);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-overlay);padding:5px 8px;font:var(--t2o-fs-xs)/1.3 var(--t2o-mono);white-space:nowrap;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.3)}
-.controls{display:inline-flex;gap:10px;align-items:center}
-button.ctl{min-width:26px;min-height:26px;background:var(--t2o-raised);color:var(--t2o-fg);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);padding:4px 10px;font:var(--t2o-fs-sm)/1.3 var(--t2o-sans);cursor:pointer}
-button.ctl:hover{background:var(--t2o-hover);border-color:var(--t2o-accent)}
-a.ctl{display:inline-flex;align-items:center;gap:5px;min-height:26px;background:var(--t2o-raised);color:var(--t2o-fg);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);padding:4px 10px;font:var(--t2o-fs-sm)/1.3 var(--t2o-sans);cursor:pointer}
+a.ctl{display:inline-flex;align-items:center;gap:5px;min-height:var(--t2o-row);background:var(--t2o-raised);color:var(--t2o-fg);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);padding:4px 10px;font:var(--t2o-fs-sm)/1.3 var(--t2o-sans);cursor:pointer}
 a.ctl:hover{background:var(--t2o-hover);border-color:var(--t2o-accent);text-decoration:none}
-#themeToggle{width:26px;padding:3px}
 button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
-footer{max-width:1320px;margin:0 auto;padding:0 24px 40px;color:var(--t2o-fg-muted);font:var(--t2o-fs-xs)/1.4 var(--t2o-mono)}
-nav.tabs{position:sticky;top:0;z-index:5;display:flex;gap:0;flex-wrap:wrap;padding:0 20px;background:var(--t2o-surface);border-bottom:1px solid var(--t2o-line)}
-.tab-btn{background:transparent;color:var(--t2o-fg-muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 12px;font:var(--t2o-fw-medium) var(--t2o-fs-sm)/1.3 var(--t2o-sans);cursor:pointer}
-.tab-btn:hover{background:var(--t2o-hover);color:var(--t2o-fg)}
-.tab-btn.active{background:transparent;border-bottom-color:var(--t2o-accent);color:var(--t2o-fg);font-weight:var(--t2o-fw-semibold)}
-.tab-count{margin-left:4px;font:var(--t2o-fs-xs)/1 var(--t2o-mono);color:var(--t2o-fail)}
-.tab-count::before{content:"";display:inline-block;width:7px;height:7px;margin-right:3px;background:currentColor;transform:rotate(45deg)}
-section[data-tab]{display:none}
-section[data-tab].active{display:block}
 .config-table td:first-child{width:220px;color:var(--t2o-fg-muted)}
 .config-table td:last-child{color:var(--t2o-fg)}
 .diagnostics{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--t2o-line);background:var(--t2o-surface)}
@@ -283,18 +417,43 @@ section[data-tab].active{display:block}
 [hidden]{display:none!important}
 .cinfo-tip{position:fixed;left:0;top:0;z-index:50;display:none;width:360px;max-height:340px;overflow:auto;background:var(--t2o-raised);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-overlay);padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-weight:400;text-transform:none;letter-spacing:normal;white-space:normal;text-align:left;cursor:auto}
 .t2o-info{color:var(--t2o-fg-muted)}
-:focus-visible{outline:2px solid var(--t2o-accent);outline-offset:2px}
-.tab-btn:focus-visible{outline-offset:-2px}
-@media (max-width:760px){
-  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1180px){
+  .rollup{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rollup .rc:nth-child(4){border-left:0}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:959px){
+  body{padding:0;--gutter:16px}
+  .console-nav{position:static;width:auto;padding:8px var(--gutter) 12px}
+  h1{min-height:36px;margin:0 0 6px;font-size:22px}
+  a.ctl{min-height:var(--t2o-row-narrow)}
+  nav.tabs{flex-direction:row;flex-wrap:wrap}
+  .tab-btn{min-height:var(--t2o-row-narrow);gap:8px}
+  table td,.t2o-table td{height:var(--t2o-row-narrow)}
+  header{gap:8px}
+  .controls button.ctl,#themeToggle,#refreshNow,.filter{min-height:var(--t2o-row-narrow)}
+  #themeToggle{width:var(--t2o-row-narrow)}
+  .controls{margin-left:auto}
+  .rollup .rc .rv{font-size:22px}
+}
+@media(max-width:760px){
   .rollup{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rollup .rc{border-bottom:1px solid var(--t2o-line)}
-  .rollup .rc:nth-child(2n){border-right:0}
+  .rollup .rc:nth-child(4){border-left:1px solid var(--t2o-line)}
+  .rollup .rc:nth-child(odd){border-left:0}
+  header .spacer{display:none}
+  header .ver:first-child{flex-basis:100%}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card .v{font-size:19px}
+  main{padding-block:16px}
 }
-@media (prefers-reduced-motion:reduce){
-  .t2o-pulse{animation:none}
-  .t2o-arrive{animation:none}
+@media(max-width:620px){
+  .tab-btn{flex:1 1 calc(50% - 5px);padding-inline:8px;font-size:14px}
+  header .ver{font-size:12px}
+  .info-callout,.failure-callout,.switched-off{flex-wrap:wrap}
+  .info-actions{flex-basis:100%}
+  .controls{margin:0}
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes t2o-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes t2o-arrive{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
 .cards--compact{margin-bottom:12px}
@@ -318,30 +477,34 @@ section[data-tab].active{display:block}
 </style></noscript>
 </head>
 <body>
+<div class="console-nav">
+<h1>{{.Data.Service.Name}}</h1>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">
+  <button class="tab-btn" id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" opacity="0.34"></path><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"></path></svg>Overview</button>
+  <button class="tab-btn" id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M224,80l-96,56L32,80l96-56Z" opacity="0.34"></path><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"></path></svg>Collectors<span class="tab-count" id="collectorsTabCount" hidden></span></button>
+  <button class="tab-btn" id="tab-api" data-target="api" role="tab" aria-controls="panel-api" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M76,124l56,56-29,29a24,24,0,0,1-33.94,0L47,186.91A24,24,0,0,1,47,153ZM209,69.09,186.91,47A24,24,0,0,0,153,47L124,76l56,56,29-29A24,24,0,0,0,209,69.09Z" opacity="0.34"></path><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg>API</button>
+  <button class="tab-btn" id="tab-cardinality" data-target="cardinality" role="tab" aria-controls="panel-cardinality" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40V208H152V40Z" opacity="0.34"></path><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"></path></svg>Cardinality<span class="tab-count" id="cardinalityTabCount" hidden></span></button>
+  <button class="tab-btn" id="tab-pipeline" data-target="pipeline" role="tab" aria-controls="panel-pipeline" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M80,176a32,32,0,1,1-32-32A32,32,0,0,1,80,176Z" opacity="0.34"></path><path d="M245.66,74.34l-32-32a8,8,0,0,0-11.32,11.32L220.69,72H208c-49.33,0-61.05,28.12-71.38,52.92-9.38,22.51-16.92,40.59-49.48,42.84a40,40,0,1,0,.1,16c43.26-2.65,54.34-29.15,64.14-52.69C161.41,107,169.33,88,208,88h12.69l-18.35,18.34a8,8,0,0,0,11.32,11.32l32-32A8,8,0,0,0,245.66,74.34ZM48,200a24,24,0,1,1,24-24A24,24,0,0,1,48,200Z"></path></svg>Logs / Flow</button>
+  {{if not .DisableDevices}}<button class="tab-btn" id="tab-devices" data-target="devices" role="tab" aria-controls="panel-devices" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V80H176a16,16,0,0,0-16,16v80H40a16,16,0,0,1-16-16V64A16,16,0,0,1,40,48H184A16,16,0,0,1,200,64Z" opacity="0.34"></path><path d="M224,72H208V64a24,24,0,0,0-24-24H40A24,24,0,0,0,16,64v96a24,24,0,0,0,24,24H152v8a24,24,0,0,0,24,24h48a24,24,0,0,0,24-24V96A24,24,0,0,0,224,72ZM40,168a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8v8H176a24,24,0,0,0-24,24v72Zm192,24a8,8,0,0,1-8,8H176a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Zm-96,16a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h40A8,8,0,0,1,136,208Zm80-96a8,8,0,0,1-8,8H192a8,8,0,0,1,0-16h16A8,8,0,0,1,216,112Z"></path></svg>Devices</button>{{end}}
+  <button class="tab-btn" id="tab-ifindex" data-target="ifindex" role="tab" aria-controls="panel-ifindex" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M64,112v32a8,8,0,0,1-8,8H24a8,8,0,0,1-8-8V112a8,8,0,0,1,8-8H56A8,8,0,0,1,64,112ZM208,40H160a8,8,0,0,0-8,8V96a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V48A8,8,0,0,0,208,40Zm0,112H160a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V160A8,8,0,0,0,208,152Z" opacity="0.34"></path><path d="M160,112h48a16,16,0,0,0,16-16V48a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16V64H128a24,24,0,0,0-24,24v32H72v-8A16,16,0,0,0,56,96H24A16,16,0,0,0,8,112v32a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16v-8h32v32a24,24,0,0,0,24,24h16v16a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V160a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16v16H128a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8h16V96A16,16,0,0,0,160,112ZM56,144H24V112H56v32Zm104,16h48v48H160Zm0-112h48V96H160Z"></path></svg>ifIndex<span class="tab-count" id="ifxTabCount" hidden></span></button>
+  {{if not .DisableConfig}}<button class="tab-btn" id="tab-config" data-target="config" role="tab" aria-controls="panel-config" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a24,24,0,1,1-24-24A24,24,0,0,1,128,80Zm40,72a24,24,0,1,0,24,24A24,24,0,0,0,168,152Z" opacity="0.34"></path><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"></path></svg>Config</button>{{end}}
+</nav>
+</div>
 {{with .Data}}
 <header>
-  <h1>{{.Service.Name}}</h1>
   <span class="ver">{{.Service.Version}} · {{.Service.GoVersion}}{{if .Service.Host}} · {{.Service.Host}}{{end}}{{if .Service.Instance}} · {{.Service.Instance}}{{end}}{{if .Service.Uptime}} · up {{.Service.Uptime}}{{end}}</span>
   <span class="spacer"></span>
-  <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg></button>
   <span class="badge badge-{{healthClass .Health}}" id="healthBadge" title="{{range .Reasons}}{{.}}&#10;{{end}}">{{.Health}}</span>
   <span class="badge badge-{{upstreamClass .Upstream.State}}" id="upstreamBadge" title="{{if .Upstream.Reason}}{{.Upstream.Reason}}{{else}}OPNsense API health check{{end}} · last checked {{.Upstream.CheckedAgo}}">box {{.Upstream.State}}</span>
   <span class="badge badge-{{captureClass .Capture.State}}" id="captureBadge" title="Passive metric capture: {{.Capture.State}}{{if .Capture.ErrorCount}} · {{.Capture.ErrorCount}} erroring gathers, last {{.Capture.LastErrorAgo}}{{end}}">capture {{.Capture.State}}</span>
   <span class="ver" id="scrapeAge" data-scrape-age>as of {{.ScrapeAge}}</span>
+  <span class="controls">
+    <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg></button>
+    <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
 </header>
 <div class="reasons" id="healthReasons" role="status"{{if not .Reasons}} hidden{{end}}><svg class="reasons-icon reasons-icon-{{healthClass .Health}}" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span class="reasons-text">{{range .Reasons}}{{.}} · {{end}}</span></div>
 {{end}}
 <div id="staleBanner" role="alert"></div>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">
-  <button class="tab-btn" id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0">Overview</button>
-  <button class="tab-btn" id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1">Collectors<span class="tab-count" id="collectorsTabCount" hidden></span></button>
-  <button class="tab-btn" id="tab-api" data-target="api" role="tab" aria-controls="panel-api" aria-selected="false" tabindex="-1">API</button>
-  <button class="tab-btn" id="tab-cardinality" data-target="cardinality" role="tab" aria-controls="panel-cardinality" aria-selected="false" tabindex="-1">Cardinality<span class="tab-count" id="cardinalityTabCount" hidden></span></button>
-  <button class="tab-btn" id="tab-pipeline" data-target="pipeline" role="tab" aria-controls="panel-pipeline" aria-selected="false" tabindex="-1">Logs / Flow</button>
-  {{if not .DisableDevices}}<button class="tab-btn" id="tab-devices" data-target="devices" role="tab" aria-controls="panel-devices" aria-selected="false" tabindex="-1">Devices</button>{{end}}
-  <button class="tab-btn" id="tab-ifindex" data-target="ifindex" role="tab" aria-controls="panel-ifindex" aria-selected="false" tabindex="-1">ifIndex<span class="tab-count" id="ifxTabCount" hidden></span></button>
-  {{if not .DisableConfig}}<button class="tab-btn" id="tab-config" data-target="config" role="tab" aria-controls="panel-config" aria-selected="false" tabindex="-1">Config</button>{{end}}
-</nav>
 <main>
 {{with .Data}}
 
@@ -390,8 +553,8 @@ section[data-tab].active{display:block}
 
   <!-- ═══ COLLECTORS ═══ -->
   <section data-tab="collectors" id="panel-collectors" role="tabpanel" aria-labelledby="tab-collectors" tabindex="0">
-    <input class="filter" type="text" placeholder="Filter collectors…" data-filter-table="collTable">
-    <table id="collTable">
+    <input class="filter" type="text" aria-label="Filter collectors" placeholder="Filter collectors…" data-filter-table="collTable">
+    <div class="scroll" tabindex="0"><table id="collTable">
       <thead><tr>
         <th>Collector</th><th>State</th><th class="num">Interval</th><th class="num">Success</th>
         <th title="Age of the metric buffer actually being served  -  NOT the age of the last poll attempt">Data age</th>
@@ -420,7 +583,7 @@ section[data-tab].active{display:block}
         <tr><td colspan="13" class="empty">No collector has run yet  -  waiting for the first poll.</td></tr>
       {{end}}
       </tbody>
-    </table>
+    </table></div>
   </section>
 
   <!-- ═══ API ═══ -->
@@ -431,7 +594,7 @@ section[data-tab].active{display:block}
       <div class="card"><div class="k">Avg duration (lifetime)</div><div class="v" id="apiAvg">{{printf "%.1f" .API.AvgMs}} ms</div></div>
     </div>
     <div class="sub-h">Permission failures (401/403)</div>
-    <table>
+    <div class="scroll" tabindex="0"><table>
       <thead><tr><th>Endpoint</th><th>Code</th><th>Collector</th><th>Component</th><th>Grant this privilege</th><th class="num">Count</th></tr></thead>
       <tbody id="apiAuthzBody">
       {{range .API.AuthFailures}}
@@ -440,9 +603,9 @@ section[data-tab].active{display:block}
         <tr><td colspan="6" class="empty">No permission failures recorded.</td></tr>
       {{end}}
       </tbody>
-    </table>
+    </table></div>
     <div class="sub-h">Top endpoint errors</div>
-    <table>
+    <div class="scroll" tabindex="0"><table>
       <thead><tr><th>Endpoint</th><th class="num">Errors</th></tr></thead>
       <tbody id="apiBody">
       {{range .API.TopErrors}}
@@ -451,7 +614,7 @@ section[data-tab].active{display:block}
         <tr><td colspan="2" class="empty">No endpoint errors recorded.</td></tr>
       {{end}}
       </tbody>
-    </table>
+    </table></div>
   </section>
 
   <!-- ═══ CARDINALITY ═══ -->
@@ -463,8 +626,8 @@ section[data-tab].active{display:block}
       <div class="card"><div class="k">Series budget</div><div class="v" id="cardBudget">{{if .Cardinality.SeriesBudget}}{{printf "%.0f%%" .Cardinality.BudgetPercent}}{{else}}off{{end}}</div><div class="sub" id="cardBudgetSub">{{if .Cardinality.SeriesBudget}}{{.Cardinality.TotalSeries}} of {{.Cardinality.SeriesBudget}}{{if .Cardinality.OverBudget}} <span class="badge badge-bad">over</span>{{end}}{{else}}disabled{{end}}</div></div>
     </div>
     <div class="sub-h">Top metrics by series</div>
-    <input class="filter" type="text" placeholder="Filter metrics…" data-filter-table="cardMetrics">
-    <div class="scroll"><table id="cardMetrics">
+    <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" data-filter-table="cardMetrics">
+    <div class="scroll" tabindex="0"><table id="cardMetrics">
       <thead><tr><th>Metric</th><th>Level</th><th class="num">Series</th><th class="num">Labels</th></tr></thead>
       <tbody id="cardMetricsBody">
       {{range .Cardinality.TopMetrics}}
@@ -475,7 +638,7 @@ section[data-tab].active{display:block}
       </tbody>
     </table></div>
     <div class="sub-h">High-cardinality labels</div>
-    <div class="scroll"><table id="cardLabels">
+    <div class="scroll" tabindex="0"><table id="cardLabels">
       <thead><tr><th>Label</th><th class="num">Distinct values</th><th class="num">Families</th></tr></thead>
       <tbody id="cardLabelsBody">
       {{range .Cardinality.TopLabels}}
@@ -487,7 +650,7 @@ section[data-tab].active{display:block}
     </table></div>
     {{if .Cardinality.Growth}}
     <div class="sub-h">Growth (per minute over the retained window)</div>
-    <div class="scroll"><table id="cardGrowth">
+    <div class="scroll" tabindex="0"><table id="cardGrowth">
       <thead><tr><th>Metric</th><th class="num">Series</th><th class="num">Per min</th></tr></thead>
       <tbody>
       {{range .Cardinality.Growth}}
@@ -507,7 +670,7 @@ section[data-tab].active{display:block}
       <div class="callout-copy"><span class="callout-title">Logs / Flow pipeline</span><span class="callout-body">Receiver and flow-pipeline self-metrics from the last passive metric capture. This tab never performs a live registry gather.</span></div>
     </div>
     <div class="sub-h">Input rejected</div>
-    <div class="scroll"><table id="pipelineRejects">
+    <div class="scroll" tabindex="0"><table id="pipelineRejects">
       <thead><tr><th>Source</th><th>Reason</th><th class="num">Count</th></tr></thead>
       <tbody id="pipelineRejectBody">
       {{range .Pipeline.Rejects}}
@@ -519,7 +682,7 @@ section[data-tab].active{display:block}
     </table></div>
 
     <div class="sub-h">Parse errors</div>
-    <div class="scroll"><table id="pipelineParseErrors">
+    <div class="scroll" tabindex="0"><table id="pipelineParseErrors">
       <thead><tr><th>Source</th><th>Stage</th><th class="num">Count</th></tr></thead>
       <tbody id="pipelineParseBody">
       {{range .Pipeline.ParseErrors}}
@@ -561,8 +724,8 @@ section[data-tab].active{display:block}
       <div class="info-actions"><button class="ctl" id="devReload" type="button"><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M232,128a104,104,0,1,1-30.53-73.54,8,8,0,0,1-11.33,11.31A88,88,0,1,0,216,128a8,8,0,0,1,16,0Z"/><path d="M232,48V96a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h40V48a8,8,0,0,1,16,0Z"/></svg> Reload</button></div>
     </div>
     <div id="devError" class="failure-callout" role="alert" hidden></div>
-    <input class="filter" type="text" placeholder="Filter devices…" data-filter-table="devTable">
-    <div class="scroll"><table id="devTable">
+    <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" data-filter-table="devTable">
+    <div class="scroll" tabindex="0"><table id="devTable">
       <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Interface</th><th>Manufacturer</th><th>Source</th><th>Expiry</th></tr></thead>
       <tbody id="devBody"><tr><td colspan="7" class="empty">Open this tab to load devices.</td></tr></tbody>
     </table></div>
@@ -586,8 +749,8 @@ section[data-tab].active{display:block}
       <div class="card value-warn"><div class="k">Unmapped lookups</div><div class="v" id="ifxUnmapped"> - </div><div class="sub">flows whose ifIndex resolved to nothing</div></div>
       <div class="card"><div class="k">Built</div><div class="v" id="ifxBuilt"> - </div><div class="sub">when the map was last resolved</div></div>
     </div>
-    <input class="filter" type="text" placeholder="Filter interfaces…" data-filter-table="ifxTable">
-    <div class="scroll"><table id="ifxTable">
+    <input class="filter" type="text" aria-label="Filter interfaces" placeholder="Filter interfaces…" data-filter-table="ifxTable">
+    <div class="scroll" tabindex="0"><table id="ifxTable">
       <thead><tr><th class="num">ifIndex</th><th>Device</th><th>Description</th><th>Source</th><th class="num">API states</th><th>Notes</th></tr></thead>
       <tbody id="ifxBody"><tr><td colspan="6" class="empty">Open this tab to load the resolved ifIndex map.</td></tr></tbody>
     </table></div>
@@ -598,7 +761,7 @@ section[data-tab].active{display:block}
   <section data-tab="config" id="panel-config" role="tabpanel" aria-labelledby="tab-config" tabindex="0">
     {{range .Config}}
     <div class="sub-h">{{.Title}}</div>
-    <table class="config-table config-table--spaced">
+    <div class="scroll" tabindex="0"><table class="config-table config-table--spaced">
       <thead><tr><th>Setting</th><th>Value</th></tr></thead>
       <tbody>
       {{range .Items}}
@@ -607,7 +770,7 @@ section[data-tab].active{display:block}
         <tr><td colspan="2" class="empty">No items.</td></tr>
       {{end}}
       </tbody>
-    </table>
+    </table></div>
     {{else}}
     <p class="empty">No configuration sections available.</p>
     {{end}}
@@ -624,7 +787,6 @@ section[data-tab].active{display:block}
 <footer>
   Generated at <span id="generatedAt">{{with .Data}}{{.Generated.Format "15:04:05"}}{{end}}</span> ·
   <a href="/api/status.json">JSON</a> ·
-  <span class="controls"><button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span> ·
   updated <span id="updatedAgo">just now</span> ·
   <noscript>static snapshot (enable JavaScript for live updates &amp; charts)</noscript>
   <br>
@@ -662,6 +824,12 @@ function handleTabsKeydown(ev){
   ev.preventDefault(); btns[next].focus(); showTab(btns[next].getAttribute('data-target'));
 }
 function initTabs(){
+  var tabs=document.getElementById('tabs');
+  function syncOrientation(){
+    tabs.setAttribute('aria-orientation',getComputedStyle(tabs).flexDirection==='column'?'vertical':'horizontal');
+  }
+  syncOrientation();
+  window.addEventListener('resize',syncOrientation);
   var btns=document.querySelectorAll('#tabs .tab-btn');
   for(var i=0;i<btns.length;i++){ (function(b){ b.addEventListener('click',function(){ showTab(b.getAttribute('data-target')); }); b.addEventListener('keydown',handleTabsKeydown); })(btns[i]); }
   var initial=(location.hash||'').replace(/^#/,'');

@@ -20,7 +20,8 @@ var fontFiles embed.FS
 // allowlist used by the console.
 func Font(name string) ([]byte, bool) {
 	switch name {
-	case "hanken-grotesk-latin.woff2", "hanken-grotesk-latin-ext.woff2", "JetBrainsMono-Variable.woff2":
+	case "space-grotesk-latin.woff2", "space-grotesk-latin-ext.woff2", "space-grotesk-vietnamese.woff2",
+		"hanken-grotesk-latin.woff2", "hanken-grotesk-latin-ext.woff2", "JetBrainsMono-Variable.woff2":
 		data, err := fontFiles.ReadFile("fonts/" + name)
 		return data, err == nil
 	default:
@@ -39,7 +40,7 @@ func (s *Server) registerConsoleFonts(mux *http.ServeMux) {
 	mux.HandleFunc("GET /_static/fonts/", s.handleConsoleFont)
 }
 
-// handleConsoleFont serves the three fixed embedded font files used by the
+// handleConsoleFont serves the fixed embedded font files used by the
 // console. Font performs the filename allowlist; request paths can never
 // select another embedded or repository file.
 func (s *Server) handleConsoleFont(w http.ResponseWriter, r *http.Request) {
