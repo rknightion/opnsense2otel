@@ -98,22 +98,14 @@ func TestConsoleFamilyTokenBlockMatchesSpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("locate repository root: %v", err)
 	}
-	spec, err := os.ReadFile(filepath.Join(root, "internal", "webui", "testdata", "implementation-spec.md"))
+	spec, err := os.ReadFile(filepath.Join(root, "design", "console-v3", "tokens.css"))
 	if err != nil {
 		t.Fatalf("read family implementation spec: %v", err)
 	}
-	const fence = "```css\n"
-	start := strings.Index(string(spec), fence)
-	if start < 0 {
-		t.Fatal("family implementation spec has no CSS token block")
+	want := string(spec)
+	if !strings.Contains(want, "--t2o-accent:#00645c;") {
+		t.Fatal("canonical Orbit block is missing Deep teal")
 	}
-	start += len(fence)
-	rest := string(spec)[start:]
-	end := strings.Index(rest, "\n```")
-	if end < 0 {
-		t.Fatal("family implementation spec CSS token block is unterminated")
-	}
-	want := rest[:end]
 	tmpl, err := os.ReadFile(filepath.Join(root, "internal", "webui", "templates", "page.html.tmpl"))
 	if err != nil {
 		t.Fatalf("read console template: %v", err)
@@ -123,14 +115,16 @@ func TestConsoleFamilyTokenBlockMatchesSpec(t *testing.T) {
 		t.Fatal("console template has no inline style block")
 	}
 	styleStart += len("<style nonce=\"{{.Nonce}}\">\n")
-	got := string(tmpl)[styleStart : styleStart+len(want)]
-	if got != want {
+	if !strings.HasPrefix(string(tmpl)[styleStart:], want) {
 		t.Fatalf("family token block differs from the canonical spec")
 	}
 }
 
 func TestConsoleFontsUseFixedAllowlistAndRoute(t *testing.T) {
 	for _, name := range []string{
+		"space-grotesk-latin.woff2",
+		"space-grotesk-latin-ext.woff2",
+		"space-grotesk-vietnamese.woff2",
 		"hanken-grotesk-latin.woff2",
 		"hanken-grotesk-latin-ext.woff2",
 		"JetBrainsMono-Variable.woff2",
@@ -196,7 +190,13 @@ func TestRenderedConsoleIsOfflineAndLightByDefault(t *testing.T) {
 		":root:not([data-theme])",
 		":root[data-theme=\"light\"]",
 		":root[data-theme=\"dark\"]",
-		"--t2o-bg:#eef3f6",
+		"--t2o-bg:#ffffff",
+		"--t2o-bg:#07191c",
+		"--t2o-sans:\"Space Grotesk\"",
+		"href=\"/_static/fonts/space-grotesk-latin.woff2\"",
+		"url(\"/_static/fonts/space-grotesk-latin.woff2\")",
+		"url(\"/_static/fonts/space-grotesk-latin-ext.woff2\")",
+		"url(\"/_static/fonts/space-grotesk-vietnamese.woff2\")",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered console missing light-default theme contract %q", want)
@@ -216,6 +216,12 @@ func TestConsoleThemeContrastPairsMeetAA(t *testing.T) {
 		background string
 		minimum    float64
 	}{
+		{"navigation", "--t2o-on-nav", "--t2o-nav", 4.5},
+		{"selected tab", "--t2o-on-nav-selected", "--t2o-nav-selected", 4.5},
+		{"refresh", "--t2o-on-action", "--t2o-action", 4.5},
+		{"healthy badge", "--t2o-ok", "--t2o-ok-bg", 4.5},
+		{"warning badge", "--t2o-warn", "--t2o-warn-bg", 4.5},
+		{"failure badge", "--t2o-fail", "--t2o-fail-bg", 4.5},
 		{"row marker accent", "--t2o-accent", "--t2o-surface", 3},
 		{"row marker failure", "--t2o-fail", "--t2o-surface", 3},
 		{"override warning", "--t2o-warn", "--t2o-surface", 4.5},
