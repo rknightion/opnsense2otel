@@ -15,8 +15,8 @@ A Prometheus exporter that polls OPNsense REST APIs and exposes 1053 metrics acr
 <div class="hero-badges" markdown>
 
 [Getting Started](getting-started.md){ .md-button .md-button--primary .md-button--stretch }
-[GitHub :fontawesome-brands-github:](https://github.com/rknightion/opnsense2otel){ .md-button .md-button--primary .md-button--stretch target="_blank" }
-[Docker Hub :fontawesome-brands-docker:](https://ghcr.io/rknightion/opnsense2otel){ .md-button .md-button--primary .md-button--stretch target="_blank" }
+[GitHub :fontawesome-brands-github:](https://github.com/rknightion/opnsense2otel){ .md-button .md-button--stretch target="_blank" }
+[Docker Hub :fontawesome-brands-docker:](https://ghcr.io/rknightion/opnsense2otel){ .md-button .md-button--stretch target="_blank" }
 
 </div>
 </div>

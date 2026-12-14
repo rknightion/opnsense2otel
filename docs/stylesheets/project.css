@@ -2,43 +2,50 @@
 
 /* Hero section styling */
 .hero {
-  padding: 2rem 0;
+  --m7-focus: #8cebd2;
+  padding: 2rem 1.5rem;
   text-align: center;
-  background: linear-gradient(135deg, var(--md-primary-fg-color--light) 0%, var(--md-primary-fg-color) 100%);
-  color: var(--md-primary-bg-color);
+  background: var(--m7-nav);
+  color: #fff;
   margin: -1.5rem -1.5rem 2rem -1.5rem;
-  border-radius: 0 0 1rem 1rem;
+  border-radius: 1rem;
 }
 
-[data-md-color-scheme="slate"] .hero {
-  background: linear-gradient(135deg, var(--md-primary-fg-color) 0%, var(--md-primary-fg-color--dark) 100%);
+.hero h1 {
+  clear: both;
+  color: inherit;
+  margin-bottom: 1rem;
 }
 
 .hero p {
-  font-size: 1.1rem;
-  margin-bottom: 2rem;
-  opacity: 0.9;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin-block: 1rem;
 }
 
-.hero-badges {
-  margin: 1.5rem 0;
+.hero-badges p {
+  margin-bottom: 0;
 }
 
-.hero-badges .md-button {
-  margin: 0.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+.md-typeset .hero .md-button {
+  color: inherit;
+  border: 1px solid rgb(255 255 255 / 60%);
+  background: transparent;
 }
 
-.hero .md-button--primary {
-  background-color: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(10px);
+.md-typeset .hero .md-button:is(:focus, :hover) {
+  background: rgb(255 255 255 / 12%);
+  opacity: 1;
 }
 
-.hero .md-button--primary:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+.md-typeset .hero .md-button--primary {
+  background: #ffbf47;
+  border-color: transparent;
+  color: #332100;
+}
+
+.md-typeset .hero .md-button--primary:is(:focus, :hover) {
+  background: color-mix(in srgb, #ffbf47, white 15%);
 }
 
 .hero .md-button--stretch {
@@ -162,7 +169,7 @@
 /* Responsive improvements */
 @media screen and (max-width: 76.1875em) {
   .hero {
-    margin: -1rem -1rem 2rem -1rem;
+    margin: -1rem -0.6rem 2rem;
     padding: 1.5rem 1rem;
   }
 
