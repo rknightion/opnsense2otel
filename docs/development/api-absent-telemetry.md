@@ -114,9 +114,9 @@ Two things make this safe to run unattended:
 
 ## Supported physical NIC textfile telemetry
 
-The shipped [nic-textfile.sh](../../deploy/textfile/nic-textfile.sh) runtime script reads
+The shipped [nic-textfile.sh](https://github.com/rknightion/opnsense2otel/blob/main/deploy/textfile/nic-textfile.sh) runtime script reads
 `sysctl dev` and `vmstat -i` locally as root and atomically publishes `nic.prom` in
-`/var/tmp/node_exporter`. Its adjacent [AWK parser](../../deploy/textfile/nic-textfile.awk)
+`/var/tmp/node_exporter`. Its adjacent [AWK parser](https://github.com/rknightion/opnsense2otel/blob/main/deploy/textfile/nic-textfile.awk)
 is required, along with OPNsense's `/usr/local/bin/python3`. The exporter still holds only its
 API credential; it never opens SSH.
 
@@ -205,7 +205,7 @@ its Zenarmor flow receiver. It is not enabled by upgrading the exporter, enablin
 or installing the NIC script. Install and schedule it only if you want engine crash/stall counts.
 It uses no API keys, SSH credentials or network calls. The exporter itself still never uses SSH.
 
-The [zenarmor-textfile.py](../../deploy/textfile/zenarmor-textfile.py) command reads plain
+The [zenarmor-textfile.py](https://github.com/rknightion/opnsense2otel/blob/main/deploy/textfile/zenarmor-textfile.py) command reads plain
 `main_*` logs under `/usr/local/zenarmor/log/active` and `/usr/local/zenarmor/log/archive`.
 It follows the installed plugin's `SystemUtils::getEngineCrashStallCount()` convention: count
 lines containing the firewall's local `YYYY-MM-DD` date and `terminated with signal` (crashes)
