@@ -72,8 +72,6 @@ file such as `ROADMAP.md` beside them.
 - A pull request body says how it relates to an issue, on a line of its own: `Closes #N` with the
   `Acceptance evidence` table from `.github/pull_request_template.md` (one row for each acceptance
   criterion of that issue), `Refs #N` when it only relates to one, or `Task: none, <reason>`.
-- A pull request that changes `.github/workflows/` or `.github/actions/` carries no closing keyword:
-  write `Task: none, <reason>`, with `Refs #N` beside it if you like.
 - Contributors never need the project board or the tracker tooling; a maintainer handles both.
 - Issues and pull requests are public, so they carry no real identifiers: no email addresses,
   handles, account ids, host or device names, addresses or coordinates. Write the shape, not the
@@ -121,7 +119,8 @@ What a review pass should look for:
   struct. Run the canary triage verdicts before reaching for `drop` or `chase`.
 - **Flow correlation** (`internal/flow/`): orientation by arrival order, endpoints paired by
   position, NAT'd conversations counted twice, a window partial compared with a whole connection.
-  Test-first regardless of change size.
+  Replay representative flows through the exporter. Check direction, totals and partial windows.
+  Reproduce regressions on the base and show the same input passes on the fix.
 - **Alert rules that fire on one sample.** State the metric's floor and normal range, and give
   every rule a sustain and hysteresis. A threshold below the floor can never mean anything.
 - **Decoded and dropped.** `just fieldaudit` (also a unit test) reports unmarshalled struct fields
