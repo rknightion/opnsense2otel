@@ -30,7 +30,7 @@ permissions:
 # custom manager below bumps it. The `--min` floor still catches parser breakage.
 env:
   # renovate: datasource=git-refs depName=opnsense-docs packageName=https://github.com/opnsense/docs currentValue=master
-  OPNSENSE_DOCS_REF: b5e576844ecb32a1ca212fb2d726e0e9ee03b237
+  OPNSENSE_DOCS_REF: a8f5a546058806f65c0d4d4d07e199f6ede5810e
 
 jobs:
   contract:
