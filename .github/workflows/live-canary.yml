@@ -95,9 +95,9 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@14e57ecfd3c9af8d72aa93758da3414c589c6568 # v1.50.4
+      - uses: rknightion/.github/.github/actions/setup-just@764a06c77ead4f5662e078952363377fe33f2746 # v1.50.5
 
-      - uses: rknightion/.github/.github/actions/setup-uv@14e57ecfd3c9af8d72aa93758da3414c589c6568 # v1.50.4
+      - uses: rknightion/.github/.github/actions/setup-uv@764a06c77ead4f5662e078952363377fe33f2746 # v1.50.5
       - run: uv sync --locked
 
       - name: Join tailnet
