@@ -59,6 +59,7 @@ env:
 
 jobs:
   dashboards:
+    environment: grafana-sync
     name: publish dashboards to GitSync
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -167,6 +168,7 @@ jobs:
             --file networking/opnsense-exporter-health.json=grafana/dashboard-health.json
 
   rules:
+    environment: grafana-sync
     name: publish alert and recording rules
     runs-on: ubuntu-latest
     timeout-minutes: 15
