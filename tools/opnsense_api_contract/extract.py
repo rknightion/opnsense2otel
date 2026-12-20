@@ -13,7 +13,8 @@ grammar's support, such as a class-constant array dereference) is skipped with a
 warning to stderr naming the file, and extraction continues with the rest — so one bad
 file degrades to "N of M parsed" instead of crashing the whole run and emitting no JSON.
 The --min endpoint-count floor still guards against catastrophic breakage. Pass --strict
-to restore fail-fast behaviour (abort on the first unparseable controller).
+to restore fail-fast behaviour. A failure parsing a firmware or Kea lease controller
+always aborts so a broken parser cannot be reported as a removed action.
 """
 
 import argparse
@@ -21,16 +22,23 @@ import contextlib
 import json
 import os
 import sys
+from pathlib import Path
+
+FIRMWARE = "Core/Api/FirmwareController.php"
+LEASES = "Kea/Api/LeasesController.php"
+LEASE_CHILDREN = {"Kea/Api/Leases4Controller.php", "Kea/Api/Leases6Controller.php"}
+CONTRACT_CONTROLLERS = {FIRMWARE, LEASES, *LEASE_CHILDREN}
 
 
 def _iter_controller_files(source, exclude):
     """Yield the API controller files under source, mirroring the upstream
     lib.utils.collect_api_modules walk/filters (controller.php under a
-    mvc/app/controllers tree, in an .../Api dir, excluding EXCLUDE_CONTROLLERS)."""
+    mvc/app/controllers tree, in an .../Api dir). Include firmware for the
+    specific actions the exporter calls, even though the docs skip it."""
     for root, _dirs, files in os.walk(source):
         for fname in sorted(files):
             filename = os.path.join(root, fname)
-            if any(filename.endswith(x) for x in exclude):
+            if any(filename.endswith(x) for x in exclude if x != FIRMWARE):
                 continue
             if (
                 filename.lower().endswith("controller.php")
@@ -55,7 +63,8 @@ def main() -> int:
     sys.path.insert(0, args.docs)
     try:
         # The caller supplies this checkout at runtime with --docs.
-        from lib import ApiParser  # ty: ignore[import-not-found]
+        from lib import ApiParser, lexer, make_parser  # ty: ignore[import-not-found]
+        from lib.phply import phpast  # ty: ignore[import-not-found]
         from lib.utils import EXCLUDE_CONTROLLERS  # ty: ignore[import-not-found]
     except Exception as exc:  # noqa: BLE001 - report runtime parser import failures and exit 2
         print(f"failed to import opnsense docs parser from {args.docs}: {exc}", file=sys.stderr)
@@ -69,17 +78,66 @@ def main() -> int:
                 return
             super()._parse_method(node)
 
+        def parse_contract_class(self):
+            # Keep the class identity and declarations. The docs parser normally
+            # discards both and adds default actions based on the parent name.
+            self.parser = make_parser()
+            self.parser.errorfunc = self._p_error
+            roots = self.parser.parse(self._data, lexer=lexer.clone(), tracking=True)
+            classes = [node for node in roots if isinstance(node, phpast.Class)]
+            if len(classes) != 1 or classes[0].name != Path(self.base_filename).stem:
+                raise ValueError("expected one matching controller class")
+            cls = classes[0]
+            self.is_abstract = cls.type == "abstract"
+            # A same-named parent imported from another namespace is not
+            # evidence of inheritance from the neighbouring Kea controller.
+            self.namespace = next((n.name for n in roots if isinstance(n, phpast.Namespace)), "")
+            imports = {
+                item.alias or item.name.split("\\")[-1]: item.name
+                for node in roots
+                if isinstance(node, phpast.UseDeclarations)
+                for item in node.nodes
+            }
+            self.base_class = imports.get(cls.extends, cls.extends)
+            self.declarations = {
+                node.name: node for node in cls.nodes if isinstance(node, phpast.Method)
+            }
+            for node in self.declarations.values():
+                if "abstract" not in node.modifiers:
+                    self._parse_method(node)
+
+    def optional_probe(method):
+        # Firmware status uses a positive POST branch to refresh the data,
+        # then returns the status outside it. The docs heuristic sees POST
+        # alone. Leave the verb unknown for that shape, but retain warnings
+        # for a POST guard that rejects other requests.
+        return any(
+            isinstance(stmt, phpast.If)
+            and isinstance(stmt.expr, phpast.MethodCall)
+            and stmt.expr.name == "isPost"
+            and not stmt.else_
+            and not stmt.elseifs
+            for stmt in method.nodes[:-1]
+        ) and isinstance(method.nodes[-1], phpast.Return)
+
     controllers = []
+    special = {}
     bad = []
     for filename in _iter_controller_files(args.source, EXCLUDE_CONTROLLERS):
+        file = Path(filename)
+        key = "/".join(file.parts[-3:])
         try:
             # The upstream parser prints diagnostics ("error in filename ...") to stdout
             # before raising; redirect that to stderr so our JSON output stays clean.
             with contextlib.redirect_stdout(sys.stderr):
-                controller = PublicApiParser(filename, False).parse_api_php()
-            controllers.append(controller)
-        except Exception as exc:  # noqa: BLE001 - any parser failure must not abort the run
-            if args.strict:
+                parser = PublicApiParser(filename, False)
+                if key in CONTRACT_CONTROLLERS:
+                    parser.parse_contract_class()
+                    special[file] = parser
+                else:
+                    controllers.append(parser.parse_api_php())
+        except Exception as exc:  # noqa: BLE001 - isolate parser failures per controller
+            if args.strict or key in CONTRACT_CONTROLLERS:
                 print(f"failed to parse {filename}: {exc}", file=sys.stderr)
                 return 1
             print(f"warning: skipping unparseable controller {filename}: {exc}", file=sys.stderr)
@@ -87,11 +145,52 @@ def main() -> int:
 
     if bad:
         print(
-            f"parsed {len(controllers)} controllers, skipped {len(bad)} unparseable",
+            f"parsed {len(controllers) + len(special)} controllers, skipped {len(bad)} unparseable",
             file=sys.stderr,
         )
 
     out = []
+
+    def emit(module, controller, action, methods):
+        out.append(
+            {
+                "module": module,
+                "controller": controller,
+                "command": action.command,
+                "methods": list(methods),
+                "path": f"api/{module}/{controller}/{action.command}",
+            }
+        )
+
+    for file, parser in special.items():
+        if parser.is_abstract or file.name == "LeasesController.php":
+            continue
+        actions = parser.api_commands
+        if file.name == "FirmwareController.php":
+            for name in ("info", "status"):
+                if action := actions.get(name):
+                    methods = action.methods
+                    if (
+                        name == "status"
+                        and methods == ["POST"]
+                        and optional_probe(parser.declarations["statusAction"])
+                    ):
+                        methods = []
+                    emit(parser.module_name, parser.controller, action, methods)
+            continue
+
+        # Resolve only the direct Kea inheritance within this source directory.
+        # Even a non-public declaration shadows the inherited search.
+        for action in actions.values():
+            emit(parser.module_name, parser.controller, action, action.methods)
+        if "searchAction" in parser.declarations or parser.base_class != "LeasesController":
+            continue
+        base = special.get(file.with_name("LeasesController.php"))
+        if not base or not base.is_abstract or base.namespace != parser.namespace:
+            continue
+        if action := base.api_commands.get("search"):
+            emit(parser.module_name, parser.controller, action, action.methods)
+
     for controller in controllers:
         # Abstract controllers (e.g. filter_base, Kea's Leases base) are non-instantiable
         # PHP base classes, never registered as routable MVC controllers — paths built
@@ -99,15 +198,7 @@ def main() -> int:
         if getattr(controller, "is_abstract", False):
             continue
         for action in controller.actions:
-            out.append(
-                {
-                    "module": controller.module,
-                    "controller": controller.controller,
-                    "command": action.command,
-                    "methods": list(action.methods),
-                    "path": f"api/{controller.module}/{controller.controller}/{action.command}",
-                }
-            )
+            emit(controller.module, controller.controller, action, action.methods)
 
     if len(out) < args.min:
         print(

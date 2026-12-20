@@ -267,3 +267,29 @@ def test_contract_parser_failure_aborts_before_diff(tmp_path):
         assert "failed to parse" in result.stderr and controller.name in result.stderr
         assert not result.stdout
         controller.unlink()
+
+
+def test_firmware_post_guard_and_unrelated_lease_parent(tmp_path):
+    core = _controller_dir(tmp_path, "Core")
+    kea = _controller_dir(tmp_path, "Kea")
+    Path(core, "FirmwareController.php").write_text("""<?php
+class FirmwareController {
+    function statusAction() {
+        if (!$this->request->isPost()) { return []; }
+        return status();
+    }
+}
+""")
+    Path(kea, "LeasesController.php").write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+abstract class LeasesController { public function searchAction() {} }
+""")
+    Path(kea, "Leases4Controller.php").write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+use Other\LeasesController;
+class Leases4Controller extends LeasesController {}
+""")
+    rows = json.loads(_run_extract(tmp_path).stdout)
+    assert [(row["path"], row["methods"]) for row in rows] == [
+        ("api/core/firmware/status", ["POST"])
+    ]
