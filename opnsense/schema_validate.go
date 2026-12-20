@@ -482,6 +482,20 @@ func ValidateResponseSchema(s EndpointSchema, raw []byte, ex SchemaExemption) (V
 		sort.Strings(res.UnknownPaths)
 	}
 
+	// ha_xmlrpc_exec.php omits response entirely when the peer call throws.
+	// Treat only that exception envelope like a null response so both required
+	// firmware paths remain unverified. A missing response elsewhere is drift.
+	if s.Endpoint == "hasyncVersion" {
+		if obj, ok := root.(map[string]any); ok {
+			_, present := lookupKey(obj, "response")
+			status, _ := lookupKey(obj, "status")
+			message, _ := lookupKey(obj, "message")
+			if _, hasMessage := message.(string); !present && status == "error" && hasMessage {
+				obj["response"] = nil
+			}
+		}
+	}
+
 	for _, f := range s.Fields {
 		evaluateFieldPath(f, root, missingOK, &res)
 	}
@@ -554,10 +568,13 @@ func evaluateFieldPath(f SchemaField, root any, missingOK pathSet, res *Validati
 		cur = next
 	}
 
-	// Split final instances into real values and nulls (null = unverifiable).
+	// A null response can mean no HA peer. Once the peer returns an object,
+	// its firmware and both version fields must satisfy their declared kinds
+	// even when explicitly null. A null ancestor still leaves children unseen.
+	requireKind := res.Endpoint == "hasyncVersion" && strings.HasPrefix(f.Path, "response.")
 	real := cur[:0:0]
 	for _, v := range cur {
-		if v == nil {
+		if v == nil && !requireKind {
 			unverifiable = true
 			continue
 		}

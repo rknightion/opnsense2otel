@@ -206,6 +206,7 @@ func defaultEndpoints() map[EndpointName]EndpointPath {
 		"quaggaBfdCounters":          "api/quagga/diagnostics/bfdcounters",
 		"quaggaBgpRoute4":            "api/quagga/diagnostics/searchBgproute4",
 		"quaggaBgpRoute6":            "api/quagga/diagnostics/searchBgproute6",
+		"quaggaBfdStaticRoute":       "api/quagga/diagnostics/bfdstaticroute",
 		"quaggaBfdSummary":           "api/quagga/diagnostics/bfdsummary",
 		"quaggaServiceStatus":        "api/quagga/service/status",
 		"monitStatus":                "api/monit/status/get/xml",

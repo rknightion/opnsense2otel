@@ -31,6 +31,7 @@ var postEndpoints = map[EndpointName]struct{}{
 	"crowdsecAppsecRules":     {},
 	"firewallRules":           {},
 	"firewallStates":          {},
+	"quaggaBfdStaticRoute":    {},
 	"quaggaOspfNeighbors":     {},
 	"hasyncServices":          {},
 	"ipsecPhase2":             {},

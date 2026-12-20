@@ -2,6 +2,7 @@ package webui
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -312,5 +313,47 @@ func TestDevicesCache_WaiterHonoursRequestContext(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("waiter ignored its own request context")
+	}
+}
+
+func TestDevicePFStatesLazyJSON(t *testing.T) {
+	for _, available := range []bool{true, false} {
+		d := testDeps()
+		d.Devices = func(context.Context) (DeviceReport, error) {
+			return DeviceReport{Devices: []DeviceRow{{IP: "first"}, {IP: "second"}, {MAC: "unknown"}}}, nil
+		}
+		var samples atomic.Int64
+		d.DevicePFStates = func() (time.Time, func(string) (int, bool)) {
+			samples.Add(1)
+			if !available {
+				return time.Time{}, nil
+			}
+			return time.Unix(123, 0), func(ip string) (int, bool) {
+				return map[string]int{"first": 3}[ip], ip != ""
+			}
+		}
+		srv := NewServer(d)
+		for range 2 {
+			rec := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/devices.json", nil))
+			var v devicesView
+			if err := json.Unmarshal(rec.Body.Bytes(), &v); err != nil {
+				t.Fatal(err)
+			}
+			rows := v.Report.Devices
+			if rec.Code != http.StatusOK || v.Error != "" || len(rows) != 3 || rows[2].PFStates != nil {
+				t.Fatalf("device report = %+v", v)
+			}
+			if available {
+				if v.Report.PFStateSample == nil || v.Report.PFStateSample.Unix() != 123 || rows[0].PFStates == nil || *rows[0].PFStates != 3 || rows[1].PFStates == nil || *rows[1].PFStates != 0 {
+					t.Fatalf("incomplete sample: %s", rec.Body)
+				}
+			} else if strings.Contains(rec.Body.String(), "PFState") {
+				t.Fatalf("unavailable sample exposed: %s", rec.Body)
+			}
+		}
+		if samples.Load() != 1 {
+			t.Errorf("sampled %d times, want one cached lookup", samples.Load())
+		}
 	}
 }

@@ -90,6 +90,7 @@ It is off by default. When enabled, it is served without authentication, so expo
 
 - `--web.ui-enabled` - set to true to serve the console instead of the default minimal landing page.
 - `--web.ui-disable-config` / `--web.ui-disable-devices` - hide the Config or Devices tab (the Devices tab exposes device MACs/hostnames, and its JSON endpoint returns 404 when disabled).
+- `--web.ui-device-pf-states` - expose [sampled PF state counts](flow.md#api-pftop-fallback) by listed IP in the Devices tab and JSON. Off by default. Requires the Devices tab and `--exporter.enable-pftop`. This reveals network activity to anyone who can read the console.
 - `--web.ui-refresh-interval` - how often the console polls for updates (default 5s).
 
 See the [Configuration reference](configuration.md) for the full flag/env details.

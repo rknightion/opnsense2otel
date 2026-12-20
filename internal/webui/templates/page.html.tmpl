@@ -720,14 +720,14 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   <section data-tab="devices" id="panel-devices" role="tabpanel" aria-labelledby="tab-devices" tabindex="0">
     <div class="info-callout" role="note">
       <svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg>
-      <div class="callout-copy"><span class="callout-title">Connected devices</span><span class="callout-body">Merged from the ARP table + DHCPv4/DHCPv6 leases. This is the only console tab that reaches the firewall, and it never touches metric collection. <span class="mono" id="devMatch">- of -</span> · <span class="mono" id="devCacheAge">cached -</span></span></div>
+      <div class="callout-copy"><span class="callout-title">Connected devices</span><span class="callout-body">Merged from the ARP table + DHCPv4/DHCPv6 leases. This is the only console tab that reaches the firewall, and it never starts a poll. {{if $.ShowDevicePF}}<span id="devPF"></span>{{end}} <span class="mono" id="devMatch">- of -</span> · <span class="mono" id="devCacheAge">cached -</span></span></div>
       <div class="info-actions"><button class="ctl" id="devReload" type="button"><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M232,128a104,104,0,1,1-30.53-73.54,8,8,0,0,1-11.33,11.31A88,88,0,1,0,216,128a8,8,0,0,1,16,0Z"/><path d="M232,48V96a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h40V48a8,8,0,0,1,16,0Z"/></svg> Reload</button></div>
     </div>
     <div id="devError" class="failure-callout" role="alert" hidden></div>
     <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" data-filter-table="devTable">
     <div class="scroll" tabindex="0"><table id="devTable">
-      <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Interface</th><th>Manufacturer</th><th>Source</th><th>Expiry</th></tr></thead>
-      <tbody id="devBody"><tr><td colspan="7" class="empty">Open this tab to load devices.</td></tr></tbody>
+      <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Interface</th><th>Manufacturer</th><th>Source</th><th>Expiry</th>{{if $.ShowDevicePF}}<th>PF states by IP</th>{{end}}</tr></thead>
+      <tbody id="devBody"><tr><td colspan="{{if $.ShowDevicePF}}8{{else}}7{{end}}" class="empty">Open this tab to load devices.</td></tr></tbody>
     </table></div>
   </section>
   {{end}}
@@ -1062,22 +1062,27 @@ function setStale(on){ var b=document.getElementById('staleBanner'); if(!b) retu
 // ── Devices (lazy) ─────────────────────────────────────────────────────────
 function loadDevices(){
   var tb=document.getElementById('devBody'); if(!tb) return;
-  tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':'7','class':'empty'},'Loading…'));
+  var showPF=!!document.getElementById('devPF'), columns=showPF?'8':'7';
+  if(showPF) setText('devPF','');
+  tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'Loading…'));
   fetch('/api/devices.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('status '+r.status); return r.json(); }).then(function(v){
     devicesLoaded=true;
     var rows=(v.Report && v.Report.Devices)||[];
     if(v.Error){
       setText('devMatch','0 of 0'); setText('devCacheAge','cached -');
       renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',v.Error);
-      tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':'7','class':'empty'},'No device data available.')); return;
+      tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); return;
     }
     hideCallout('devError');
+    if(showPF) setText('devPF',v.Report.PFStateSample ? 'PF sample at '+v.Report.PFStateSample+'. Each state counts once per IP across source, destination and gateway roles. Counts overlap.' : 'No recent PF sample from the optional pfTop collector.');
     var generated=v.Report && v.Report.Generated ? Date.parse(v.Report.Generated) : NaN;
     setText('devMatch',rows.length+' of '+rows.length); setText('devCacheAge',generated>0&&!isNaN(generated)?'cached '+relMs(generated):'cached just now');
     tb.textContent='';
-    if(!rows.length){ tb.appendChild(el('tr')).appendChild(el('td',{'colspan':'7','class':'empty'},'No devices found.')); return; }
-    rows.forEach(function(dv){ var tr=el('tr'); tr.appendChild(el('td',{'class':'mono'},dv.IP||'-')); tr.appendChild(el('td',{'class':'mono'},dv.MAC||'-')); tr.appendChild(el('td',{'class':'mono'},dv.Hostname||'-')); tr.appendChild(el('td',{'class':'dev-prose'},dv.Interface||'-')); tr.appendChild(el('td',{'class':'dev-prose'+(dv.Manufacturer?'':' muted')},dv.Manufacturer||'unknown')); var sTd=el('td'); sTd.appendChild(el('span',{'class':'badge source-chip'},dv.Source||'-')); tr.appendChild(sTd); tr.appendChild(el('td',{'class':'mono'},dv.Expiry||'-')); tb.appendChild(tr); });
-  }).catch(function(e){ devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':'7','class':'empty'},'No device data available.')); });
+    if(!rows.length){ tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No devices found.')); return; }
+    rows.forEach(function(dv){ var tr=el('tr'); tr.appendChild(el('td',{'class':'mono'},dv.IP||'-')); tr.appendChild(el('td',{'class':'mono'},dv.MAC||'-')); tr.appendChild(el('td',{'class':'mono'},dv.Hostname||'-')); tr.appendChild(el('td',{'class':'dev-prose'},dv.Interface||'-')); tr.appendChild(el('td',{'class':'dev-prose'+(dv.Manufacturer?'':' muted')},dv.Manufacturer||'unknown')); var sTd=el('td'); sTd.appendChild(el('span',{'class':'badge source-chip'},dv.Source||'-')); tr.appendChild(sTd); tr.appendChild(el('td',{'class':'mono'},dv.Expiry||'-'));
+      if(showPF) tr.appendChild(el('td',{'class':'mono'},dv.PFStates==null?'-':String(dv.PFStates)));
+      tb.appendChild(tr); });
+  }).catch(function(e){ devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
 }
 
 // ── ifIndex map (lazy) ─────────────────────────────────────────────────────
