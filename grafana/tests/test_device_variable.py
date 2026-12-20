@@ -544,6 +544,16 @@ class DeviceConsumerContractTest(unittest.TestCase):
     overlap (#98). The variable now READS a `device` label from two sources, which
     is exactly the confusion that could push a panel onto the wrong one."""
 
+    def test_ipv6_flags_include_raw_devices_on_the_selected_appliance(self):
+        # Raw configuration can include a device none of the picker sources sees.
+        metric = "opnsense_interfaces_ipv6_addresses"
+        queries = [expr for expr in build_dashboard.build_all()._exprs if metric in expr]
+        self.assertEqual(len(queries), 1)
+        matchers = _parse_operand(queries[0])["matchers"]
+        labels = {"opnsense_instance": "fw1", "device": "raw0", "state": "tentative"}
+        self.assertTrue(_matches(labels, matchers, selected=["fw1"]))
+        self.assertFalse(_matches(labels, matchers, selected=["fw2"]))
+
     def test_every_device_consumer_filters_the_interface_label(self):
         builder = build_dashboard.build_all()
         consumers = [expr for expr in builder._exprs if "$device" in expr]
