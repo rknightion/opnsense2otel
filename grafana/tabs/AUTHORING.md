@@ -328,7 +328,7 @@ build if either drifts from the registry (`git diff --exit-code`), and
 `tests/test_sentinel_contract.py` catches the same drift without needing to run just.
 
 <!-- sentinelgen:begin -->
-### Prometheus sentinels — 119 total (collector 111 / self_labeled 6 / target_join 2 / global 0)
+### Prometheus sentinels — 120 total (collector 112 / self_labeled 6 / target_join 2 / global 0)
 
 | Sentinel | Scope | Presence test | Gates (tab/row) | Query |
 |---|---|---|---|---|
@@ -367,6 +367,7 @@ build if either drifts from the registry (`git diff --exit-code`), and
 | `has_flow_top_talkers` | `collector` | existence (series presence) | opnsense2otel > Network > Flow Volume > Talkers & Source Delta | `label_values(opnsense_flow_top_talker_bytes_total{opnsense_instance=~"$opnsense_instance"}, __name__)` |
 | `has_flow_volume` | `collector` | existence (series presence) | opnsense2otel > Network > Flow Volume; opnsense2otel > Network > Flow Volume > Breakdown; opnsense2otel > Network > Flow Volume > Domain & Destinations; opnsense2otel > Network > Flow Volume > Records & Packets; opnsense2otel > Network > Flow Volume > Volume | `label_values(opnsense_flow_bytes_total{opnsense_instance=~"$opnsense_instance"}, __name__)` |
 | `has_frr` | `collector` | existence (series presence) | opnsense2otel > Network > FRR - OSPF; opnsense2otel > Network > FRR - OSPF > OSPF; opnsense2otel > Network > FRR - OSPF > OSPF Interface Detail; opnsense2otel > Network > FRR - OSPF > OSPF Neighbor Adjacency Stability; opnsense2otel > Network > FRR - OSPF > OSPF/OSPFv3 SPF-Run Timing; opnsense2otel > Network > FRR - OSPF > OSPFv3 (ospf6) Parity; opnsense2otel > Network > FRR Routing; opnsense2otel > Network > FRR Routing > BFD; opnsense2otel > Network > FRR Routing > BFD Summary; opnsense2otel > Network > FRR Routing > BGP Peer Session Detail; opnsense2otel > Network > FRR Routing > BGP Peers; opnsense2otel > Network > FRR Routing > FRR Service & Summary | `label_values(opnsense_frr_service_running{opnsense_instance=~"$opnsense_instance"}, __name__)` |
+| `has_frr_bfd_routes` | `collector` | existence (series presence) | opnsense2otel > Network > FRR Routing > BFD Static Routes (opt-in: --exporter.enable-frr-routes) | `label_values(opnsense_frr_bfd_static_route_records{opnsense_instance=~"$opnsense_instance"}, __name__)` |
 | `has_frr_bgp_routes` | `collector` | existence (series presence) | opnsense2otel > Network > FRR - OSPF > BGP Route-Table Volume (opt-in: --exporter.enable-frr-routes) | `label_values(opnsense_frr_bgp_route_count{opnsense_instance=~"$opnsense_instance"}, __name__)` |
 | `has_frr_routes` | `collector` | existence (series presence) | opnsense2otel > Network > FRR - OSPF > Routing-State Volume (opt-in: --exporter.enable-frr-routes) | `label_values(opnsense_frr_route_count{opnsense_instance=~"$opnsense_instance"}, __name__)` |
 | `has_go_runtime` | `target_join` | existence (series presence) | opnsense2otel Health > Exporter Runtime > Go Runtime (client metrics) | `query_result(go_goroutines{job=~"opnsense.*"} * on(job, instance) group_left() max by (job, instance) (opnsense_up{opnsense_instance=~"$opnsense_instance"}))` |

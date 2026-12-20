@@ -390,7 +390,7 @@ func NegativeCacheable404Endpoints() []EndpointName {
 		"crowdsecAlerts", "crowdsecDecisions", "crowdsecBouncers", "crowdsecMachines",
 		"crowdsecCollections", "crowdsecScenarios", "crowdsecParsers",
 		"crowdsecPostoverflows", "crowdsecAppsecConfigs", "crowdsecAppsecRules",
-		"captivePortalSessions", "ipsecPhase2", "quaggaOspfNeighbors",
+		"captivePortalSessions", "ipsecPhase2", "quaggaBfdStaticRoute", "quaggaOspfNeighbors",
 		"smartList", "smartInfo",
 
 		// vnstatInterfaceList is the os-vnstat plugin's entry point (#215): a 404 here

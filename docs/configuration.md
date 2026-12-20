@@ -639,7 +639,7 @@ These flags enable per-item detail metrics that can produce a large number of ti
 |------|---------|-----------|-------------|
 | `--exporter.enable-arp-details` | `OPN2OTEL_ENABLE_ARP_DETAILS` | ARP Table | Enable per-entry ARP metrics (ip/mac/hostname labels - high, churning cardinality). Off by default; the low-cardinality table_entries aggregate is always emitted. |
 | `--exporter.enable-dnsmasq-details` | `OPN2OTEL_ENABLE_DNSMASQ_DETAILS` | Dnsmasq DHCP | Enable per-lease detail metrics for Dnsmasq DHCP (high cardinality on large networks) |
-| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | FRR Routing (BGP/OSPF/BFD) | Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB counts by protocol, route type, area and LSA type - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 6 extra vtysh execs per scheduled poll). |
+| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | FRR Routing (BGP/OSPF/BFD) | Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP routes and BFD static route records by installation state - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 9 extra API requests per scheduled poll before retries). |
 | `--exporter.enable-firewall-nat-counts` | `OPN2OTEL_ENABLE_FIREWALL_NAT_COUNTS` | Firewall | Enable the NAT rule inventory count metric (opnsense_firewall_nat_rules), broken down by type (source_nat, d_nat, one_to_one, npt) and enabled state. Off by default: each scheduled poll does four extra GETs, one per NAT rule type. Rules created before an admin migrated to the MVC-managed NAT backend are not counted; NAT rule pf hit/byte statistics do not exist upstream. |
 | `--exporter.enable-alias-details` | `OPN2OTEL_ENABLE_ALIAS_DETAILS` | Firewall Aliases | Enable per-table pf evaluation/packet/byte counters for firewall aliases (~10 series per alias table) |
 | `--exporter.enable-firewall-rules-details` | `OPN2OTEL_ENABLE_FIREWALL_RULES_DETAILS` | Firewall Rules | Enable per-rule detail metrics for firewall rules (high cardinality on large rulesets) |
@@ -657,6 +657,29 @@ These flags enable per-item detail metrics that can produce a large number of ti
 | `--exporter.enable-unbound-qstats` | `OPN2OTEL_ENABLE_UNBOUND_QSTATS` | Unbound DNS | Enable Unbound DNSBL query-stats totals and blocklist size metrics, plus local-zone/data/insecure-domain counts. Off by default: the query-stats totals call is backed by an expensive configd+python+pandas+DuckDB query (~1s per scheduled poll) - skipped entirely while query-stats logging (general.stats) is off on the box, but still paid for on every scheduled poll once it is on. |
 | `--exporter.enable-unbound-infra` | `OPN2OTEL_ENABLE_UNBOUND_INFRA` | Unbound DNS | Enable per-upstream infra cache RTT metrics from Unbound (cardinality scales with the resolver's infra cache; one series pair per upstream ip/host) |
 <!-- docgen:end:flags-collectors-details -->
+
+### BFD static route installation
+
+Enable `--exporter.enable-frr-routes` to compare `opnsense_frr_bfd_static_route_records`
+with `opnsense_frr_bfd_summary_peers` and `opnsense_frr_bfd_peer_up` on the same firewall.
+An up session can coexist with an uninstalled path. If the `uninstalled` count rises
+while peers stay up, check the BFD static route table in FRR diagnostics.
+Each path counts separately, even when several share a prefix. The only states are
+`installed` and `uninstalled`. FRR reports the path state without verifying kernel forwarding.
+
+Each scheduled FRR poll makes up to nine extra requests before retries with this option enabled.
+Two fetch BGP tables, six fetch zebra and OSPF data and one requests all static paths
+in a single POST to `api/quagga/diagnostics/bfdstaticroute` with `current=1` and `rowCount=-1`.
+The client allows up to three attempts per request by default, so retryable transport failures
+can raise the extra budget to 27 attempts. The [Routing privilege](security.md) (`page-routing`) covers the read-only query
+but also allows writes through the plugin wildcard. Scrapes reuse the poll snapshot.
+
+A complete non-empty response supplies both counts, including zero for an absent state.
+A missing plugin or empty table supplies neither. OPNsense can also return an empty table
+when the backend command fails. Check FRR directly before interpreting missing data.
+Partial pages, missing installation flags and explicit request errors other than a 404
+fail the FRR poll. Check `opnsense_exporter_scrape_collector_success{collector="frr"}`
+before relying on counts because a failed poll can leave the previous snapshot visible.
 
 ## Full flag reference
 
@@ -765,7 +788,7 @@ Every flag the exporter accepts, generated from the binary's own flag definition
 | `--exporter.enable-firewall-nat-counts` | `OPN2OTEL_ENABLE_FIREWALL_NAT_COUNTS` | `false` | Enable the NAT rule inventory count metric (opnsense_firewall_nat_rules), broken down by type (source_nat, d_nat, one_to_one, npt) and enabled state. Off by default: each scheduled poll does four extra GETs, one per NAT rule type. Rules created before an admin migrated to the MVC-managed NAT backend are not counted; NAT rule pf hit/byte statistics do not exist upstream. |
 | `--exporter.enable-firewall-rules-details` | `OPN2OTEL_ENABLE_FIREWALL_RULES_DETAILS` | `false` | Enable per-rule detail metrics for firewall rules (high cardinality on large rulesets) |
 | `--exporter.enable-firmware-package-details` | `OPN2OTEL_ENABLE_FIRMWARE_PACKAGE_DETAILS` | `false` | Enable per-package firmware detail metrics (pending package updates and installed plugin inventory; adds one extra API call per scheduled poll) |
-| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | `false` | Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB counts by protocol, route type, area and LSA type - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 6 extra vtysh execs per scheduled poll). |
+| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | `false` | Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP routes and BFD static route records by installation state - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 9 extra API requests per scheduled poll before retries). |
 | `--exporter.enable-hasync` | `OPN2OTEL_ENABLE_HASYNC` | `false` | Enable the HA sync status collector (performs a live XML-RPC call to the CARP peer on every scheduled poll). Disabled by default. |
 | `--exporter.enable-ids-alerts` | `OPN2OTEL_ENABLE_IDS_ALERTS` | `false` | Enable the Suricata recent-alerts gauge (opnsense_ids_recent_alerts by action). Off by default: each scheduled poll triggers a reverse read of eve.json on the box. Window set by --exporter.ids-alert-lookback. |
 | `--exporter.enable-ipsec-lease-details` | `OPN2OTEL_ENABLE_IPSEC_LEASE_DETAILS` | `false` | Enable per-lease IPsec mode-cfg detail metrics (opnsense_ipsec_lease_online with an unbounded road-warrior user label). Off by default; the per-pool lease aggregates stay always-on. |

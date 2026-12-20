@@ -83,9 +83,10 @@ type frrCollector struct {
 	ospfv3AreaSPFLastExecutedTimestamp *prometheus.Desc
 
 	// BFD summary
-	bfdPeersTotal      *prometheus.Desc
-	bfdSummaryPeerInfo *prometheus.Desc
-	bfdSummaryPeers    *prometheus.Desc
+	bfdPeersTotal         *prometheus.Desc
+	bfdSummaryPeerInfo    *prometheus.Desc
+	bfdSummaryPeers       *prometheus.Desc
+	bfdStaticRouteRecords *prometheus.Desc
 
 	// BFD per-peer
 	bfdPeerUp              *prometheus.Desc
@@ -334,6 +335,8 @@ func (c *frrCollector) Register(namespace, instanceLabel string, log *slog.Logge
 		areaLabels)
 
 	// BFD summary
+	c.bfdStaticRouteRecords = buildPrometheusDesc(c.subsystem, "bfd_static_route_records",
+		"BFD static route path records by installation state from a complete non-empty table. Only emitted when --exporter.enable-frr-routes is set.", []string{"state"})
 	c.bfdPeersTotal = buildPrometheusDesc(c.subsystem, "bfd_peers",
 		"Current number of configured BFD peers", nil)
 	c.bfdSummaryPeerInfo = buildPrometheusDesc(c.subsystem, "bfd_summary_peer_info",
@@ -479,7 +482,7 @@ func (c *frrCollector) Describe(ch chan<- *prometheus.Desc) {
 		c.ospfv3InterfaceUp, c.ospfv3InterfaceCost, c.ospfv3InterfaceState,
 		c.ospfv3AreaLSACount, c.ospfv3InterfacePendingLSA,
 		c.ospfv3SPFLastDurationSec, c.ospfv3AreaSPFLastExecutedTimestamp,
-		c.bfdPeersTotal, c.bfdSummaryPeerInfo, c.bfdSummaryPeers,
+		c.bfdPeersTotal, c.bfdSummaryPeerInfo, c.bfdSummaryPeers, c.bfdStaticRouteRecords,
 		c.bfdPeerUp, c.bfdPeerUptimeSec,
 		c.bfdPeerCtrlIn, c.bfdPeerCtrlOut, c.bfdPeerCtrlRejected,
 		c.bfdPeerSessionUpEvents, c.bfdPeerSessionDnEvents,
@@ -539,6 +542,7 @@ func (c *frrCollector) Update(ctx context.Context, client *opnsense.Client, ch c
 	// prove that the FRR plugin exists. Reuse these results for emission below.
 	var bgpRouteTables opnsense.FRRBGPRouteTables
 	var routes opnsense.FRRRouteVolumes
+	var staticRoutes opnsense.FRRBFDStaticRoutes
 	if c.routesEnabled {
 		var bgpRouteTablesErr *opnsense.APICallError
 		bgpRouteTables, bgpRouteTablesErr = client.FetchFRRBGPRouteTables()
@@ -551,6 +555,10 @@ func (c *frrCollector) Update(ctx context.Context, client *opnsense.Client, ch c
 		if routesErr != nil {
 			return routesErr
 		}
+		staticRoutes, routesErr = client.FetchFRRBFDStaticRoutes()
+		if routesErr != nil {
+			return routesErr
+		}
 	}
 
 	// Skip-on-absent: if none of these subsystems are present, the plugin is
@@ -558,7 +566,7 @@ func (c *frrCollector) Update(ctx context.Context, client *opnsense.Client, ch c
 	if !bgp.Present && !ospf.Present && !bfd.Present && !bfdSummary.Present &&
 		!bgpNeighbors.Present && !ospfInterfaces.Present &&
 		!ospfv3Overview.Present && !ospfv3Interfaces.Present &&
-		!bgpRouteTables.Present && !routes.Present {
+		!bgpRouteTables.Present && !routes.Present && !staticRoutes.Present {
 		return nil
 	}
 
@@ -780,6 +788,11 @@ func (c *frrCollector) Update(ctx context.Context, client *opnsense.Client, ch c
 					prometheus.GaugeValue, peer.DowntimeSeconds, peer.Peer, c.instance)
 			}
 		}
+	}
+
+	if staticRoutes.Present {
+		ch <- prometheus.MustNewConstMetric(c.bfdStaticRouteRecords, prometheus.GaugeValue, float64(staticRoutes.Installed), "installed", c.instance)
+		ch <- prometheus.MustNewConstMetric(c.bfdStaticRouteRecords, prometheus.GaugeValue, float64(staticRoutes.Uninstalled), "uninstalled", c.instance)
 	}
 
 	// Emit the bounded `show bfd peers brief` summary. The info series keeps

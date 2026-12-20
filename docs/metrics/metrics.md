@@ -7,8 +7,8 @@ The `opnsense_instance` label is applied to all metrics.
 
 ## Summary
 
-- **Total metrics:** 1053
-- **Gauges:** 697
+- **Total metrics:** 1054
+- **Gauges:** 698
 - **Counters:** 353
 - **Histograms:** 3
 
@@ -303,6 +303,7 @@ The `opnsense_instance` label is applied to all metrics.
 | opnsense_frr_ospfv3_interface_pending_lsa | Gauge | interface, queue | OSPFv3 flooding backlog on this interface: pending LSAs by queue (update = LSUpdate, ack = LSAck) | --exporter.disable-frr |
 | opnsense_frr_ospfv3_spf_last_duration_seconds | Gauge | --- | Wall-clock duration of this OSPFv3 instance's last SPF calculation, in seconds. Absent until the instance's first SPF run. | --exporter.disable-frr |
 | opnsense_frr_ospfv3_area_spf_last_executed_timestamp_seconds | Gauge | area | Unix timestamp of this OSPFv3 area's last SPF calculation. Exported as an absolute timestamp for the same reason as opnsense_frr_ospf_spf_last_executed_timestamp_seconds above. Absent until this area's first SPF run. | --exporter.disable-frr |
+| opnsense_frr_bfd_static_route_records | Gauge | state | BFD static route path records by installation state from a complete non-empty table. Only emitted when --exporter.enable-frr-routes is set. | --exporter.disable-frr |
 | opnsense_frr_bfd_peers | Gauge | --- | Current number of configured BFD peers | --exporter.disable-frr |
 | opnsense_frr_bfd_summary_peer_info | Gauge | id, local, peer, status | BFD summary peer information (value is always 1) | --exporter.disable-frr |
 | opnsense_frr_bfd_summary_peers | Gauge | status | Number of BFD summary peers by reported status | --exporter.disable-frr |
