@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 import sys
@@ -247,6 +248,40 @@ class OverviewSemanticsTest(unittest.TestCase):
         self.assertEqual(options["0"]["text"], "Warning")
         self.assertEqual(options["1"]["text"], "Notice")
         self.assertEqual(options["2"]["text"], "OK")
+
+
+class NetflowCaptureTableTest(unittest.TestCase):
+    def test_value_mappings_follow_organised_columns(self):
+        dashboard = json.loads((GRAFANA_DIR / "dashboard.json").read_text())
+        panel = next(
+            element["spec"]
+            for element in dashboard["spec"]["elements"].values()
+            if element["spec"]["title"] == "Configured Capture and Reception"
+        )
+        organise = next(
+            transform
+            for transform in panel["data"]["spec"]["transformations"]
+            if transform["group"] == "organize"
+        )
+        renames = organise["spec"]["options"]["renameByName"]
+        overrides = {
+            override["matcher"]["options"]: prop["value"][0]["options"]
+            for override in panel["vizConfig"]["spec"]["fieldConfig"]["overrides"]
+            if override["matcher"]["id"] == "byName"
+            for prop in override["properties"]
+            if prop["id"] == "mappings"
+        }
+        for field, expected in {
+            "Value #A": {"0": "Unknown", "5": "v5", "9": "v9"},
+            "Value #B": {"0": "Unknown", "1": "Egress only", "2": "Ingress and egress"},
+            "Value #C": {"0": "Never seen since start", "1": "Seen"},
+        }.items():
+            with self.subTest(field=field):
+                column = renames[field]
+                self.assertIn(column, overrides, f"no value mapping for organised column {column}")
+                self.assertEqual(
+                    expected, {code: item["text"] for code, item in overrides[column].items()}
+                )
 
 
 class LogShippingSemanticsTest(unittest.TestCase):
