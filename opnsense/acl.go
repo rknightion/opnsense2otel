@@ -1589,6 +1589,14 @@ var endpointACL = map[EndpointName]aclEntry{
 			{Key: "page-services-relayd", Name: "Services: Relayd", Origin: "net/relayd", Pattern: "api/relayd/*", Scope: ACLScopeWildcard},
 		},
 	},
+	"staticRoutes": {
+		Consumer:  "network_diag",
+		Component: "core",
+		Status:    ACLStatusKnown,
+		Privileges: []ACLPrivilege{
+			{Key: "page-system-staticroutes", Name: "System: Static Routes", Origin: "core", Pattern: "api/routes/*", Scope: ACLScopeWildcard},
+		},
+	},
 	"routingTable": {
 		Consumer:  "network_diag",
 		Component: "core",

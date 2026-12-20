@@ -1,12 +1,17 @@
 package collector
 
 import (
+	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
@@ -490,7 +495,7 @@ const routesCollectorFixture = `[
  {"proto":"ipv6","destination":"default","gateway":"fe80::1%pppoe0","flags":"UGS","netif":"pppoe0","intf_description":"AAISP"}
 ]`
 
-func routesOnlyCollector(t *testing.T, body string) []prometheus.Metric {
+func routeMux(t *testing.T, body string) *http.ServeMux {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/diagnostics/interface/get_netisr_statistics", func(w http.ResponseWriter, _ *http.Request) {
@@ -505,6 +510,12 @@ func routesOnlyCollector(t *testing.T, body string) []prometheus.Metric {
 	mux.HandleFunc("/api/diagnostics/interface/get_pfsync_nodes", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte(`{"total":0,"rowCount":0,"current":1,"rows":[]}`))
 	})
+	return mux
+}
+
+func routesOnlyCollector(t *testing.T, body string) []prometheus.Metric {
+	t.Helper()
+	mux := routeMux(t, body)
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 
@@ -602,4 +613,64 @@ func TestNetworkDiagCollector_DefaultRouteAbsentIsZeroNotMissing(t *testing.T) {
 	if infoCount != 0 {
 		t.Errorf("got %d default_route_info series with no default route", infoCount)
 	}
+}
+
+func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
+	v4 := fmt.Sprintf(`{"network":"%s/0","enabled":"1","descr":"private","gateway":"private"}`, netip.IPv4Unspecified())
+	v6 := fmt.Sprintf(`{"network":"%s/0","enabled":"0"}`, netip.IPv6Unspecified())
+	responses := []string{
+		`{"current":1,"total":2,"rowCount":2,"rows":[` + v4 + `,` + v6 + `]}`,
+		// Deliberately incomplete pages and malformed rows must not replay stale counts.
+		`{"current":1,"total":2,"rowCount":1,"rows":[` + v4 + `]}`,
+		`{"current":1,"total":2,"rowCount":2,"rows":[` + v6 + `,{"network":"invalid","enabled":"1"}]}`,
+		`{"current":1,"rowCount":0,"rows":[]}`,
+		`{"current":1,"total":0,"rowCount":0,"rows":[]}`,
+	}
+	var searches atomic.Int32
+	mux := routeMux(t, `[{"proto":"ipv4"},{"proto":"ipv4"}]`)
+	mux.HandleFunc("GET /api/routes/routes/searchroute", func(w http.ResponseWriter, r *http.Request) {
+		i := searches.Add(1) - 1
+		if int(i) >= len(responses) || r.URL.RawQuery != "" {
+			t.Errorf("unexpected static route search %d with query %q", i, r.URL.RawQuery)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Write([]byte(responses[i]))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client := newCollectorTestClient(t, server)
+	c := &networkDiagCollector{subsystem: NetworkDiagSubsystem}
+	c.Register(namespace, "test", promslog.NewNopLogger())
+	clock := &subCadenceClock{t: time.Unix(1, 0)}
+	c.staticCadence.now = clock.now
+	check := func(want map[string]float64, calls int32) {
+		t.Helper()
+		got := map[string]float64{}
+		var installed float64
+		for _, m := range collectMetrics(t, c, client) {
+			switch {
+			case containsString(m.Desc().String(), `fqName: "opnsense_network_diag_configured_static_routes"`):
+				l := getMetricLabels(m)
+				if len(l) != 3 || l["opnsense_instance"] != "test" {
+					t.Fatalf("unexpected labels: %v", l)
+				}
+				got[l["proto"]+"/"+l["enabled"]] = getMetricValue(m)
+			case containsString(m.Desc().String(), `fqName: "opnsense_network_diag_routes"`):
+				installed = getMetricValue(m)
+			}
+		}
+		if installed != 2 || !maps.Equal(got, want) || searches.Load() != calls {
+			t.Fatalf("installed=%v configured=%v searches=%d, want 2, %v, %d", installed, got, searches.Load(), want, calls)
+		}
+	}
+	initial := map[string]float64{"ipv4/true": 1, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 1}
+	check(initial, 1)
+	clock.advance(4 * time.Minute)
+	check(initial, 1)
+	clock.advance(time.Minute)
+	check(nil, 2)
+	check(nil, 3)
+	check(nil, 4)
+	check(map[string]float64{"ipv4/true": 0, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 0}, 5)
 }

@@ -7,8 +7,8 @@ The `opnsense_instance` label is applied to all metrics.
 
 ## Summary
 
-- **Total metrics:** 1054
-- **Gauges:** 698
+- **Total metrics:** 1055
+- **Gauges:** 699
 - **Counters:** 353
 - **Histograms:** 3
 
@@ -1010,6 +1010,7 @@ The `opnsense_instance` label is applied to all metrics.
 | opnsense_network_diag_netisr_cpu_queue_watermark | Gauge | protocol, cpu, workstream | Highest queue depth this netisr workstream has ever reached. A since-boot high water mark: it never decays, so it records that the queue filled, not that it is full now. Equal to the protocol's queue limit means this lane has hit its ceiling and dropped. | --exporter.enable-network-diagnostics |
 | opnsense_network_diag_sockets_active | Gauge | type | Number of active sockets by type | --exporter.enable-network-diagnostics |
 | opnsense_network_diag_sockets_unix | Gauge | --- | Current number of active Unix domain sockets | --exporter.enable-network-diagnostics |
+| opnsense_network_diag_configured_static_routes | Gauge | proto, enabled | Configured static routes by address family and enabled state. Refreshed every five minutes at most on successful polls. An empty configuration gives four zeros. A failed or incomplete search omits these series. The installed table also includes connected and learned routes, so a difference does not imply failed installation. | --exporter.enable-network-diagnostics |
 | opnsense_network_diag_routes | Gauge | proto | Current number of routing table entries by protocol | --exporter.enable-network-diagnostics |
 | opnsense_network_diag_interface_routes | Gauge | proto, device, interface | Number of routing table entries whose egress interface is this one, by address family. Per-interface breakdown of routes, which remains the sum. `device` is the raw kernel device and `interface` the assigned description; they diverge on VLAN children, PPPoE links and unassigned devices, and only `device` joins against the interfaces metrics. A count collapsing to near zero on a WAN device is a link that has dropped its learned routes. | --exporter.enable-network-diagnostics |
 | opnsense_network_diag_routes_by_flags | Gauge | proto, flags | Number of routing table entries carrying this exact netstat flag string, by address family. The flag vocabulary is closed and short, so this stays bounded regardless of table size. The letters are netstat's: U up, G gatewayed, H host route, S static, B blackhole (traffic silently discarded), 1 protocol-specific. `B` is the one worth watching — blackhole routes are usually deliberate but a growing count is traffic being dropped with no other signal. The flags are matched as a whole string, not per letter, so use a regex matcher to select a single flag. | --exporter.enable-network-diagnostics |

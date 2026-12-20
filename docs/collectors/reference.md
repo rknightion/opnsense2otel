@@ -59,7 +59,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | NetBird | netbird | 15 | Enabled | --exporter.disable-netbird | OPN2OTEL_DISABLE_NETBIRD |
 | NetFlow | netflow | 11 | Disabled | --exporter.enable-netflow | OPN2OTEL_ENABLE_NETFLOW |
 | Netdata | netdata | 1 | Enabled | --exporter.disable-netdata | OPN2OTEL_DISABLE_NETDATA |
-| Network Diagnostics | network_diag | 29 | Disabled | --exporter.enable-network-diagnostics | OPN2OTEL_ENABLE_NETWORK_DIAGNOSTICS |
+| Network Diagnostics | network_diag | 30 | Disabled | --exporter.enable-network-diagnostics | OPN2OTEL_ENABLE_NETWORK_DIAGNOSTICS |
 | Nginx | nginx | 35 | Enabled | --exporter.disable-nginx | OPN2OTEL_DISABLE_NGINX |
 | Node Exporter | node_exporter | 1 | Enabled | --exporter.disable-node-exporter | OPN2OTEL_DISABLE_NODE_EXPORTER |
 | OpenVPN | openvpn | 10 | Enabled | --exporter.disable-openvpn | OPN2OTEL_DISABLE_OPENVPN |
