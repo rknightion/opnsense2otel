@@ -200,23 +200,65 @@ def main() -> int:
                 if "abstract" not in node.modifiers:
                     self._parse_method(node)
 
+    def independent_methods(parser):
+        # A helper return type or an import can be outside the grammar even
+        # when the action is simple. Split the body-free source at class
+        # member boundaries, keeping modifiers and the entire parameter list.
+        source = _declarations(parser._data, lexer.clone())
+        scanner = lexer.clone()
+        scanner.input(source)
+        depth = 0
+        start = 0
+        classes = []
+        methods = []
+        strict = make_parser()
+        strict.errorfunc = _reject_recovery
+        while token := scanner.token():
+            if depth == 0 and token.type == "CLASS":
+                classes.append(scanner.token().value)
+            elif token.type == "LBRACE":
+                depth += 1
+                if depth == 1:
+                    start = token.lexpos + 1
+            elif token.type == "SEMI" and depth == 1:
+                start = token.lexpos + 1
+            elif token.type == "RBRACE":
+                depth -= 1
+                if depth != 1:
+                    continue
+                member = source[start : token.lexpos + 1]
+                start = token.lexpos + 1
+                if "Action" not in member:
+                    continue
+                try:
+                    (cls,) = strict.parse(
+                        "<?php class Controller {" + member + "}",
+                        lexer=lexer.clone(),
+                        tracking=True,
+                    )
+                except ValueError:
+                    continue
+                if len(cls.nodes) == 1:
+                    methods.append(cls.nodes[0])
+        return methods if classes == [Path(parser.base_filename).stem] else []
+
     def parameters(parser):
         # The docs Action joins defaults with commas, which can also occur
         # inside a default. Use the declarations before that conversion.
         # Never infer zero arguments from a synthetic base-class action or
         # trust a recovered parse that may have discarded parameter tokens.
         if hasattr(parser, "headers"):
-            cls = parser.headers
+            methods = parser.headers.nodes
         else:
             try:
-                cls, _ = parser.parse_headers()
+                methods = independent_methods(parser)
             except Exception:  # noqa: BLE001 - unsupported headers leave the route visible
                 return {}
         return {
             re.sub(r"([A-Z])", r"_\1", method.name[:-6]).lower(): [
                 {"name": p.name, "required": p.default is None} for p in method.params
             ]
-            for method in cls.nodes
+            for method in methods
             if isinstance(method, phpast.Method)
             and method.name.endswith("Action")
             and not {"abstract", "private", "protected"}.intersection(method.modifiers)
