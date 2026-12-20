@@ -46,6 +46,13 @@ func manifestEndpoints() []Endpoint {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "history" {
+		if err := history(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		return
+	}
 	var refs refFlag
 	out := flag.String("out", "", "write the markdown report to this file as well as stdout")
 	flag.Var(&refs, "ref", "name=path-to-upstream.json (repeatable)")

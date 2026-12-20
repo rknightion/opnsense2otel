@@ -472,6 +472,10 @@ services:
       # the box recovers. Independent of --collector.poll-interval since #386, which
       # previously controlled it by accident. Clamped to [5s, 15m].
       # OPN2OTEL_COLLECTOR_HEALTH_POLL_INTERVAL: "60s"
+      # Count IPv6 address flags by device. Requires the interfaces collector and access
+      # to get_interface_config. Adds one GET per poll (5,760 per day at the default
+      # interval), even without flow capture. Requires explicit opt-in.
+      # OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES: "false"
       # Default interval at which each collector polls the OPNsense API into the
       # in-memory snapshot that /metrics and the OTLP bridge replay (#336). A collector
       # may declare its own faster/slower tier; every interval is clamped to [5s, 15m].

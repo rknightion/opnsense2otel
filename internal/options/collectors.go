@@ -15,6 +15,11 @@ var (
 		"exporter.disable-interfaces",
 		"Disable the interfaces collector (per-interface traffic/link metrics)",
 	).Envar("OPN2OTEL_DISABLE_INTERFACES").Default("false").Bool()
+	// Keep this privileged route outside exporter.enable-all-available.
+	interfaceIPv6States = kingpin.Flag(
+		"collector.interface-ipv6-states",
+		"Count IPv6 address flags by device. Requires the interfaces collector and access to get_interface_config. Adds one GET per poll (5,760 per day at the default interval), even without flow capture. Requires explicit opt-in.",
+	).Envar("OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES").Default("false").Bool()
 	protocolCollectorDisabled = kingpin.Flag(
 		"exporter.disable-protocol",
 		"Disable the protocol-statistics collector (TCP/UDP/IP/ICMP/ARP/CARP/pfsync counters)",
@@ -555,6 +560,7 @@ type CollectorsDisableSwitch struct {
 	ArpDetails             bool
 	NdpDetails             bool
 	Interfaces             bool
+	InterfaceIPv6States    bool
 	Protocol               bool
 	Services               bool
 	Backup                 bool
@@ -577,6 +583,7 @@ func CollectorsSwitches() CollectorsDisableSwitch {
 		ArpDetails:             *arpDetailsEnabled,
 		NdpDetails:             *ndpDetailsEnabled,
 		Interfaces:             !*interfacesCollectorDisabled,
+		InterfaceIPv6States:    *interfaceIPv6States,
 		Protocol:               !*protocolCollectorDisabled,
 		Services:               !*servicesCollectorDisabled,
 		Cron:                   !*cronTableCollectorDisabled,

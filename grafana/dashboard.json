@@ -16962,6 +16962,94 @@
         "kind": "Panel",
         "spec": {
           "id": 159,
+          "title": "IPv6 Address Flags",
+          "description": "Requires --collector.interface-ipv6-states. Shows all devices on the selected firewalls, including those missing from the device picker. The device and interface pickers do not filter this panel. Counts include link-local addresses. Flags can overlap, so do not sum them. Deprecated addresses may still work. A missing series means the flag count is unknown or the device has no IPv6 addresses.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "prometheus",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_interfaces_ipv6_addresses{opnsense_instance=~\"$opnsense_instance\"})",
+                        "refId": "A",
+                        "legendFormat": "{{device}} {{state}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "v11.5.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "custom": {
+                    "axisCenteredZero": false,
+                    "fillOpacity": 18,
+                    "gradientMode": "opacity",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "showPoints": "never",
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "stacking": {
+                      "mode": "none"
+                    }
+                  },
+                  "decimals": 0,
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-160": {
+        "kind": "Panel",
+        "spec": {
+          "id": 160,
           "title": "Unknown Protocol Packets",
           "description": "opnsense_interfaces_unknown_protocol_packets_total: rate of packets delivered to this interface that the network stack could not classify (kernel \"packets for unknown protocol\" counter). Sustained non-zero traffic here is worth investigating - it never reaches a normal protocol handler.",
           "links": [],
@@ -17045,10 +17133,10 @@
           }
         }
       },
-      "panel-160": {
+      "panel-161": {
         "kind": "Panel",
         "spec": {
-          "id": 160,
+          "id": 161,
           "title": "Interface Attach / Stats Reset Age",
           "description": "opnsense_system_uptime_seconds - opnsense_interfaces_attach_or_statistics_reset_uptime_seconds: how long ago this interface was attached OR had its statistics explicitly reset - the kernel marker cannot distinguish the two. Only emitted when the box reports the marker. A sudden drop toward 0 across every counter on one interface, paired with this age resetting too, means the interface was recreated or its stats were reset - not a real traffic drop or an exporter bug.",
           "links": [],
@@ -17132,10 +17220,10 @@
           }
         }
       },
-      "panel-161": {
+      "panel-162": {
         "kind": "Panel",
         "spec": {
-          "id": 161,
+          "id": 162,
           "title": "Vnstat Total Traffic (Since DB Creation)",
           "description": "opnsense_vnstat_bytes_total: cumulative bytes recorded by vnstat since this interface's persistent database was created. Survives reboots and exporter restarts \u2014 a drop to 0 means an admin ran `vnstat --resetdb`, not data loss.",
           "links": [],
@@ -17245,10 +17333,10 @@
           }
         }
       },
-      "panel-162": {
+      "panel-163": {
         "kind": "Panel",
         "spec": {
-          "id": 162,
+          "id": 163,
           "title": "Vnstat Current Day Traffic",
           "description": "opnsense_vnstat_current_day_bytes: bytes recorded by vnstat so far today. Resets to 0 at local midnight in vnstat's own bookkeeping (gauge, not counter).",
           "links": [],
@@ -17358,10 +17446,10 @@
           }
         }
       },
-      "panel-163": {
+      "panel-164": {
         "kind": "Panel",
         "spec": {
-          "id": 163,
+          "id": 164,
           "title": "Vnstat Current Month Traffic",
           "description": "opnsense_vnstat_current_month_bytes: bytes recorded by vnstat so far this month \u2014 the figure to alert on against an ISP data cap. Resets monthly (gauge, not counter).",
           "links": [],
@@ -17471,10 +17559,10 @@
           }
         }
       },
-      "panel-164": {
+      "panel-165": {
         "kind": "Panel",
         "spec": {
-          "id": 164,
+          "id": 165,
           "title": "Locally-Addressed Traffic by Family (packets/s)",
           "description": "IPv4-vs-IPv6 split per device \u2014 the only such breakdown the API offers. READ THE TITLE LITERALLY: this counts only traffic addressed to or from a LOCAL address on the device, so forwarded transit is attributed to no address row and is absent. On the prod box ixl0 shows 24.5M packets here against a device total of 419.9M, about 6%. It answers 'how much v6 does this box itself speak', not 'how much of my traffic is v6'.",
           "links": [],
@@ -17584,10 +17672,10 @@
           }
         }
       },
-      "panel-165": {
+      "panel-166": {
         "kind": "Panel",
         "spec": {
-          "id": 165,
+          "id": 166,
           "title": "Locally-Addressed Traffic by Family (bytes/s)",
           "description": "Byte-rate counterpart of the panel beside it, with the same locally-addressed-only caveat. Addresses within the same family on one device are summed; the address itself is never a label.",
           "links": [],
@@ -17697,10 +17785,10 @@
           }
         }
       },
-      "panel-166": {
+      "panel-167": {
         "kind": "Panel",
         "spec": {
-          "id": 166,
+          "id": 167,
           "title": "Output Queue Drops (rate)",
           "description": "Packets the kernel discarded on transmit (oqdrops). Two caveats that decide whether a zero here means anything. First, ixl, ixgbe and igb OVERRIDE this counter in their own if_get_counter and return the driver's own figure, so it will NOT show netmap ring-full drops on exactly the 10G interfaces where those happen \u2014 use the netmap ring-full events metric there instead. Second, this endpoint covers devices that diagnostics/traffic/interface omits entirely, which is why it earns its own family: tailscale0 on the dev box reports drops here and appears nowhere else.",
           "links": [],
@@ -17784,10 +17872,10 @@
           }
         }
       },
-      "panel-167": {
+      "panel-168": {
         "kind": "Panel",
         "spec": {
-          "id": 167,
+          "id": 168,
           "title": "Physical NIC Receive Discards",
           "description": "Driver receive discard bursts, including unassigned PPPoE/VLAN parents. Requires the node_exporter textfile companion in the same datasource with an opnsense_instance scrape label matching this firewall.",
           "links": [],
@@ -17871,10 +17959,10 @@
           }
         }
       },
-      "panel-168": {
+      "panel-169": {
         "kind": "Panel",
         "spec": {
-          "id": 168,
+          "id": 169,
           "title": "Physical NIC RX Queue Packets",
           "description": "Hardware receive queue distribution from the textfile companion. PPPoE may concentrate traffic on a single queue. Unsupported queues are absent.",
           "links": [],
@@ -17958,10 +18046,10 @@
           }
         }
       },
-      "panel-169": {
+      "panel-170": {
         "kind": "Panel",
         "spec": {
-          "id": 169,
+          "id": 170,
           "title": "Netmap Host Ring Full Events (rate)",
           "description": "opnsense_log_events_netmap_ring_full_events_total: intervals in which the kernel reported the netmap host TX ring full on this device \u2014 Zenarmor's packet-capture datapath dropping traffic. READ THE UNITS CAREFULLY: the kernel rate-limits this log line to 2 per second, so this counts OCCURRENCES, not dropped packets, and it saturates exactly when the problem is worst. Treat any sustained nonzero rate as serious and never infer a packet volume from it. The matching interface drop counter cannot help here either \u2014 the ixl driver overrides the kernel's oqdrops counter, so netmap's increment is invisible on precisely the 10G interfaces this tends to happen on.",
           "links": [],
@@ -18045,10 +18133,10 @@
           }
         }
       },
-      "panel-170": {
+      "panel-171": {
         "kind": "Panel",
         "spec": {
-          "id": 170,
+          "id": 171,
           "title": "Inbound Pass Packets/s",
           "description": "Rate of inbound IPv4/IPv6 packets permitted by the firewall, per interface.",
           "links": [
@@ -18169,10 +18257,10 @@
           }
         }
       },
-      "panel-171": {
+      "panel-172": {
         "kind": "Panel",
         "spec": {
-          "id": 171,
+          "id": 172,
           "title": "Inbound Block Packets/s",
           "description": "Rate of inbound IPv4/IPv6 packets blocked by the firewall, per interface.",
           "links": [],
@@ -18288,10 +18376,10 @@
           }
         }
       },
-      "panel-172": {
+      "panel-173": {
         "kind": "Panel",
         "spec": {
-          "id": 172,
+          "id": 173,
           "title": "Outbound Pass Packets/s",
           "description": "Rate of outbound IPv4/IPv6 packets permitted by the firewall, per interface.",
           "links": [],
@@ -18407,10 +18495,10 @@
           }
         }
       },
-      "panel-173": {
+      "panel-174": {
         "kind": "Panel",
         "spec": {
-          "id": 173,
+          "id": 174,
           "title": "Outbound Block Packets/s",
           "description": "Rate of outbound IPv4/IPv6 packets blocked by the firewall, per interface.",
           "links": [
@@ -18531,10 +18619,10 @@
           }
         }
       },
-      "panel-174": {
+      "panel-175": {
         "kind": "Panel",
         "spec": {
-          "id": 174,
+          "id": 175,
           "title": "Inbound Pass Throughput",
           "description": "Rate of inbound bytes permitted by the firewall, per interface.",
           "links": [],
@@ -18650,10 +18738,10 @@
           }
         }
       },
-      "panel-175": {
+      "panel-176": {
         "kind": "Panel",
         "spec": {
-          "id": 175,
+          "id": 176,
           "title": "Inbound Block Throughput",
           "description": "Rate of inbound bytes blocked by the firewall, per interface.",
           "links": [],
@@ -18769,10 +18857,10 @@
           }
         }
       },
-      "panel-176": {
+      "panel-177": {
         "kind": "Panel",
         "spec": {
-          "id": 176,
+          "id": 177,
           "title": "Outbound Pass Throughput",
           "description": "Rate of outbound bytes permitted by the firewall, per interface.",
           "links": [],
@@ -18888,10 +18976,10 @@
           }
         }
       },
-      "panel-177": {
+      "panel-178": {
         "kind": "Panel",
         "spec": {
-          "id": 177,
+          "id": 178,
           "title": "Outbound Block Throughput",
           "description": "Rate of outbound bytes blocked by the firewall, per interface.",
           "links": [],
@@ -19007,10 +19095,10 @@
           }
         }
       },
-      "panel-178": {
+      "panel-179": {
         "kind": "Panel",
         "spec": {
-          "id": 178,
+          "id": 179,
           "title": "Recent Firewall Log Entries per Interface",
           "description": "Firewall log entries per interface in the most recent ~5000-record log window. This is a sliding-window gauge (not a counter): plotted directly, never rate()d. interface=\"other\" aggregates interfaces beyond the top 10.",
           "links": [],
@@ -19100,10 +19188,10 @@
           }
         }
       },
-      "panel-179": {
+      "panel-180": {
         "kind": "Panel",
         "spec": {
-          "id": 179,
+          "id": 180,
           "title": "PF States Used %",
           "description": "Current PF states as a percentage of the configured limit.",
           "links": [],
@@ -19191,10 +19279,10 @@
           }
         }
       },
-      "panel-180": {
+      "panel-181": {
         "kind": "Panel",
         "spec": {
-          "id": 180,
+          "id": 181,
           "title": "PF States (absolute)",
           "description": "Absolute current and limit values for active PF state table entries.",
           "links": [],
@@ -19304,10 +19392,10 @@
           }
         }
       },
-      "panel-181": {
+      "panel-182": {
         "kind": "Panel",
         "spec": {
-          "id": 181,
+          "id": 182,
           "title": "PF State References by Interface",
           "description": "PF state-table references held per interface \u2014 the only per-interface breakdown of state usage the API exposes, and the answer to 'which interface is consuming the state table', which otherwise needs a shell on the box. A gauge, not a counter: plot it directly, never rate() it. skipped=\"true\" marks an interface on pf's skip list, which pf does not filter at all. The API's aggregate 'all' key is deliberately not emitted \u2014 sum() these instead, or every total counts twice.",
           "links": [],
@@ -19391,10 +19479,10 @@
           }
         }
       },
-      "panel-182": {
+      "panel-183": {
         "kind": "Panel",
         "spec": {
-          "id": 182,
+          "id": 183,
           "title": "PF Counters Reset (Cleared) \u2014 by Interface",
           "description": "When pf's own pass/block packet and byte counters (the traffic panels above) were last reset for each interface \u2014 a `pfctl -z` or a filter/rule reload. OPNsense reports this with no timezone marker at all, so it is decoded assuming UTC and can be off by the firewall's real UTC offset; read it as 'a reset happened', not a to-the-minute clock. A rate()/increase() query spanning a reset already reads a bogus negative delta or spurious plateau on the traffic panels above \u2014 use this table to explain that away rather than chase it as a real traffic drop. Absent entirely for an interface the box has never reported a parseable reset time for.",
           "links": [],
@@ -19508,10 +19596,10 @@
           }
         }
       },
-      "panel-183": {
+      "panel-184": {
         "kind": "Panel",
         "spec": {
-          "id": 183,
+          "id": 184,
           "title": "PF State Table Entries",
           "description": "Current entries in the PF state table and source tracking table.",
           "links": [],
@@ -19621,10 +19709,10 @@
           }
         }
       },
-      "panel-184": {
+      "panel-185": {
         "kind": "Panel",
         "spec": {
-          "id": 184,
+          "id": 185,
           "title": "PF State Table Operations/s",
           "description": "Rate of PF state table operations: searches, inserts, and removals.",
           "links": [],
@@ -19760,10 +19848,10 @@
           }
         }
       },
-      "panel-185": {
+      "panel-186": {
         "kind": "Panel",
         "spec": {
-          "id": 185,
+          "id": 186,
           "title": "PF Counters (rate)",
           "description": "Per-counter rate of PF statistics (match, bad-offset, fragment, etc.).",
           "links": [],
@@ -19847,10 +19935,10 @@
           }
         }
       },
-      "panel-186": {
+      "panel-187": {
         "kind": "Panel",
         "spec": {
-          "id": 186,
+          "id": 187,
           "title": "PF Counters (total)",
           "description": "Cumulative totals for all named PF counters.",
           "links": [],
@@ -19955,10 +20043,10 @@
           }
         }
       },
-      "panel-187": {
+      "panel-188": {
         "kind": "Panel",
         "spec": {
-          "id": 187,
+          "id": 188,
           "title": "PF Limit Counters",
           "description": "Cumulative totals for PF limit counters (memory, state-limit, etc.).",
           "links": [],
@@ -20063,10 +20151,10 @@
           }
         }
       },
-      "panel-188": {
+      "panel-189": {
         "kind": "Panel",
         "spec": {
-          "id": 188,
+          "id": 189,
           "title": "PF Memory Limits by Pool",
           "description": "PF memory pool limits by pool name.",
           "links": [],
@@ -20145,10 +20233,10 @@
           }
         }
       },
-      "panel-189": {
+      "panel-190": {
         "kind": "Panel",
         "spec": {
-          "id": 189,
+          "id": 190,
           "title": "PF Timeouts",
           "description": "PF timeout values in seconds, by name.",
           "links": [],
@@ -20253,10 +20341,10 @@
           }
         }
       },
-      "panel-190": {
+      "panel-191": {
         "kind": "Panel",
         "spec": {
-          "id": 190,
+          "id": 191,
           "title": "pfTop State Board",
           "description": "The current deterministic top-100 PF state identities. Bytes and packets are current per-state gauges, not process-lifetime counters; duplicate endpoint rows are folded before ranking.",
           "links": [],
@@ -20407,10 +20495,10 @@
           }
         }
       },
-      "panel-191": {
+      "panel-192": {
         "kind": "Panel",
         "spec": {
-          "id": 191,
+          "id": 192,
           "title": "pfTop Traffic-Sample Talkers",
           "description": "The current deterministic top-100 host/interface identities from OPNsense's two-second iftop sample, split into in, out and total directions. This sampled diagnostic is not a replacement for NetFlow traffic accounting.",
           "links": [],
@@ -20509,10 +20597,10 @@
           }
         }
       },
-      "panel-192": {
+      "panel-193": {
         "kind": "Panel",
         "spec": {
-          "id": 192,
+          "id": 193,
           "title": "pfTop Overflow Accounting",
           "description": "Current-snapshot values outside the named top-100 boards or refused by the five-minute identity inventories. Named values plus overflow account for the successful endpoint response, not all firewall traffic.",
           "links": [],
@@ -20715,10 +20803,10 @@
           }
         }
       },
-      "panel-193": {
+      "panel-194": {
         "kind": "Panel",
         "spec": {
-          "id": 193,
+          "id": 194,
           "title": "pfTop Cardinality Guard",
           "description": "Live five-minute inventory keys and cumulative novel identities refused at the 100-key state or talker cap. The simultaneous collector ceiling is 611 series per target, but expired slots can be reused by new address/port identities, so distinct series retained by Prometheus can grow beyond that ceiling over time.",
           "links": [],
@@ -20843,10 +20931,10 @@
           }
         }
       },
-      "panel-194": {
+      "panel-195": {
         "kind": "Panel",
         "spec": {
-          "id": 194,
+          "id": 195,
           "title": "Firewall Rules Total",
           "description": "Total number of firewall rules with statistics (instantaneous count, not a rate).",
           "links": [],
@@ -20926,10 +21014,10 @@
           }
         }
       },
-      "panel-195": {
+      "panel-196": {
         "kind": "Panel",
         "spec": {
-          "id": 195,
+          "id": 196,
           "title": "Configured Rules (enabled vs disabled)",
           "description": "",
           "links": [],
@@ -21005,10 +21093,10 @@
           }
         }
       },
-      "panel-196": {
+      "panel-197": {
         "kind": "Panel",
         "spec": {
-          "id": 196,
+          "id": 197,
           "title": "Top 20 Rules \u2014 Evaluations/s",
           "description": "Top 20 rules by evaluation rate. UUID labels are dropped to reduce cardinality.",
           "links": [],
@@ -21116,10 +21204,10 @@
           }
         }
       },
-      "panel-197": {
+      "panel-198": {
         "kind": "Panel",
         "spec": {
-          "id": 197,
+          "id": 198,
           "title": "Top 20 Rules \u2014 Packets/s",
           "description": "Top 20 rules by matched packet rate.",
           "links": [],
@@ -21227,10 +21315,10 @@
           }
         }
       },
-      "panel-198": {
+      "panel-199": {
         "kind": "Panel",
         "spec": {
-          "id": 198,
+          "id": 199,
           "title": "Top 20 Rules \u2014 Bytes/s",
           "description": "Top 20 rules by matched byte rate.",
           "links": [],
@@ -21351,10 +21439,10 @@
           }
         }
       },
-      "panel-199": {
+      "panel-200": {
         "kind": "Panel",
         "spec": {
-          "id": 199,
+          "id": 200,
           "title": "Top 20 Rules \u2014 Active States",
           "description": "Top 20 rules by current active state count.",
           "links": [],
@@ -21462,10 +21550,10 @@
           }
         }
       },
-      "panel-200": {
+      "panel-201": {
         "kind": "Panel",
         "spec": {
-          "id": 200,
+          "id": 201,
           "title": "Top 20 Rules \u2014 PF Rules Generated",
           "description": "Top 20 rules by number of PF rules generated.",
           "links": [],
@@ -21573,10 +21661,10 @@
           }
         }
       },
-      "panel-201": {
+      "panel-202": {
         "kind": "Panel",
         "spec": {
-          "id": 201,
+          "id": 202,
           "title": "Rule Hits by Protocol",
           "description": "opnsense_firewall_rule_packets_total matched-packet rate grouped by the rule's configured protocol (tcp/udp/icmp/esp/any/...). A rule with no search-result match (the 'system' rows) or an empty protocol value reports as 'unknown' rather than an empty label.",
           "links": [],
@@ -21652,10 +21740,10 @@
           }
         }
       },
-      "panel-202": {
+      "panel-203": {
         "kind": "Panel",
         "spec": {
-          "id": 202,
+          "id": 203,
           "title": "GeoIP Alias Usages",
           "description": "Number of configured firewall aliases of type GeoIP, regardless of whether the GeoIP database itself has ever downloaded.",
           "links": [],
@@ -21735,10 +21823,10 @@
           }
         }
       },
-      "panel-203": {
+      "panel-204": {
         "kind": "Panel",
         "spec": {
-          "id": 203,
+          "id": 204,
           "title": "GeoIP Addresses Loaded",
           "description": "Number of GeoIP addresses/networks currently loaded from the downloaded database. 0 until a MaxMind/ipinfo key is configured and a download has succeeded.",
           "links": [],
@@ -21822,10 +21910,10 @@
           }
         }
       },
-      "panel-204": {
+      "panel-205": {
         "kind": "Panel",
         "spec": {
-          "id": 204,
+          "id": 205,
           "title": "GeoIP Table Files",
           "description": "Number of per-country GeoIP alias table files currently written. 0 until a MaxMind/ipinfo key is configured and a download has succeeded.",
           "links": [],
@@ -21905,10 +21993,10 @@
           }
         }
       },
-      "panel-205": {
+      "panel-206": {
         "kind": "Panel",
         "spec": {
-          "id": 205,
+          "id": 206,
           "title": "GeoIP Database Age",
           "description": "Hours since the GeoIP database last downloaded successfully. Absent entirely until the first successful download. A large or growing value indicates an expired MaxMind license key or a failed download \u2014 GeoIP aliases silently stop matching any traffic once the database stops updating.",
           "links": [],
@@ -21996,10 +22084,10 @@
           }
         }
       },
-      "panel-206": {
+      "panel-207": {
         "kind": "Panel",
         "spec": {
-          "id": 206,
+          "id": 207,
           "title": "GeoIP Database Last Update",
           "description": "Timestamp of the last successful GeoIP database download, per instance.",
           "links": [],
@@ -22112,10 +22200,10 @@
           }
         }
       },
-      "panel-207": {
+      "panel-208": {
         "kind": "Panel",
         "spec": {
-          "id": 207,
+          "id": 208,
           "title": "NAT Rules by Type",
           "description": "MVC-managed NAT rule counts by type (source_nat, d_nat, one_to_one, npt) and enabled state. Rules created before an admin migrated to the MVC-managed NAT backend are not counted; NAT rules have no pf hit/byte statistics upstream, so this is inventory only.",
           "links": [],
@@ -22194,10 +22282,10 @@
           }
         }
       },
-      "panel-208": {
+      "panel-209": {
         "kind": "Panel",
         "spec": {
-          "id": 208,
+          "id": 209,
           "title": "NAT Rules \u2014 Detail",
           "description": "NAT rule counts by type and enabled state, one row per (type, enabled) pair.",
           "links": [],
@@ -22305,10 +22393,10 @@
           }
         }
       },
-      "panel-209": {
+      "panel-210": {
         "kind": "Panel",
         "spec": {
-          "id": 209,
+          "id": 210,
           "title": "Legacy Firewall Rules",
           "description": "Rules still waiting for OPNsense's 26.7 MVC migration. The panel is empty on releases that do not expose the migration API.",
           "links": [],
@@ -22388,10 +22476,10 @@
           }
         }
       },
-      "panel-210": {
+      "panel-211": {
         "kind": "Panel",
         "spec": {
-          "id": 210,
+          "id": 211,
           "title": "Legacy Outbound NAT Rules",
           "description": "Outbound NAT rules still waiting for OPNsense's 26.7 MVC migration. Zero means the migration debt is clear; no data means the API is absent.",
           "links": [],
@@ -22471,10 +22559,10 @@
           }
         }
       },
-      "panel-211": {
+      "panel-212": {
         "kind": "Panel",
         "spec": {
-          "id": 211,
+          "id": 212,
           "title": "Firewall Events by Action & Scope (rate)",
           "description": "opnsense_log_events_firewall_total: filterlog events per second by action and source scope. Every line is counted including passes, so this is accurate even when --logs.syslog.sample drops the raw pass lines. action=block from scope=remote is inbound denies from outside. This counts LOG LINES the box emitted; the pf counters above count packets pf evaluated, so the two answer different questions and will not agree numerically.",
           "links": [],
@@ -22558,10 +22646,10 @@
           }
         }
       },
-      "panel-212": {
+      "panel-213": {
         "kind": "Panel",
         "spec": {
-          "id": 212,
+          "id": 213,
           "title": "Top Firewall Rules by Block Rate",
           "description": "opnsense_log_events_firewall_total (action != pass): the busiest blocking rules by name and interface. rule_name is the rule's description used as its name; rule_id is the stable OPNsense rule id. Free-text is never a metric label beyond these bounded values.",
           "links": [],
@@ -22645,10 +22733,10 @@
           }
         }
       },
-      "panel-213": {
+      "panel-214": {
         "kind": "Panel",
         "spec": {
-          "id": 213,
+          "id": 214,
           "title": "Firewall Events by Resolved Destination Domain (rate)",
           "description": "opnsense_log_events_filterlog_domain_total: filterlog events per second for records whose destination address was resolved by the shared DNS answer cache. The metric retains the top 50 domains by volume and folds every other domain into domain=other; the domain remains structured log metadata rather than a Loki stream label.",
           "links": [],
@@ -22732,10 +22820,10 @@
           }
         }
       },
-      "panel-214": {
+      "panel-215": {
         "kind": "Panel",
         "spec": {
-          "id": 214,
+          "id": 215,
           "title": "UPnP / NAT-PMP Mapping Events by Event & Result (rate)",
           "description": "opnsense_log_events_upnp_total: miniupnpd mapping events per second. The vocabulary is closed and code-defined: event=expired (a mapping reached the end of its lease and was torn down, the only ok result), cleanup_failed (the daemon could not find the pf nat or redirect rule it was deleting), unauthorized (a PCP client asked to remove a mapping it does not own) or lease_file_error; protocol=tcp, udp, or empty on the grammars that name none. THERE IS NO ACTIVE-MAPPING COUNT here and none can be derived: the plugin's status page runs pfctl to list mappings rather than exposing them through an API, an event stream cannot see pre-existing mappings or survive a daemon restart, and expired is a decrement with no matching increment. A successful add or delete is absent too - miniupnpd logs those at a verbosity os-upnp does not expose, and no attempt line is treated as proof of success. So read this as a health signal, not an inventory: a steady cleanup_failed rate means the daemon and pf disagree about which rules exist, and unauthorized means a client is trying to remove somebody else's mapping. Ports, the daemon's opaque addr= token, lease-file paths, mapping descriptions and client identities are never labels; the ports ship on the log record as upnp.port.external / upnp.port.internal, which is the only place the specific failing mapping can be identified.",
           "links": [],
@@ -22819,10 +22907,10 @@
           }
         }
       },
-      "panel-215": {
+      "panel-216": {
         "kind": "Panel",
         "spec": {
-          "id": 215,
+          "id": 216,
           "title": "sshd Auth Events by Result (rate)",
           "description": "opnsense_log_events_sshd_total: firewall sshd authentication outcomes per second. result=failed / invalid-user from scope=remote is external login attempts against the firewall \u2014 the primary security signal on this tab.",
           "links": [],
@@ -22906,10 +22994,10 @@
           }
         }
       },
-      "panel-216": {
+      "panel-217": {
         "kind": "Panel",
         "spec": {
-          "id": 216,
+          "id": 217,
           "title": "Config / Audit Events by Type & Result (rate)",
           "description": "opnsense_log_events_audit_total: audit events per second \u2014 event=config_change tracks configuration writes, event=authorization tracks GUI/API auth decisions.",
           "links": [],
@@ -22993,10 +23081,10 @@
           }
         }
       },
-      "panel-217": {
+      "panel-218": {
         "kind": "Panel",
         "spec": {
-          "id": 217,
+          "id": 218,
           "title": "Configuration Revision Diffs",
           "description": "One retained OPNsense configuration revision per record from --logs.configchange.enabled. The body is the upstream unified diff; who, revision and uri are structured metadata. Fresh or retention-evicted cursors re-baseline without replay, so an empty window is not evidence that the historical backup window was shipped.",
           "links": [],
@@ -23065,10 +23153,10 @@
           }
         }
       },
-      "panel-218": {
+      "panel-219": {
         "kind": "Panel",
         "spec": {
-          "id": 218,
+          "id": 219,
           "title": "RADIUS Access Events by Result (rate)",
           "description": "opnsense_log_events_radius_total: FreeRADIUS access outcomes per second. The closed vocabulary is event=access, result=accepted or rejected, and client_scope=configured. Accounting is not supported because normal Start, Interim-Update and Stop requests emitted no syslog records in the capture. Usernames, client/NAS identities, station addresses, source addresses, reply text and credentials are never labels.",
           "links": [],
@@ -23152,10 +23240,10 @@
           }
         }
       },
-      "panel-219": {
+      "panel-220": {
         "kind": "Panel",
         "spec": {
-          "id": 219,
+          "id": 220,
           "title": "Alias Tables",
           "description": "",
           "links": [],
@@ -23235,10 +23323,10 @@
           }
         }
       },
-      "panel-220": {
+      "panel-221": {
         "kind": "Panel",
         "spec": {
-          "id": 220,
+          "id": 221,
           "title": "Table Entries Used",
           "description": "pf table-entry slots in use across EVERY table on this firewall \u2014 the pf limit is global, not per table, so one oversized alias can starve the rest.",
           "links": [],
@@ -23318,10 +23406,10 @@
           }
         }
       },
-      "panel-221": {
+      "panel-222": {
         "kind": "Panel",
         "spec": {
-          "id": 221,
+          "id": 222,
           "title": "Table Entries Limit",
           "description": "The firewall's global pf table-entries limit (net.pf.request_maxcount), the denominator for Table Utilization. Not a per-table cap.",
           "links": [],
@@ -23401,10 +23489,10 @@
           }
         }
       },
-      "panel-222": {
+      "panel-223": {
         "kind": "Panel",
         "spec": {
-          "id": 222,
+          "id": 223,
           "title": "Table Utilization",
           "description": "Global pf table-entry slots in use as a percentage of the global limit. Filling this stops new alias entries loading, which fails silently at ruleset reload.",
           "links": [],
@@ -23492,10 +23580,10 @@
           }
         }
       },
-      "panel-223": {
+      "panel-224": {
         "kind": "Panel",
         "spec": {
-          "id": 223,
+          "id": 224,
           "title": "Largest Tables",
           "description": "Entry count per alias table. Shows the top 20 per firewall, not the top 20 overall. A series outside the top 20 is ABSENT rather than zero, and one that leaves and re-enters reads as a counter reset on that one series.",
           "links": [],
@@ -23574,10 +23662,10 @@
           }
         }
       },
-      "panel-224": {
+      "panel-225": {
         "kind": "Panel",
         "spec": {
-          "id": 224,
+          "id": 225,
           "title": "Table Entries Over Time",
           "description": "Entry count per alias table over time. Shows the top 20 per firewall, not the top 20 overall. A series outside the top 20 is ABSENT rather than zero, and one that leaves and re-enters reads as a counter reset on that one series.",
           "links": [],
@@ -23661,10 +23749,10 @@
           }
         }
       },
-      "panel-225": {
+      "panel-226": {
         "kind": "Panel",
         "spec": {
-          "id": 225,
+          "id": 226,
           "title": "Alias Table Refresh Age",
           "description": "How long ago each alias table's persisted content was last written \u2014 i.e. how stale a DNS- or URL-backed alias (a threat feed) is. This is the only signal for a feed that has silently stopped refreshing: the table keeps its stale rows, so Table Entries stays perfectly healthy. Static host/network aliases have no refresh cycle and correctly have no row. Shown as an age rather than a date because the underlying timestamp carries no timezone.",
           "links": [],
@@ -23784,10 +23872,10 @@
           }
         }
       },
-      "panel-226": {
+      "panel-227": {
         "kind": "Panel",
         "spec": {
-          "id": 226,
+          "id": 227,
           "title": "Alias Table Refresh Age Over Time",
           "description": "Refresh age per alias table over time. A healthy feed saw-tooths \u2014 climbing, then dropping to near zero on each refresh. A line that just keeps climbing is a feed that has stopped updating. Shows the top 20 per firewall, not the top 20 overall; a series outside the top 20 is ABSENT rather than zero.",
           "links": [],
@@ -23871,10 +23959,10 @@
           }
         }
       },
-      "panel-227": {
+      "panel-228": {
         "kind": "Panel",
         "spec": {
-          "id": 227,
+          "id": 228,
           "title": "Evaluation Rate (match vs nomatch)",
           "description": "Packet evaluations per second against each alias table, split by whether the packet matched. A table with evaluations and no matches is dead weight in the ruleset. Shows the top 20 per firewall, not the top 20 overall. A series outside the top 20 is ABSENT rather than zero, and one that leaves and re-enters reads as a counter reset on that one series.",
           "links": [],
@@ -23958,10 +24046,10 @@
           }
         }
       },
-      "panel-228": {
+      "panel-229": {
         "kind": "Panel",
         "spec": {
-          "id": 228,
+          "id": 229,
           "title": "Packet Rate by Table",
           "description": "Packets per second matched by each alias table. Shows the top 20 per firewall, not the top 20 overall. A series outside the top 20 is ABSENT rather than zero, and one that leaves and re-enters reads as a counter reset on that one series.",
           "links": [],
@@ -24045,10 +24133,10 @@
           }
         }
       },
-      "panel-229": {
+      "panel-230": {
         "kind": "Panel",
         "spec": {
-          "id": 229,
+          "id": 230,
           "title": "Throughput by Table",
           "description": "Bits per second matched by each alias table \u2014 the underlying counter is BYTES, multiplied by 8 here, so this reads in the same units as an interface graph. Shows the top 20 per firewall, not the top 20 overall. A series outside the top 20 is ABSENT rather than zero, and one that leaves and re-enters reads as a counter reset on that one series.",
           "links": [],
@@ -24132,10 +24220,10 @@
           }
         }
       },
-      "panel-230": {
+      "panel-231": {
         "kind": "Panel",
         "spec": {
-          "id": 230,
+          "id": 231,
           "title": "Gateway Status",
           "description": "0=Offline, 1=Online, 2=Unknown, 3=Pending, 4=Packetloss, 5=Latency, 6=Offline (forced). Label default_gateway is included in series.",
           "links": [
@@ -24269,10 +24357,10 @@
           }
         }
       },
-      "panel-231": {
+      "panel-232": {
         "kind": "Panel",
         "spec": {
-          "id": 231,
+          "id": 232,
           "title": "Gateway Alarm Events",
           "description": "Rate of dpinger gateway alarm transitions. alarm_started marks none -> down; alarm_cleared marks down -> none. This complements the current Gateway Status timeline; it is absent until syslog shipping sees a matching dpinger line.",
           "links": [],
@@ -24356,10 +24444,10 @@
           }
         }
       },
-      "panel-232": {
+      "panel-233": {
         "kind": "Panel",
         "spec": {
-          "id": 232,
+          "id": 233,
           "title": "PPPoE Link Edges",
           "description": "PPPoE WAN interface edges observed from mpd bundle IFACE Up/Down messages; Link, LCP, IPCP and rc-script copies are excluded. Absent until a matching pushed log arrives.",
           "links": [],
@@ -24443,10 +24531,10 @@
           }
         }
       },
-      "panel-233": {
+      "panel-234": {
         "kind": "Panel",
         "spec": {
-          "id": 233,
+          "id": 234,
           "title": "Time Since PPPoE Link Up",
           "description": "Age of the latest observed mpd interface-up event. Resets with the exporter; absent until an up event is received.",
           "links": [],
@@ -24530,10 +24618,10 @@
           }
         }
       },
-      "panel-234": {
+      "panel-235": {
         "kind": "Panel",
         "spec": {
-          "id": 234,
+          "id": 235,
           "title": "Gateway State-Kill Events",
           "description": "Rate of explicit unreachable-gateway state flush events. Counts flush events, not the number of pf states removed.",
           "links": [],
@@ -24617,10 +24705,10 @@
           }
         }
       },
-      "panel-235": {
+      "panel-236": {
         "kind": "Panel",
         "spec": {
-          "id": 235,
+          "id": 236,
           "title": "Gateway RTT",
           "description": "Average RTT and RTT standard deviation (RTTd) in milliseconds, overlaid with each gateway's configured high-latency threshold.",
           "links": [
@@ -24761,10 +24849,10 @@
           }
         }
       },
-      "panel-236": {
+      "panel-237": {
         "kind": "Panel",
         "spec": {
-          "id": 236,
+          "id": 237,
           "title": "RTT Thresholds",
           "description": "Configured low/high RTT alarm thresholds per gateway.",
           "links": [],
@@ -24926,10 +25014,10 @@
           }
         }
       },
-      "panel-237": {
+      "panel-238": {
         "kind": "Panel",
         "spec": {
-          "id": 237,
+          "id": 238,
           "title": "Gateway Threshold Parse Errors",
           "description": "Rate of non-empty RTT or loss thresholds that OPNsense returned in an unparseable form. The affected threshold series is omitted and the exporter logs a warning; blank optional thresholds are not errors.",
           "links": [],
@@ -25013,10 +25101,10 @@
           }
         }
       },
-      "panel-238": {
+      "panel-239": {
         "kind": "Panel",
         "spec": {
-          "id": 238,
+          "id": 239,
           "title": "Packet Loss %",
           "description": "Current packet loss percentage per gateway, overlaid with its configured high-loss threshold. The OPNsenseGatewayHighLoss alert currently uses a fixed 20% threshold, so the configured series is diagnostic context and may differ from the alert boundary.",
           "links": [],
@@ -25126,10 +25214,10 @@
           }
         }
       },
-      "panel-239": {
+      "panel-240": {
         "kind": "Panel",
         "spec": {
-          "id": 239,
+          "id": 240,
           "title": "Loss Thresholds",
           "description": "Configured low/high packet-loss alarm thresholds per gateway.",
           "links": [],
@@ -25290,10 +25378,10 @@
           }
         }
       },
-      "panel-240": {
+      "panel-241": {
         "kind": "Panel",
         "spec": {
-          "id": 240,
+          "id": 241,
           "title": "Gateway Info",
           "description": "Static gateway configuration (info metric \u2014 value is always 1).",
           "links": [],
@@ -25407,10 +25495,10 @@
           }
         }
       },
-      "panel-241": {
+      "panel-242": {
         "kind": "Panel",
         "spec": {
-          "id": 241,
+          "id": 242,
           "title": "Gateway Monitor Info",
           "description": "Gateway monitoring configuration (info metric \u2014 value is always 1).",
           "links": [],
@@ -25520,10 +25608,10 @@
           }
         }
       },
-      "panel-242": {
+      "panel-243": {
         "kind": "Panel",
         "spec": {
-          "id": 242,
+          "id": 243,
           "title": "Gateway Flags (force_down / virtual / dynamic / priority / kill states)",
           "description": "Per-gateway boolean flags and routing priority (lower value = higher priority). Kill States: 1 = pf states for this gateway are killed when its monitor marks it down (a failover then drops already-established connections through it, rather than leaving them to time out). Kill States (Priority) is the same behavior scoped to this gateway's routing priority tier.",
           "links": [],
@@ -25767,10 +25855,10 @@
           }
         }
       },
-      "panel-243": {
+      "panel-244": {
         "kind": "Panel",
         "spec": {
-          "id": 243,
+          "id": 244,
           "title": "Probe Configuration",
           "description": "ICMP probe timing configuration per gateway.",
           "links": [],
@@ -25970,10 +26058,10 @@
           }
         }
       },
-      "panel-244": {
+      "panel-245": {
         "kind": "Panel",
         "spec": {
-          "id": 244,
+          "id": 245,
           "title": "Gateway Group Membership",
           "description": "Configured gateway failover-group membership. Join name/address to gateway status metrics; absent on pre-26.7 OPNsense.",
           "links": [],
@@ -26083,10 +26171,10 @@
           }
         }
       },
-      "panel-245": {
+      "panel-246": {
         "kind": "Panel",
         "spec": {
-          "id": 245,
+          "id": 246,
           "title": "Uptime",
           "description": "Uptime of the Unbound DNS service.",
           "links": [],
@@ -26167,10 +26255,10 @@
           }
         }
       },
-      "panel-246": {
+      "panel-247": {
         "kind": "Panel",
         "spec": {
-          "id": 246,
+          "id": 247,
           "title": "Service Running",
           "description": "",
           "links": [],
@@ -26271,10 +26359,10 @@
           }
         }
       },
-      "panel-247": {
+      "panel-248": {
         "kind": "Panel",
         "spec": {
-          "id": 247,
+          "id": 248,
           "title": "Blocklist Enabled",
           "description": "Whether the DNS blocklist (DNSBL) is active.",
           "links": [],
@@ -26375,10 +26463,10 @@
           }
         }
       },
-      "panel-248": {
+      "panel-249": {
         "kind": "Panel",
         "spec": {
-          "id": 248,
+          "id": 249,
           "title": "Queries / s",
           "description": "Total DNS queries received per second.",
           "links": [],
@@ -26462,10 +26550,10 @@
           }
         }
       },
-      "panel-249": {
+      "panel-250": {
         "kind": "Panel",
         "spec": {
-          "id": 249,
+          "id": 250,
           "title": "Cache Hit Ratio",
           "description": "Percentage of queries answered from cache.",
           "links": [],
@@ -26553,7 +26641,7 @@
           }
         }
       },
-      "panel-250": {
+      "panel-251": {
         "kind": "Panel",
         "spec": {
           "id": 250,
@@ -95572,7 +95660,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-167"
+                                              "name": "panel-168"
                                             }
                                           }
                                         },
@@ -95585,7 +95673,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-168"
+                                              "name": "panel-169"
                                             }
                                           }
                                         }
@@ -95958,7 +96046,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-159"
+                                              "name": "panel-160"
                                             }
                                           }
                                         },
@@ -95971,7 +96059,20 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-160"
+                                              "name": "panel-161"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 8,
+                                            "width": 24,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-159"
                                             }
                                           }
                                         }
@@ -95998,7 +96099,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-164"
+                                              "name": "panel-165"
                                             }
                                           }
                                         },
@@ -96011,7 +96112,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-165"
+                                              "name": "panel-166"
                                             }
                                           }
                                         },
@@ -96024,7 +96125,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-166"
+                                              "name": "panel-167"
                                             }
                                           }
                                         }
@@ -96051,7 +96152,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-169"
+                                              "name": "panel-170"
                                             }
                                           }
                                         }
@@ -96095,7 +96196,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-162"
+                                              "name": "panel-163"
                                             }
                                           }
                                         },
@@ -96108,7 +96209,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-163"
+                                              "name": "panel-164"
                                             }
                                           }
                                         },
@@ -96121,7 +96222,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-161"
+                                              "name": "panel-162"
                                             }
                                           }
                                         }
@@ -96372,7 +96473,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-230"
+                                              "name": "panel-231"
                                             }
                                           }
                                         },
@@ -96385,7 +96486,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-231"
+                                              "name": "panel-232"
                                             }
                                           }
                                         }
@@ -96412,7 +96513,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-232"
+                                              "name": "panel-233"
                                             }
                                           }
                                         },
@@ -96425,7 +96526,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-233"
+                                              "name": "panel-234"
                                             }
                                           }
                                         },
@@ -96438,7 +96539,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-234"
+                                              "name": "panel-235"
                                             }
                                           }
                                         }
@@ -96465,7 +96566,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-235"
+                                              "name": "panel-236"
                                             }
                                           }
                                         },
@@ -96478,7 +96579,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-236"
+                                              "name": "panel-237"
                                             }
                                           }
                                         },
@@ -96491,7 +96592,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-237"
+                                              "name": "panel-238"
                                             }
                                           }
                                         }
@@ -96518,7 +96619,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-238"
+                                              "name": "panel-239"
                                             }
                                           }
                                         },
@@ -96531,7 +96632,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-239"
+                                              "name": "panel-240"
                                             }
                                           }
                                         }
@@ -96558,7 +96659,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-240"
+                                              "name": "panel-241"
                                             }
                                           }
                                         },
@@ -96571,7 +96672,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-241"
+                                              "name": "panel-242"
                                             }
                                           }
                                         },
@@ -96584,7 +96685,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-242"
+                                              "name": "panel-243"
                                             }
                                           }
                                         }
@@ -96611,7 +96712,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-244"
+                                              "name": "panel-245"
                                             }
                                           }
                                         }
@@ -96638,7 +96739,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-243"
+                                              "name": "panel-244"
                                             }
                                           }
                                         }
@@ -96678,7 +96779,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-245"
+                                              "name": "panel-246"
                                             }
                                           }
                                         },
@@ -96691,7 +96792,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-246"
+                                              "name": "panel-247"
                                             }
                                           }
                                         },
@@ -96704,7 +96805,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-247"
+                                              "name": "panel-248"
                                             }
                                           }
                                         },
@@ -96717,7 +96818,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-248"
+                                              "name": "panel-249"
                                             }
                                           }
                                         },
@@ -96730,7 +96831,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-249"
+                                              "name": "panel-250"
                                             }
                                           }
                                         },
@@ -104610,7 +104711,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-170"
+                                              "name": "panel-171"
                                             }
                                           }
                                         },
@@ -104623,7 +104724,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-171"
+                                              "name": "panel-172"
                                             }
                                           }
                                         }
@@ -104650,7 +104751,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-172"
+                                              "name": "panel-173"
                                             }
                                           }
                                         },
@@ -104663,7 +104764,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-173"
+                                              "name": "panel-174"
                                             }
                                           }
                                         }
@@ -104690,7 +104791,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-174"
+                                              "name": "panel-175"
                                             }
                                           }
                                         },
@@ -104703,7 +104804,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-175"
+                                              "name": "panel-176"
                                             }
                                           }
                                         }
@@ -104730,7 +104831,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-176"
+                                              "name": "panel-177"
                                             }
                                           }
                                         },
@@ -104743,7 +104844,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-177"
+                                              "name": "panel-178"
                                             }
                                           }
                                         }
@@ -104770,19 +104871,6 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-178"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 0,
-                                            "width": 6,
-                                            "height": 8,
-                                            "element": {
-                                              "kind": "ElementReference",
                                               "name": "panel-179"
                                             }
                                           }
@@ -104790,7 +104878,7 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 18,
+                                            "x": 12,
                                             "y": 0,
                                             "width": 6,
                                             "height": 8,
@@ -104803,13 +104891,26 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
+                                            "x": 18,
+                                            "y": 0,
+                                            "width": 6,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-181"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
                                             "x": 0,
                                             "y": 8,
                                             "width": 12,
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-181"
+                                              "name": "panel-182"
                                             }
                                           }
                                         },
@@ -104822,7 +104923,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-182"
+                                              "name": "panel-183"
                                             }
                                           }
                                         }
@@ -104849,7 +104950,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-183"
+                                              "name": "panel-184"
                                             }
                                           }
                                         },
@@ -104862,7 +104963,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-184"
+                                              "name": "panel-185"
                                             }
                                           }
                                         }
@@ -104889,7 +104990,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-185"
+                                              "name": "panel-186"
                                             }
                                           }
                                         },
@@ -104902,7 +105003,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-186"
+                                              "name": "panel-187"
                                             }
                                           }
                                         },
@@ -104915,7 +105016,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-187"
+                                              "name": "panel-188"
                                             }
                                           }
                                         }
@@ -104942,7 +105043,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-188"
+                                              "name": "panel-189"
                                             }
                                           }
                                         },
@@ -104955,7 +105056,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-189"
+                                              "name": "panel-190"
                                             }
                                           }
                                         }
@@ -104982,7 +105083,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-190"
+                                              "name": "panel-191"
                                             }
                                           }
                                         },
@@ -104995,7 +105096,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-191"
+                                              "name": "panel-192"
                                             }
                                           }
                                         },
@@ -105008,7 +105109,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-192"
+                                              "name": "panel-193"
                                             }
                                           }
                                         },
@@ -105021,7 +105122,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-193"
+                                              "name": "panel-194"
                                             }
                                           }
                                         }
@@ -105112,7 +105213,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-194"
+                                              "name": "panel-195"
                                             }
                                           }
                                         },
@@ -105125,7 +105226,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-195"
+                                              "name": "panel-196"
                                             }
                                           }
                                         },
@@ -105138,19 +105239,6 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-196"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 16,
-                                            "width": 12,
-                                            "height": 10,
-                                            "element": {
-                                              "kind": "ElementReference",
                                               "name": "panel-197"
                                             }
                                           }
@@ -105158,7 +105246,7 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 12,
+                                            "x": 0,
                                             "y": 16,
                                             "width": 12,
                                             "height": 10,
@@ -105171,8 +105259,8 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 0,
-                                            "y": 26,
+                                            "x": 12,
+                                            "y": 16,
                                             "width": 12,
                                             "height": 10,
                                             "element": {
@@ -105184,7 +105272,7 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 12,
+                                            "x": 0,
                                             "y": 26,
                                             "width": 12,
                                             "height": 10,
@@ -105197,13 +105285,26 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
+                                            "x": 12,
+                                            "y": 26,
+                                            "width": 12,
+                                            "height": 10,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-201"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
                                             "x": 0,
                                             "y": 36,
                                             "width": 8,
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-201"
+                                              "name": "panel-202"
                                             }
                                           }
                                         }
@@ -105247,7 +105348,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-202"
+                                              "name": "panel-203"
                                             }
                                           }
                                         },
@@ -105260,7 +105361,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-203"
+                                              "name": "panel-204"
                                             }
                                           }
                                         },
@@ -105273,7 +105374,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-204"
+                                              "name": "panel-205"
                                             }
                                           }
                                         },
@@ -105286,7 +105387,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-205"
+                                              "name": "panel-206"
                                             }
                                           }
                                         },
@@ -105299,7 +105400,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-206"
+                                              "name": "panel-207"
                                             }
                                           }
                                         }
@@ -105326,7 +105427,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-207"
+                                              "name": "panel-208"
                                             }
                                           }
                                         },
@@ -105339,7 +105440,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-208"
+                                              "name": "panel-209"
                                             }
                                           }
                                         }
@@ -105383,7 +105484,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-209"
+                                              "name": "panel-210"
                                             }
                                           }
                                         },
@@ -105396,7 +105497,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-210"
+                                              "name": "panel-211"
                                             }
                                           }
                                         }
@@ -105423,7 +105524,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-211"
+                                              "name": "panel-212"
                                             }
                                           }
                                         },
@@ -105436,7 +105537,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-212"
+                                              "name": "panel-213"
                                             }
                                           }
                                         },
@@ -105449,7 +105550,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-213"
+                                              "name": "panel-214"
                                             }
                                           }
                                         }
@@ -105493,7 +105594,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-214"
+                                              "name": "panel-215"
                                             }
                                           }
                                         }
@@ -105680,7 +105781,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-215"
+                                              "name": "panel-216"
                                             }
                                           }
                                         }
@@ -105724,7 +105825,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-216"
+                                              "name": "panel-217"
                                             }
                                           }
                                         }
@@ -105768,7 +105869,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-217"
+                                              "name": "panel-218"
                                             }
                                           }
                                         }
@@ -105812,7 +105913,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-218"
+                                              "name": "panel-219"
                                             }
                                           }
                                         }
@@ -105910,7 +106011,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-219"
+                                              "name": "panel-220"
                                             }
                                           }
                                         },
@@ -105923,7 +106024,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-220"
+                                              "name": "panel-221"
                                             }
                                           }
                                         },
@@ -105936,7 +106037,7 @@
                                             "height": 4,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-221"
+                                              "name": "panel-222"
                                             }
                                           }
                                         },
@@ -105949,7 +106050,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-222"
+                                              "name": "panel-223"
                                             }
                                           }
                                         },
@@ -105962,7 +106063,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-223"
+                                              "name": "panel-224"
                                             }
                                           }
                                         },
@@ -105975,7 +106076,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-224"
+                                              "name": "panel-225"
                                             }
                                           }
                                         }
@@ -106019,7 +106120,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-225"
+                                              "name": "panel-226"
                                             }
                                           }
                                         },
@@ -106032,7 +106133,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-226"
+                                              "name": "panel-227"
                                             }
                                           }
                                         }
@@ -106076,7 +106177,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-227"
+                                              "name": "panel-228"
                                             }
                                           }
                                         },
@@ -106089,7 +106190,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-228"
+                                              "name": "panel-229"
                                             }
                                           }
                                         },
@@ -106102,7 +106203,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-229"
+                                              "name": "panel-230"
                                             }
                                           }
                                         }

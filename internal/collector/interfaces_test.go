@@ -4,12 +4,16 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/promslog"
+	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 )
 
 func TestInterfacesCollector_Update(t *testing.T) {
@@ -1043,5 +1047,84 @@ func TestInterfacesCollector_StatisticsGapFill_NoDoubleSource(t *testing.T) {
 				t.Errorf("ixl2 interface label = %q, want the overview description", got)
 			}
 		}
+	}
+}
+
+// The incomplete rows deliberately exercise tolerance of missing flags.
+// The supported parsers initialise all three flags, including on link-local rows.
+func TestInterfaceIPv6StatesReplay(t *testing.T) {
+	var requests, raw atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		switch r.URL.Path {
+		case "/api/diagnostics/traffic/interface":
+			w.Write([]byte(`{"interfaces":{}}`))
+		case "/api/interfaces/overview/interfaces_info":
+			w.Write([]byte(`{"rows":[]}`))
+		case "/api/diagnostics/interface/get_interface_statistics":
+			w.Write([]byte(`{"statistics":{}}`))
+		case "/api/diagnostics/interface/get_interface_config":
+			raw.Add(1)
+			w.Write([]byte(`{
+                "portZ":{"ipv4":[{"ipaddr":"v4"}],"ipv6":[
+                    {"ipaddr":"first","tentative":true,"detached":true,"deprecated":false},
+                    {"ipaddr":"second","link-local":true,"tentative":true,"detached":false,"deprecated":false}]},
+                "portA":null,
+                "portB":{"ipv6":[{"ipaddr":"third","deprecated":true,"tentative":false},
+                                {"ipaddr":"fourth","deprecated":false,"tentative":null,"detached":true}]},
+                "portC":{"ipv6":[]},
+                "portD":{"ipv6":[{"ipaddr":"unknown"}]}
+            }`))
+		default:
+			t.Errorf("unexpected request %s", r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	client := newCollectorTestClient(t, server)
+	seam := fetchshare.New()
+	client.SetResultSeam(seam)
+	ic := &interfacesCollector{subsystem: InterfacesSubsystem}
+	ic.Register(namespace, "test", promslog.NewNopLogger())
+	c := newScrapeTestCollector(t, client, ic)
+	c.pollOnce(t.Context(), ic)
+	if raw.Load() != 0 || requests.Load() == 0 {
+		t.Fatal("default poll must run without fetching privileged configuration")
+	}
+	if err := WithInterfaceIPv6States()(c); err != nil {
+		t.Fatal(err)
+	}
+	c.pollOnce(t.Context(), c.collectors[0])
+	if raw.Load() != 1 {
+		t.Fatalf("got %d interface config requests, want one", raw.Load())
+	}
+	devices, ok := fetchshare.Fresh[[]string](seam, fetchshare.KeyInterfaceConfig, time.Minute)
+	if !ok || !slices.Equal(devices, []string{"portZ", "portA", "portB", "portC", "portD"}) {
+		t.Fatalf("shared enumeration lost order or slots: %v", devices)
+	}
+	before := requests.Load()
+	for _, view := range []prometheus.Collector{c.ScrapeView(t.Context(), nil), c} {
+		ch := make(chan prometheus.Metric, 128)
+		view.Collect(ch)
+		close(ch)
+		want := map[string]float64{"portZ/tentative": 2, "portZ/detached": 1, "portZ/deprecated": 0, "portB/deprecated": 1}
+		for m := range ch {
+			if !strings.Contains(m.Desc().String(), `fqName: "opnsense_interfaces_ipv6_addresses"`) {
+				continue
+			}
+			labels := getMetricLabels(m)
+			key := labels["device"] + "/" + labels["state"]
+			v, exists := want[key]
+			if !exists || len(labels) != 3 || labels["opnsense_instance"] != "test" || getMetricValue(m) != v {
+				t.Errorf("unexpected IPv6 series %v = %v", labels, getMetricValue(m))
+			}
+			delete(want, key)
+		}
+		if len(want) > 0 {
+			t.Errorf("missing IPv6 series %v", want)
+		}
+	}
+	if requests.Load() != before {
+		t.Error("snapshot replay requested live data")
 	}
 }
