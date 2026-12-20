@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -180,3 +181,89 @@ class ServiceController extends ApiControllerBase
     missing = "`api/core/service/search` | no matching controller/command"
     assert missing not in public
     assert missing in private
+
+
+def test_firmware_and_inherited_lease_contract(tmp_path):
+    core = _controller_dir(tmp_path, "Core")
+    kea = _controller_dir(tmp_path, "Kea")
+    firmware = Path(core, "FirmwareController.php")
+    base = Path(kea, "LeasesController.php")
+    leases4 = Path(kea, "Leases4Controller.php")
+    leases6 = Path(kea, "Leases6Controller.php")
+    firmware.write_text(r"""<?php
+namespace OPNsense\Core\Api;
+class FirmwareController extends ApiMutableModelControllerBase {
+    public function statusAction() { if ($this->request->isPost()) { probe(); } return []; }
+    public function infoAction() {}
+    public function upgradeAction() {}
+}
+""")
+    base.write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+abstract class LeasesController extends ApiControllerBase {
+    public function searchAction() {}
+}
+""")
+    for child in (leases4, leases6):
+        child.write_text(
+            r"<?php namespace OPNsense\Kea\Api; "
+            + f"class {child.stem} extends LeasesController {{}}"
+        )
+
+    status = "api/core/firmware/status"
+    info = "api/core/firmware/info"
+    v4 = "api/kea/leases4/search"
+    v6 = "api/kea/leases6/search"
+    expected = {status, info, v4, v6}
+    refs = []
+    cases = [
+        ("intact", firmware, "", "", set()),
+        ("deleted", firmware, "infoAction", "removedAction", {info}),
+        ("hidden", firmware, "public function status", "private function status", {status}),
+        ("reparented", leases4, "extends LeasesController", "extends OtherController", {v4}),
+        ("removed", base, "searchAction", "lookupAction", {v4, v6}),
+        ("protected", base, "public function", "protected function", {v4, v6}),
+        ("override", leases6, "{}", "{ private function searchAction() {} }", {v6}),
+    ]
+    for name, source, old, new, missing in cases:
+        original = source.read_text()
+        source.write_text(original.replace(old, new))
+        result = _run_extract(tmp_path)
+        source.write_text(original)
+        routes = [row["path"] for row in json.loads(result.stdout)]
+        assert sorted(routes) == sorted(expected - missing), name
+        manifest = tmp_path / f"{name}.json"
+        manifest.write_text(result.stdout)
+        refs.extend(["--ref", f"{name}={manifest}"])
+
+    # Every tiny manifest lacks unrelated paths. Check the precise missing rows
+    # per ref, including the absence of a spurious POST-only status warning.
+    result = subprocess.run(
+        ["go", "run", "./cmd/apicontract", *refs],
+        cwd=os.path.join(HERE, "..", ".."),
+        env={**os.environ, "GITHUB_OUTPUT": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1, result.stderr
+    for name, _, _, _, missing in cases:
+        report = result.stdout.split(f"### `{name}`")[1].split("### ")[0]
+        for route in expected:
+            assert (f"`{route}`" in report) == (route in missing), (name, route)
+            if route in missing:
+                assert f"`{route}` | no matching controller/command" in report
+
+
+def test_contract_parser_failure_aborts_before_diff(tmp_path):
+    _place_valid(tmp_path)
+    for module, stem in (("Core", "Firmware"), ("Kea", "Leases")):
+        controller = Path(_controller_dir(tmp_path, module), f"{stem}Controller.php")
+        shutil.copy(
+            os.path.join(HERE, "testdata", "Bad", "Api", "InstallerController.php"), controller
+        )
+        result = _run_extract(tmp_path, check=False)
+        assert result.returncode == 1
+        assert "failed to parse" in result.stderr and controller.name in result.stderr
+        assert not result.stdout
+        controller.unlink()
