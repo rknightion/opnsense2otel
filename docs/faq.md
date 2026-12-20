@@ -98,6 +98,18 @@ the firewall; the exporter picks it up on the next scheduled poll with no restar
 totals like `opnsense_unbound_dns_queries_total` and cache hit/miss counters aren't affected
 either way. See [Compatibility](compatibility.md#version-dependent-data-availability).
 
+### How can I tell if one Unbound worker handles most queries?
+
+Compare `opnsense_unbound_dns_busiest_worker_query_ratio` with an even split of
+`1 / opnsense_unbound_dns_workers`. With four workers, an even split is 25%. If one worker
+handles 90 of the next 100 queries, the share rises to 90% regardless of lifetime totals.
+Check query volume alongside the share. Even one query gives a worker 100% in a quiet interval.
+
+The exporter counts worker keys in the existing stats response. It reports a share only
+when consecutive polls cover the same workers, the counters reconcile with the resolver
+total and at least one query arrived. Expect gaps on startup, after a restart or statistics
+reset, and when data is incomplete. Neither gauge adds worker labels.
+
 ### How do I limit the number of time series it produces?
 
 Leave the high-cardinality detail flags (`--exporter.enable-*-details`) off unless you need
@@ -120,7 +132,7 @@ Zenarmor stream at once. See [Flow Volume](flow.md) and [Log Shipping](log-shipp
 ### Do I need the syslog or Zenarmor receivers to get any data at all?
 
 No - polling works with just an API key, no receiver required; the exporter provides
-1053 metrics across 82 collectors. The syslog and Zenarmor receivers are separate, opt-in **push** sources that add
+1055 metrics across 82 collectors. The syslog and Zenarmor receivers are separate, opt-in **push** sources that add
 event-level data (parsed, enriched firewall/IDS/DNS logs) the polling collectors don't cover.
 Flow volume metrics specifically need at least one of the Zenarmor receiver or the NetFlow
 receiver enabled to have any data to roll up. See [Log Shipping](log-shipping.md#sources) and

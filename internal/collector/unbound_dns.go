@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -11,8 +12,12 @@ import (
 )
 
 type unboundDNSCollector struct {
-	log    *slog.Logger
-	uptime *prometheus.Desc
+	updateMu           sync.Mutex
+	previousWorkers    opnsense.UnboundWorkers
+	workers            *prometheus.Desc
+	busiestWorkerShare *prometheus.Desc
+	log                *slog.Logger
+	uptime             *prometheus.Desc
 
 	// Counter descriptors (no extra labels)
 	queriesTotal         *prometheus.Desc
@@ -158,6 +163,7 @@ func (c *unboundDNSCollector) Name() string {
 }
 
 func (c *unboundDNSCollector) Register(namespace, instanceLabel string, log *slog.Logger) {
+	c.previousWorkers = opnsense.UnboundWorkers{}
 	c.log = log
 	c.instance = instanceLabel
 	c.log.Debug("Registering collector", "collector", c.Name())
@@ -167,6 +173,8 @@ func (c *unboundDNSCollector) Register(namespace, instanceLabel string, log *slo
 	}
 	c.setTopDomainBounds(opnsense.UnboundTopDomainsMax, unboundTopDomainTTL)
 
+	c.workers = buildPrometheusDesc(c.subsystem, "workers", "Number of workers reported by Unbound.", nil)
+	c.busiestWorkerShare = buildPrometheusDesc(c.subsystem, "busiest_worker_query_ratio", "Fraction of new queries handled by the busiest worker between comparable polls with query growth.", nil)
 	c.uptime = buildPrometheusDesc(c.subsystem, "uptime_seconds",
 		"Uptime of the unbound DNS service in seconds",
 		nil,
@@ -481,6 +489,8 @@ func (c *unboundDNSCollector) SetQStatsEnabled(enabled bool) {
 }
 
 func (c *unboundDNSCollector) Describe(ch chan<- *prometheus.Desc) {
+	ch <- c.workers
+	ch <- c.busiestWorkerShare
 	ch <- c.uptime
 	ch <- c.queriesTotal
 	ch <- c.cacheHitsTotal
@@ -668,7 +678,13 @@ func (c *unboundDNSCollector) updateExtended(data opnsense.UnboundDNSOverview, c
 }
 
 func (c *unboundDNSCollector) Update(ctx context.Context, client *opnsense.Client, ch chan<- prometheus.Metric) *opnsense.APICallError {
+	// Serialise fetches too so overlapping updates cannot install an older
+	// observation after a newer one. Scrapes only replay the snapshot.
+	c.updateMu.Lock()
+	defer c.updateMu.Unlock()
 	data, err := client.FetchUnboundOverview()
+	previous := c.previousWorkers
+	c.previousWorkers = data.Workers
 	if err != nil {
 		return err
 	}
@@ -683,6 +699,12 @@ func (c *unboundDNSCollector) Update(ctx context.Context, client *opnsense.Clien
 		return nil
 	}
 
+	if data.Workers.Count > 0 {
+		ch <- prometheus.MustNewConstMetric(c.workers, prometheus.GaugeValue, float64(data.Workers.Count), c.instance)
+	}
+	if share, ok := busiestWorkerShare(previous, data.Workers); ok {
+		ch <- prometheus.MustNewConstMetric(c.busiestWorkerShare, prometheus.GaugeValue, share, c.instance)
+	}
 	// Uptime gauge
 	ch <- prometheus.MustNewConstMetric(
 		c.uptime,
@@ -1013,4 +1035,26 @@ func (c *unboundDNSCollector) updateTopDomains(stats opnsense.UnboundQueryStats,
 			)
 		}
 	}
+}
+
+// Each valid sample sums to the signed aggregate counter, so the sum of
+// non-negative deltas also fits. Subtract before converting to float64.
+func busiestWorkerShare(prev, next opnsense.UnboundWorkers) (float64, bool) {
+	if prev.Queries == nil || len(prev.Queries) != len(next.Queries) || next.Observed <= prev.Observed || next.Boot != prev.Boot || next.LastReset != prev.LastReset {
+		return 0, false
+	}
+	var total, busiest int64
+	for worker, n := range next.Queries {
+		old, ok := prev.Queries[worker]
+		if !ok || n < old {
+			return 0, false
+		}
+		growth := n - old
+		total += growth
+		busiest = max(busiest, growth)
+	}
+	if total == 0 {
+		return 0, false
+	}
+	return float64(busiest) / float64(total), true
 }

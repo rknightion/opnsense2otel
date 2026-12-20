@@ -79,7 +79,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | Temperature | temperature | 1 | Enabled | --exporter.disable-temperature | OPN2OTEL_DISABLE_TEMPERATURE |
 | Tor | tor | 6 | Disabled | --exporter.enable-tor | OPN2OTEL_ENABLE_TOR |
 | Traffic Shaper | trafficshaper | 22 | Enabled | --exporter.disable-trafficshaper | OPN2OTEL_DISABLE_TRAFFICSHAPER |
-| Unbound DNS | unbound_dns | 51 | Enabled | --exporter.disable-unbound | OPN2OTEL_DISABLE_UNBOUND |
+| Unbound DNS | unbound_dns | 53 | Enabled | --exporter.disable-unbound | OPN2OTEL_DISABLE_UNBOUND |
 | Vnstat Traffic Accounting | vnstat | 3 | Disabled | --exporter.enable-vnstat | OPN2OTEL_ENABLE_VNSTAT |
 | Wazuh Agent | wazuh_agent | 1 | Enabled | --exporter.disable-wazuh-agent | OPN2OTEL_DISABLE_WAZUH_AGENT |
 | Wireguard | wireguard | 7 | Enabled | --exporter.disable-wireguard | OPN2OTEL_DISABLE_WIREGUARD |
