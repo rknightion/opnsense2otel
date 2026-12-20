@@ -441,3 +441,14 @@ class OverviewController extends ApiControllerBase {
     original, changed = report.stdout.split("### `changed`")
     assert "dnsmasqRanges" not in original
     assert any("dnsmasqRanges" in line and "$scope" in line for line in changed.splitlines())
+
+
+def test_positional_ignores_neighbouring_trait(tmp_path):
+    service = Path(_controller_dir(tmp_path, "Dnsmasq"), "ServiceController.php")
+    trait = "trait OtherService { public function statusAction($tag) {} }"
+    controller = "class ServiceController extends ApiMutableServiceControllerBase {}"
+    for declarations in ((trait, controller), (controller, trait)):
+        service.write_text("<?php\n" + "\n".join(declarations))
+        rows = json.loads(_run_extract(tmp_path, "--strict").stdout)
+        params = {row["command"]: row["parameters"] for row in rows}
+        assert params["status"] is None
