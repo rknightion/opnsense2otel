@@ -108,7 +108,11 @@ jobs:
               | select(IN($ids[]))] | max // empty')
           if [ -n "$run" ]; then
             gh run download "$run" --name api-action-history --dir history
-            test -s history/actions.json
+            jq -e 'type == "object" and length > 0 and all(.[];
+              (.revision | type == "string" and length > 0) and
+              (.parser | type == "string" and length > 0) and
+              (.actions | type == "array" and length > 0 and all(.[]; type == "string"))
+            )' history/actions.json > /dev/null
           fi
 
       - name: Extract upstream endpoints per ref
@@ -159,6 +163,9 @@ jobs:
                   --component "$component" --revision "$revision" --parser "$parser" "${extra[@]}" \
                   out/component.json >> "$GITHUB_STEP_SUMMARY"; then
                 echo "Skipped action history for $ref/$component at $revision. Previous baseline retained." >> "$GITHUB_STEP_SUMMARY"
+              else
+                # The command atomically replaced the state after validation.
+                touch out/history-updated
               fi
             done
           done
@@ -166,7 +173,11 @@ jobs:
           printf '%s\n' "${args[@]}" > out/args.txt
 
       - name: Save API action history
-        if: github.event_name == 'schedule' && steps.restore.outcome == 'success'
+        # A later clone or extraction can fail after a successful component.
+        # Keep the earlier update without publishing a restore-only snapshot.
+        if: >-
+          !cancelled() && github.event_name == 'schedule' && github.run_attempt == 1 &&
+          steps.restore.outcome == 'success' && hashFiles('out/history-updated') != ''
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
