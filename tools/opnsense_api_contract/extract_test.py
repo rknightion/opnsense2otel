@@ -128,3 +128,55 @@ def test_strict_mode_fails_fast_on_unparseable():
         p = _run_extract(tmp, "--strict", check=False)
         assert p.returncode == 1, f"rc={p.returncode} stderr={p.stderr}"
         assert "failed to parse" in p.stderr, p.stderr
+
+
+def test_mixed_visibility_keeps_public_and_inherited_actions(tmp_path):
+    dest = _controller_dir(tmp_path, "Sample")
+    controller = os.path.join(dest, "SettingsController.php")
+    with open(controller, "w") as f:
+        f.write("""<?php
+class SettingsController extends ApiMutableModelControllerBase
+{
+    public function statusAction() {}
+    function implicitAction() {}
+    private function remoteServiceAction() {}
+    final protected function helperAction() {}
+}
+""")
+    endpoints = json.loads(_run_extract(tmp_path, "--strict").stdout)
+    assert sorted(e["command"] for e in endpoints) == ["get", "implicit", "set", "status"]
+
+
+def test_contract_reports_newly_private_action_missing(tmp_path):
+    dest = _controller_dir(tmp_path, "Core")
+    controller = os.path.join(dest, "ServiceController.php")
+    refs = []
+    for visibility in ("public", "private"):
+        with open(controller, "w") as f:
+            f.write(f"""<?php
+class ServiceController extends ApiControllerBase
+{{
+    {visibility} function searchAction() {{}}
+    public function statusAction() {{}}
+}}
+""")
+        manifest = tmp_path / f"{visibility}.json"
+        manifest.write_text(_run_extract(tmp_path, "--strict", "--min", "1").stdout)
+        refs.extend(["--ref", f"{visibility}={manifest}"])
+
+    result = subprocess.run(
+        ["go", "run", "./cmd/apicontract", *refs],
+        cwd=os.path.join(HERE, "..", ".."),
+        env={**os.environ, "GITHUB_OUTPUT": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    # Both small manifests lack unrelated endpoints. Only the second should
+    # report the exporter's service search as missing.
+    assert result.returncode == 1, result.stderr
+    public, private = result.stdout.split("### `private`")
+    assert "### `public`" in public
+    missing = "`api/core/service/search` | no matching controller/command"
+    assert missing not in public
+    assert missing in private
