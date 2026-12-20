@@ -34,6 +34,14 @@ storage and retention for identity churn, and treat the resulting metrics as net
 when setting access and retention policy. The in-process cap bounds each scrape, not the number of
 identities stored by Prometheus across the retention window.
 
+When the Devices tab is enabled, it also shows how many sampled states involve each listed IP.
+The exporter keeps one in-memory count per address from the full pfTop response before ranking.
+Opening the tab makes no extra PF request. A state counts once for each distinct source,
+destination or gateway IP, so adding rows overcounts shared states. The sample time can differ
+from the device refresh time. A dash means no usable count. Zero means no match in that sample.
+The Devices JSON exposes this activity alongside the inventory. Disable the tab with
+`--web.ui-disable-devices` to hide both.
+
 Prefer the NetFlow receiver for traffic accounting. pfTop state bytes are current per-state values
 and the traffic-top values are short rate samples; NetFlow is a packet-flow feed. Enabling both can
 observe overlapping traffic with incompatible units, so the exporter deliberately does not merge

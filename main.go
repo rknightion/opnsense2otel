@@ -1410,6 +1410,9 @@ func main() {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithOTLPGatherTimeout(gatherTimeout))
 	}
 
+	if *options.WebUIEnabled && !*options.WebUIDisableDevices {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithDevicePFStates())
+	}
 	collectorInstance, err := collector.New(&opnsenseClient, logger, instanceLabel, collectorOptionFuncs...)
 	if err != nil {
 		logger.Error("failed to construct the collector", "err", err)
@@ -2053,6 +2056,7 @@ func main() {
 				Devices: func(ctx context.Context) (webui.DeviceReport, error) {
 					return webui.FetchDevices(ctx, &opnsenseClient)
 				},
+				DevicePFStates:    collectorInstance.DevicePFStates,
 				IfIndexMap:        ifIndexReportFunc(netflowProc),
 				LogThroughput:     logThroughput,
 				AllCollectorNames: collectorNames(),
