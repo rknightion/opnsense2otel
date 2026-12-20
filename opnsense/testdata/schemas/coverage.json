@@ -1,10 +1,9 @@
 {
   "hasyncVersion": {
-    "note": "#459 audited every endpoint sharing OSPFv3's `Response json.RawMessage` envelope pattern and left this one unwrapped deliberately, not for lack of a body type to point at. hasyncVersionResponse.Response is genuinely polymorphic on the wire: an object ({\"firmware\":{...}}) only when HA is configured and the peer answers; a bare JSON boolean (`false`) on the overwhelming majority of installs (single-node, HA unconfigured — see HasyncStatusController.php's exception path); JSON null on some error paths. Reflecting through it as an object would misdescribe the common case as a schema conflict rather than widen an unverified path, which is the opposite of what #459 is for. PRUNE TRIGGER: if a future OPNsense release collapses this to one shape, or if per-field polymorphic kinds are ever supported by FieldKind, register an envelopeDescent here like the other FRR/Tor endpoints.",
+    "note": "The version probe uses the same response for both fields. A false or null response, an authentication failure or a peer exception leaves both paths unverified.",
     "required": [
       {
-        "path": "response",
-        "opaque": true,
+        "path": "response.firmware.version",
         "metrics": [
           "opnsense_hasync_remote_reachable",
           "opnsense_hasync_remote_version_match",
@@ -12,8 +11,17 @@
           "opnsense_hasync_remote_services",
           "opnsense_hasync_remote_service_running"
         ],
-        "exercise": "Two OPNsense boxes on the isolated testbed bridge with hasync pointed at each other (System > High Availability > Settings: synchronize-to-IP = the peer, plus a shared XML-RPC account holding page-all on BOTH nodes - the account is authenticated on the box being CALLED, so it has to exist on both or the endpoint answers {\"response\":\"Authentication failed\"} rather than throwing). This endpoint makes a LIVE XML-RPC call to the peer on every poll, so the peer must be up: stop the second VM, or drop its bridge link, and \"response\" disappears entirely - the controller returns the exception envelope {\"status\":\"error\",\"message\":\"fetch error. remote host down? ...\"} instead. Boot the second VM before treating a regression here as drift.",
-        "verified": "LIVE-VERIFIED 2026-07-28 (#460), the first time this endpoint has ever answered from a real HA peer. Both boxes returned a populated response object carrying base/firmware/kernel sub-objects, with firmware holding the peer's version and _my_version holding the local one. BOTH branches of the comparison were observed: the peer was first an identical clone (match) and was then switched to the previous stable release channel while the first box stayed on devel (mismatch), so opnsense_hasync_remote_version_match was seen as 1 and as 0. Stays flagged opaque because hasyncVersionResponse.Response is json.RawMessage -> KindAny and is deliberately NOT unwrapped (see the note below), so the canary can only ever prove the key exists - the inner field evidence is this note plus the hasync_test.go fixtures, not a machine assertion."
+        "exercise": "Configure HA synchronisation between two reachable testbed nodes with an authorised XML-RPC account on the receiving node. Check both matching and differing firmware releases.",
+        "verified": "The paired testbed capture on 2026-07-28 included the remote firmware version for both matching and differing releases."
+      },
+      {
+        "path": "response.firmware._my_version",
+        "metrics": [
+          "opnsense_hasync_remote_version_match",
+          "opnsense_hasync_remote_version_info"
+        ],
+        "exercise": "Configure HA synchronisation between two reachable testbed nodes with an authorised XML-RPC account on the receiving node. Check both matching and differing firmware releases.",
+        "verified": "The paired testbed capture on 2026-07-28 included the local firmware version for both matching and differing releases."
       }
     ]
   },

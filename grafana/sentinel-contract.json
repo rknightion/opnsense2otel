@@ -1,8 +1,8 @@
 {
   "prometheus": {
-    "total": 119,
+    "total": 120,
     "by_scope": {
-      "collector": 111,
+      "collector": 112,
       "self_labeled": 6,
       "target_join": 2,
       "global": 0
@@ -392,6 +392,16 @@
           "opnsense2otel > Network > FRR Routing > BGP Peer Session Detail",
           "opnsense2otel > Network > FRR Routing > BGP Peers",
           "opnsense2otel > Network > FRR Routing > FRR Service & Summary"
+        ]
+      },
+      {
+        "name": "has_frr_bfd_routes",
+        "datasource": "prometheus",
+        "scope": "collector",
+        "presence": "existence",
+        "query": "label_values(opnsense_frr_bfd_static_route_records{opnsense_instance=~\"$opnsense_instance\"}, __name__)",
+        "gates": [
+          "opnsense2otel > Network > FRR Routing > BFD Static Routes (opt-in: --exporter.enable-frr-routes)"
         ]
       },
       {

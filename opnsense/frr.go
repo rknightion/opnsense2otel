@@ -1978,3 +1978,60 @@ func (c *Client) FetchFRRRouteVolumes() (FRRRouteVolumes, *APICallError) {
 	data.Present = sawAny
 	return data, nil
 }
+
+// FRR 10.5.2 and 10.7.1 staticd/static_bfd.c write installed as the
+// JSON boolean !sn->path_down. The plugin flattens path-list into rows.
+// Pointers distinguish missing or null fields from false and zero.
+type frrBFDStaticRouteSearch struct {
+	Current  int  `json:"current"`
+	Total    *int `json:"total"`
+	RowCount *int `json:"rowCount"`
+	Rows     []struct {
+		Installed *bool `json:"installed"`
+	} `json:"rows"`
+}
+
+// FRRBFDStaticRoutes counts path records, including repeated prefixes.
+// Present requires a complete, non-empty result.
+type FRRBFDStaticRoutes struct {
+	Present                bool
+	Installed, Uninstalled int
+}
+
+// FetchFRRBFDStaticRoutes requests all paths in one read-only bootgrid POST.
+func (c *Client) FetchFRRBFDStaticRoutes() (FRRBFDStaticRoutes, *APICallError) {
+	var data FRRBFDStaticRoutes
+	endpointURL, ok := c.endpoints["quaggaBfdStaticRoute"]
+	if !ok {
+		return data, &APICallError{Endpoint: "quaggaBfdStaticRoute", Message: "endpoint not found in client endpoints"}
+	}
+	var search frrBFDStaticRouteSearch
+	form := url.Values{"current": {"1"}, "rowCount": {"-1"}}
+	if err := c.doForm(endpointURL, form, &search); err != nil {
+		if err.StatusCode == http.StatusNotFound {
+			return data, nil
+		}
+		return data, err
+	}
+	if search.Current != 1 || search.Rows == nil || search.Total == nil || *search.Total != len(search.Rows) ||
+		search.RowCount == nil || *search.RowCount != len(search.Rows) {
+		return data, &APICallError{Endpoint: "quaggaBfdStaticRoute", Message: "incomplete BFD static route table"}
+	}
+	// bfdstaticrouteAction also returns an empty table when the backend
+	// produces no usable JSON. Neither case proves zero installed paths.
+	if len(search.Rows) == 0 {
+		return data, nil
+	}
+	for _, row := range search.Rows {
+		if row.Installed == nil {
+			return FRRBFDStaticRoutes{}, &APICallError{Endpoint: "quaggaBfdStaticRoute", Message: "missing BFD static route installation state"}
+		}
+		if *row.Installed {
+			data.Installed++
+		} else {
+			data.Uninstalled++
+		}
+	}
+	data.Present = true
+	return data, nil
+}

@@ -264,10 +264,10 @@ var (
 	).Envar("OPN2OTEL_DISABLE_FRR").Default("false").Bool()
 	frrRoutesEnabled = kingpin.Flag(
 		"exporter.enable-frr-routes",
-		"Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB counts by "+
-			"protocol, route type, area and LSA type - never per-prefix or per-LSA series). Off by "+
+		"Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP routes "+
+			"and BFD static route records by installation state - never per-prefix or per-LSA series). Off by "+
 			"default: the underlying bootgrid endpoints have no success-body caching and their "+
-			"payload size scales with route-table size (up to 6 extra vtysh execs per scheduled poll).",
+			"payload size scales with route-table size (up to 9 extra API requests per scheduled poll before retries).",
 	).Envar("OPN2OTEL_ENABLE_FRR_ROUTES").Default("false").IsSetByUser(&frrRoutesEnabledUserSet).Bool()
 	monitCollectorDisabled = kingpin.Flag(
 		"exporter.disable-monit",
@@ -769,7 +769,7 @@ var CollectorFlags = []CollectorFlag{
 	{Flag: "exporter.disable-haproxy", Subsystem: "haproxy"},
 	{Flag: "exporter.disable-nginx", Subsystem: "nginx"},
 	{Flag: "exporter.disable-frr", Subsystem: "frr"},
-	{Flag: "exporter.enable-frr-routes", Subsystem: "frr", Detail: true, Reason: "up to 6 extra vtysh execs per scheduled poll; payload scales with route-table size"},
+	{Flag: "exporter.enable-frr-routes", Subsystem: "frr", Detail: true, Reason: "up to 9 extra API requests per scheduled poll before retries; payload scales with route-table size"},
 	{Flag: "exporter.disable-monit", Subsystem: "monit"},
 	{Flag: "exporter.disable-crowdsec", Subsystem: "crowdsec"},
 	{Flag: "exporter.disable-nut", Subsystem: "nut"},

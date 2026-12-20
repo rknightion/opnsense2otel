@@ -18,6 +18,18 @@
       "kind": "any"
     },
     {
+      "path": "response.firmware",
+      "kind": "object"
+    },
+    {
+      "path": "response.firmware._my_version",
+      "kind": "string"
+    },
+    {
+      "path": "response.firmware.version",
+      "kind": "string"
+    },
+    {
       "path": "status",
       "kind": "any"
     }

@@ -45,6 +45,7 @@ type view struct {
 	Config         []options.ConfigSection
 	DisableConfig  bool
 	DisableDevices bool
+	ShowDevicePF   bool
 }
 
 // renderPage renders the single console page from the pre-parsed template.
