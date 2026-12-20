@@ -10,7 +10,8 @@ import (
 	"github.com/prometheus/prometheus/promql/promqltest"
 )
 
-func TestNetflowCaptureDashboardShowsLatestState(t *testing.T) {
+func netflowCaptureDashboardQueries(t *testing.T) []panelQuery {
+	t.Helper()
 	data, err := os.ReadFile(filepath.Join("..", "..", "grafana", "dashboard.json"))
 	if err != nil {
 		t.Fatalf("read dashboard: %v", err)
@@ -19,14 +20,17 @@ func TestNetflowCaptureDashboardShowsLatestState(t *testing.T) {
 	if err := json.Unmarshal(data, &doc); err != nil {
 		t.Fatalf("decode dashboard: %v", err)
 	}
-	var queries []panelQuery
 	for _, panel := range doc.Spec.Elements {
 		if panel.Spec.Title == "Configured Capture and Reception" {
-			queries = panel.Spec.Data.Spec.Queries
-			break
+			return panel.Spec.Data.Spec.Queries
 		}
 	}
+	t.Fatal("shipped dashboard has no configured capture and reception panel")
+	return nil
+}
 
+func TestNetflowCaptureDashboardShowsLatestState(t *testing.T) {
+	queries := netflowCaptureDashboardQueries(t)
 	// Keep prior-process samples within the Prometheus lookback, as with OTLP
 	// delivery when a disappeared series has no stale marker.
 	const fixture = `load 1m

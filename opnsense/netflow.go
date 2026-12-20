@@ -95,19 +95,26 @@ func (s *netflowSelection) UnmarshalJSON(raw []byte) error {
 }
 
 // netflowExportVersion uses the option key, independent of the display value.
-func netflowExportVersion(options map[string]netflowSelectOption) string {
-	var version string
+func netflowExportVersion(options map[string]netflowSelectOption) int {
+	var version int
 	for key, option := range options {
 		if !option.Selected.known {
-			return ""
+			return 0
 		}
 		if option.Selected.value.Int() != 1 {
 			continue
 		}
-		if version != "" || (key != "v5" && key != "v9") {
-			return ""
+		if version != 0 {
+			return 0
 		}
-		version = key
+		switch key {
+		case "v5":
+			version = 5
+		case "v9":
+			version = 9
+		default:
+			return 0
+		}
 	}
 	return version
 }
@@ -153,8 +160,8 @@ type NetflowCaptureConfig struct {
 	// EgressOnly maps selected display names with a known direction to whether
 	// ingress is disabled. Missing entries have unknown direction.
 	EgressOnly map[string]bool
-	// ExportVersion is the configured export format (v5 or v9), or empty when unknown.
-	ExportVersion string
+	// ExportVersion is the configured export format (5 or 9), or zero when unknown.
+	ExportVersion int
 	// ActiveTimeout is how long a long-running flow may sit in the cache before
 	// ng_netflow exports it anyway; InactiveTimeout is how long an idle flow waits.
 	// Both are the box's own configured values, exported so an operator derives a

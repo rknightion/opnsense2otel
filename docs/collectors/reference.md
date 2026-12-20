@@ -57,7 +57,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | NUT UPS | nut | 15 | Enabled | --exporter.disable-nut | OPN2OTEL_DISABLE_NUT |
 | Net-SNMP | net_snmp | 1 | Enabled | --exporter.disable-net-snmp | OPN2OTEL_DISABLE_NET_SNMP |
 | NetBird | netbird | 15 | Enabled | --exporter.disable-netbird | OPN2OTEL_DISABLE_NETBIRD |
-| NetFlow | netflow | 12 | Disabled | --exporter.enable-netflow | OPN2OTEL_ENABLE_NETFLOW |
+| NetFlow | netflow | 14 | Disabled | --exporter.enable-netflow | OPN2OTEL_ENABLE_NETFLOW |
 | Netdata | netdata | 1 | Enabled | --exporter.disable-netdata | OPN2OTEL_DISABLE_NETDATA |
 | Network Diagnostics | network_diag | 29 | Disabled | --exporter.enable-network-diagnostics | OPN2OTEL_ENABLE_NETWORK_DIAGNOSTICS |
 | Nginx | nginx | 35 | Enabled | --exporter.disable-nginx | OPN2OTEL_DISABLE_NGINX |

@@ -600,11 +600,13 @@ capture on. `opnsense_netflow_capture_expected{interface}` is that set, straight
 box's own netflow config - `1` for selected, `0` for listed-but-not-selected. The set is
 closed and small, so this adds no cardinality risk.
 
-`opnsense_netflow_capture_config_info` adds the configured export version (`v5` or `v9`)
-and capture direction (`egress_only` or `ingress_and_egress`) for each selected interface.
-Egress-only capture deliberately disables ingress. Missing or ambiguous settings appear as
-`unknown`. The NetFlow dashboard shows these settings next to whether the exporter has
-received a record naming that interface since startup.
+`opnsense_netflow_capture_export_version` and `opnsense_netflow_capture_direction` report
+the configured export format and direction for each selected interface. Egress-only capture
+deliberately disables ingress. The NetFlow dashboard marks missing or ambiguous settings as
+**Unknown**. Next to the settings, it uses `opnsense_netflow_capture_record_seen` to show
+whether the exporter has received a record naming the interface since startup. The reception
+gauge starts at `0` on restart so a retained age sample cannot mark the new process as having
+received a record.
 
 Paired with it, `opnsense_netflow_capture_last_record_seconds{interface}` is how long since
 this exporter last received a record naming that interface. **It is a raw age, not a

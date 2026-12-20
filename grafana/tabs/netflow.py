@@ -22,7 +22,9 @@ Coverage:
   opnsense_netflow_cache_source_ip_addresses
   opnsense_netflow_cache_destination_ip_addresses
   opnsense_netflow_capture_expected
-  opnsense_netflow_capture_config_info
+  opnsense_netflow_capture_export_version
+  opnsense_netflow_capture_direction
+  opnsense_netflow_capture_record_seen
   opnsense_netflow_capture_last_record_seconds
   opnsense_netflow_capture_active_timeout_seconds
   opnsense_netflow_capture_inactive_timeout_seconds
@@ -195,26 +197,31 @@ def build(b: Builder):
         "The floor on how quickly any interface can be observed to have stopped.",
     )
 
-    capture_config = sel("opnsense_netflow_capture_config_info", desc_iface)
-    last_record = sel("opnsense_netflow_capture_last_record_seconds", desc_iface)
-    match_interface = "on (opnsense_instance, interface)"
+    selected = sel("opnsense_netflow_capture_expected", desc_iface)
+    selected_only = f"and on (opnsense_instance, interface) ({selected} == 1)"
     nf_config = b.table(
         "Configured Capture and Reception",
         [
-            (
-                f"label_replace({capture_config} and {match_interface} {last_record}, "
-                '"reception", "Seen", "interface", ".*") or '
-                f"label_replace({capture_config} unless {match_interface} {last_record}, "
-                '"reception", "Never seen since start", "interface", ".*")'
-            )
+            f"{sel('opnsense_netflow_capture_export_version', desc_iface)} {selected_only}",
+            f"{sel('opnsense_netflow_capture_direction', desc_iface)} {selected_only}",
+            f"{sel('opnsense_netflow_capture_record_seen', desc_iface)} {selected_only}",
         ],
         h=7,
-        excludes=["Value", "job", "instance"],
+        excludes=["job", "instance"],
         renames={
             "interface": "Interface",
-            "version": "Configured Version",
-            "direction": "Configured Direction",
-            "reception": "Record Reception",
+            "Value #A": "Configured Version",
+            "Value #B": "Configured Direction",
+            "Value #C": "Record Reception",
+        },
+        value_mappings={
+            "Value #A": {"0": ("Unknown", "gray"), "5": ("v5", "blue"), "9": ("v9", "blue")},
+            "Value #B": {
+                "0": ("Unknown", "gray"),
+                "1": ("Egress only", "blue"),
+                "2": ("Ingress and egress", "blue"),
+            },
+            "Value #C": {"0": ("Never seen since start", "gray"), "1": ("Seen", "blue")},
         },
         desc="Selected interfaces and their configured export version and capture direction. "
         "Egress-only capture deliberately disables ingress. Unknown means the setting is missing or ambiguous. "

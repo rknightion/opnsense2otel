@@ -59551,8 +59551,60 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "max without (job, service_instance_id, service_name, service_version) (label_replace(opnsense_netflow_capture_config_info{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) opnsense_netflow_capture_last_record_seconds{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}, \"reception\", \"Seen\", \"interface\", \".*\") or label_replace(opnsense_netflow_capture_config_info{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} unless on (opnsense_instance, interface) opnsense_netflow_capture_last_record_seconds{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}, \"reception\", \"Never seen since start\", \"interface\", \".*\"))",
+                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_netflow_capture_export_version{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) (opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1))",
                         "refId": "A",
+                        "instant": true,
+                        "range": false,
+                        "format": "table"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "prometheus",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_netflow_capture_direction{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) (opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1))",
+                        "refId": "B",
+                        "instant": true,
+                        "range": false,
+                        "format": "table"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "C",
+                    "hidden": false,
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "prometheus",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_netflow_capture_record_seen{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) (opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1))",
+                        "refId": "C",
                         "instant": true,
                         "range": false,
                         "format": "table"
@@ -59578,15 +59630,14 @@
                       "excludeByName": {
                         "Time": true,
                         "__name__": true,
-                        "Value": true,
                         "job": true,
                         "instance": true
                       },
                       "renameByName": {
                         "interface": "Interface",
-                        "version": "Configured Version",
-                        "direction": "Configured Direction",
-                        "reception": "Record Reception",
+                        "Value #A": "Configured Version",
+                        "Value #B": "Configured Direction",
+                        "Value #C": "Record Reception",
                         "opnsense_instance": "Instance"
                       },
                       "indexByName": {}
@@ -59612,7 +59663,102 @@
                     "filterable": true
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Value #A"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "0": {
+                                "text": "Unknown",
+                                "color": "gray",
+                                "index": 0
+                              },
+                              "5": {
+                                "text": "v5",
+                                "color": "blue",
+                                "index": 1
+                              },
+                              "9": {
+                                "text": "v9",
+                                "color": "blue",
+                                "index": 2
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Value #B"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "0": {
+                                "text": "Unknown",
+                                "color": "gray",
+                                "index": 0
+                              },
+                              "1": {
+                                "text": "Egress only",
+                                "color": "blue",
+                                "index": 1
+                              },
+                              "2": {
+                                "text": "Ingress and egress",
+                                "color": "blue",
+                                "index": 2
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Value #C"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "0": {
+                                "text": "Never seen since start",
+                                "color": "gray",
+                                "index": 0
+                              },
+                              "1": {
+                                "text": "Seen",
+                                "color": "blue",
+                                "index": 1
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               },
               "options": {
                 "showHeader": true,

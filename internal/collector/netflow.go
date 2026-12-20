@@ -29,7 +29,9 @@ type netflowCollector struct {
 	// getconfig metrics: what the box is CONFIGURED to capture, crossed with when
 	// our own receiver last heard from each interface (#366).
 	captureExpected   *prometheus.Desc
-	captureConfigInfo *prometheus.Desc
+	captureVersion    *prometheus.Desc
+	captureDirection  *prometheus.Desc
+	captureRecordSeen *prometheus.Desc
 	captureLastRecord *prometheus.Desc
 	captureActiveTO   *prometheus.Desc
 	captureInactiveTO *prometheus.Desc
@@ -107,11 +109,19 @@ func (c *netflowCollector) Register(namespace, instanceLabel string, log *slog.L
 			"from a FIB lookup, so an interface can be labelled without being captured on.",
 		[]string{"interface"},
 	)
-	c.captureConfigInfo = buildPrometheusDesc(c.subsystem, "capture_config_info",
-		"Configured NetFlow export version and capture direction for each selected interface. "+
-			"Version is v5, v9 or unknown. Direction is egress_only, ingress_and_egress or unknown. "+
-			"This describes the firewall configuration, independent of record reception.",
-		[]string{"interface", "version", "direction"},
+	c.captureVersion = buildPrometheusDesc(c.subsystem, "capture_export_version",
+		"Configured NetFlow export version for a selected interface (5 = v5, 9 = v9, 0 = unknown).",
+		[]string{"interface"},
+	)
+	c.captureDirection = buildPrometheusDesc(c.subsystem, "capture_direction",
+		"Configured NetFlow capture direction for a selected interface "+
+			"(1 = egress only, 2 = ingress and egress, 0 = unknown).",
+		[]string{"interface"},
+	)
+	c.captureRecordSeen = buildPrometheusDesc(c.subsystem, "capture_record_seen",
+		"Whether this exporter has received a NetFlow record naming the selected interface "+
+			"since startup (1 = seen, 0 = never seen). Records can name an interface via a FIB lookup.",
+		[]string{"interface"},
 	)
 	c.captureLastRecord = buildPrometheusDesc(c.subsystem, "capture_last_record_seconds",
 		"Seconds since this exporter last received a NetFlow record attributed to this interface. "+
@@ -149,7 +159,9 @@ func (c *netflowCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.cacheSrcIPAddresses
 	ch <- c.cacheDstIPAddresses
 	ch <- c.captureExpected
-	ch <- c.captureConfigInfo
+	ch <- c.captureVersion
+	ch <- c.captureDirection
+	ch <- c.captureRecordSeen
 	ch <- c.captureLastRecord
 	ch <- c.captureActiveTO
 	ch <- c.captureInactiveTO
@@ -277,23 +289,22 @@ func (c *netflowCollector) emitCaptureConfig(
 		return
 	}
 
-	version := cfg.ExportVersion
-	if version == "" {
-		version = "unknown"
-	}
+	lastSeen := c.flowStore().netflowLastSeen()
 	for iface, selected := range cfg.Interfaces {
 		var v float64
 		if selected {
 			v = 1
-			direction := "unknown"
+			var direction float64
 			if egressOnly, known := cfg.EgressOnly[iface]; known {
-				direction = "ingress_and_egress"
+				direction = 2
 				if egressOnly {
-					direction = "egress_only"
+					direction = 1
 				}
 			}
-			ch <- prometheus.MustNewConstMetric(c.captureConfigInfo, prometheus.GaugeValue, 1,
-				iface, version, direction, c.instance)
+			_, seen := lastSeen[iface]
+			ch <- prometheus.MustNewConstMetric(c.captureVersion, prometheus.GaugeValue, float64(cfg.ExportVersion), iface, c.instance)
+			ch <- prometheus.MustNewConstMetric(c.captureDirection, prometheus.GaugeValue, direction, iface, c.instance)
+			ch <- prometheus.MustNewConstMetric(c.captureRecordSeen, prometheus.GaugeValue, boolToGauge(seen), iface, c.instance)
 		}
 		ch <- prometheus.MustNewConstMetric(c.captureExpected, prometheus.GaugeValue, v, iface, c.instance)
 	}
@@ -313,7 +324,7 @@ func (c *netflowCollector) emitCaptureConfig(
 	// Only interfaces that have produced a record appear. Absence is the "never seen
 	// since start" state and is deliberately not rendered as a number.
 	now := time.Now()
-	for iface, at := range c.flowStore().netflowLastSeen() {
+	for iface, at := range lastSeen {
 		ch <- prometheus.MustNewConstMetric(c.captureLastRecord, prometheus.GaugeValue,
 			now.Sub(at).Seconds(), iface, c.instance)
 	}

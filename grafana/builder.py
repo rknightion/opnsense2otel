@@ -772,9 +772,11 @@ class Builder:
         sort_desc=True,
         footer=False,
         dedupe=True,
+        value_mappings=None,
     ) -> str:
         """exprs = list of PromQL strings (instant). excludes/renames operate on field names.
-        unit_overrides = {field_name: unit}. sort_by = field name."""
+        unit_overrides = {field_name: unit}. value_mappings = {field_name: mapping}.
+        sort_by = field name."""
         queries = [
             self._query(e, ref=chr(65 + i), instant=True, dedupe=dedupe)
             for i, e in enumerate(exprs)
@@ -805,6 +807,13 @@ class Builder:
             org,
         ]
         overrides = []
+        for field, mapping in (value_mappings or {}).items():
+            overrides.append(
+                {
+                    "matcher": {"id": "byName", "options": field},
+                    "properties": [{"id": "mappings", "value": self._value_mappings(mapping)}],
+                }
+            )
         for field, unit in (unit_overrides or {}).items():
             overrides.append(
                 {
@@ -831,7 +840,8 @@ class Builder:
         # renameByName/unit_override keyed on that same field is dead — the classic exclude "Value"
         # + unit_override "Value" contradiction that silently hid the lease-expiry column.
         excluded = set(excludes or [])
-        for key in list((renames or {}).keys()) + list((unit_overrides or {}).keys()):
+        field_keys = renames.keys() | (unit_overrides or {}).keys() | (value_mappings or {}).keys()
+        for key in sorted(field_keys):
             if key in excluded:
                 self._table_exclude_conflicts.append(
                     f"table {title!r} key {key!r} is both excluded and renamed/unit-overridden"
@@ -846,7 +856,7 @@ class Builder:
                 referenced.update(re.findall(r"opnsense_[a-z0-9_]+", e))
             referenced.discard("opnsense_instance")  # a real label, legitimately renamable
             valid_value_cols = {f"Value #{chr(65 + i)}" for i in range(len(exprs))}
-            for key in list(renames.keys()) + list((unit_overrides or {}).keys()):
+            for key in sorted(field_keys):
                 if (
                     key in referenced
                     or key == "Value"
@@ -860,7 +870,7 @@ class Builder:
             # Prometheus table can only ever match nothing. panel-146 excluded "Value" and
             # renamed "Value #A", so it rendered a table with no value column at all: valid
             # manifest, passing tests, passing coverage gate, nothing on screen.
-            for key in list(renames.keys()) + list((unit_overrides or {}).keys()):
+            for key in sorted(field_keys):
                 if key.startswith("Value #"):
                     self._table_key_violations.append(
                         f'table {title!r} key {key!r} (single-expr table: the value column is bare "Value")'
