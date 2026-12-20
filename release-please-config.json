@@ -7,6 +7,7 @@
     ".": {
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
+        { "type": "generic", "path": "charts/opnsense2otel/README.md" },
         { "type": "generic", "path": "deploy/k8s/deployment.yaml" },
         { "type": "generic", "path": "docs/deployment/kubernetes.md" }
       ]

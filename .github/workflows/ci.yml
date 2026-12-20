@@ -32,6 +32,7 @@ jobs:
         # release-please's extra-files, x-release-please-version marker lines. The simple strategy also
         # rewrites version.txt whole, which the classifier reads as more than a marker line, so a release
         # pull request here still runs everything until the classifier can read a whole-file version.
+        charts/opnsense2otel/README.md
         deploy/k8s/deployment.yaml
         docs/deployment/kubernetes.md
         version.txt
