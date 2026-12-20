@@ -657,6 +657,46 @@ def build(b: Builder):
         + "BOTH ends of the session support the extension — a legitimate zero, not a "
         + "fault indicator.",
     )
+    bfd_timing = b.ts(
+        "BFD Detection Window and Delay",
+        [
+            (
+                sel("opnsense_frr_bfd_peer_detection_timeout_seconds"),
+                "{{opnsense_instance}} {{peer}} detection",
+            ),
+            (
+                sel("opnsense_frr_bfd_peer_actual_transmit_interval_seconds"),
+                "{{opnsense_instance}} {{peer}} transmit",
+            ),
+            (
+                f"{sel('opnsense_frr_bfd_peer_rtt_max_microseconds')} / 1e6",
+                "{{opnsense_instance}} {{peer}} max RTT",
+            ),
+        ],
+        unit="s",
+        w=12,
+        h=8,
+        desc="Compare maximum RTT with the control detection timeout and transmit interval after jitter. "
+        "FRR may omit either timer. A zero RTT can mean the RTT extension is unavailable.",
+    )
+    bfd_echo = b.ts(
+        "BFD Echo Packet Rate",
+        [
+            (
+                f"rate({sel('opnsense_frr_bfd_peer_echo_packets_received_total')}[{RATE}])",
+                "{{opnsense_instance}} {{peer}} received",
+            ),
+            (
+                f"rate({sel('opnsense_frr_bfd_peer_echo_packets_sent_total')}[{RATE}])",
+                "{{opnsense_instance}} {{peer}} sent",
+            ),
+        ],
+        unit="ops",
+        w=12,
+        h=8,
+        desc="Echo packets per second for peers with a positive echo transmit interval. "
+        "A zero rate means the counter stayed flat. After echo is disabled, earlier traffic can remain visible until the rate window moves past it.",
+    )
     bfd_downtime = b.ts(
         "BFD Peer Down-Duration",
         [(sel("opnsense_frr_bfd_peer_downtime_seconds"), "{{peer}}")],
@@ -741,6 +781,8 @@ def build(b: Builder):
                     bfd_events,
                     bfd_diagnostic,
                     bfd_rtt,
+                    bfd_timing,
+                    bfd_echo,
                     bfd_downtime,
                 ],
                 present="has_frr",

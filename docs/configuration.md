@@ -659,6 +659,30 @@ These flags enable per-item detail metrics that can produce a large number of ti
 | `--exporter.enable-unbound-infra` | `OPN2OTEL_ENABLE_UNBOUND_INFRA` | Unbound DNS | Enable per-upstream infra cache RTT metrics from Unbound (cardinality scales with the resolver's infra cache; one series pair per upstream ip/host) |
 <!-- docgen:end:flags-collectors-details -->
 
+### BFD detection and echo traffic
+
+Plot these three PromQL queries together for each peer and firewall on the FRR tab.
+The last query converts maximum round-trip time from microseconds to seconds.
+
+```promql
+opnsense_frr_bfd_peer_detection_timeout_seconds
+opnsense_frr_bfd_peer_actual_transmit_interval_seconds
+opnsense_frr_bfd_peer_rtt_max_microseconds / 1e6
+```
+
+FRR reports the control packet transmit interval after jitter. Either timer may
+be absent, including on older builds. The exporter never substitutes the configured
+interval. Check the peer state alongside the timers because FRR can report timers
+while a peer is down. RTT can read zero when the peers lack the RTT extension.
+
+Use `rate(opnsense_frr_bfd_peer_echo_packets_received_total[5m])` and
+`rate(opnsense_frr_bfd_peer_echo_packets_sent_total[5m])` to see whether echo
+traffic is flowing. Clearing FRR counters or recreating a session can reset the
+totals. A positive local echo transmit interval enables reporting even when a
+counter is zero. Disabled echo, a missing interval or an unavailable counter
+leaves a gap in the raw samples. After echo is disabled, the five-minute rate
+can still show traffic from before the change until those samples leave the window.
+
 ### BFD static route installation
 
 Enable `--exporter.enable-frr-routes` to compare `opnsense_frr_bfd_static_route_records`

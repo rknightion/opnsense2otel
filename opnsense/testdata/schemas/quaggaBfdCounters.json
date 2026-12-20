@@ -28,6 +28,14 @@
       "kind": "number"
     },
     {
+      "path": "response.*.echo-packet-input",
+      "kind": "number"
+    },
+    {
+      "path": "response.*.echo-packet-output",
+      "kind": "number"
+    },
+    {
       "path": "response.*.peer",
       "kind": "string"
     },
