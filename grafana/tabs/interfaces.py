@@ -429,12 +429,15 @@ def build(b: Builder):
     # ---- Row 9: Diagnostics (#375) ------------------------------------------
     ipv6_states = b.ts(
         "IPv6 Address Flags",
-        [(sel("opnsense_interfaces_ipv6_addresses", 'device=~"$device"'), "{{device}} {{state}}")],
+        [(sel("opnsense_interfaces_ipv6_addresses"), "{{device}} {{state}}")],
         unit="short",
         decimals=0,
         w=24,
         h=8,
-        desc="Requires --collector.interface-ipv6-states. Counts include link-local addresses. Flags can overlap, so do not sum them. "
+        desc="Requires --collector.interface-ipv6-states. Shows all devices on the selected "
+        "firewalls, including those missing from the device picker. The device and interface "
+        "pickers do not filter this panel. Counts include link-local addresses. "
+        "Flags can overlap, so do not sum them. "
         "Deprecated addresses may still work. A missing series means the flag count is "
         "unknown or the device has no IPv6 addresses.",
     )
