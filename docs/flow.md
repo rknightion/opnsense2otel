@@ -464,8 +464,24 @@ diverge, and `rc.d/netflow` counts the position.
 This endpoint is the only one that carries an index for **every** device. `get_interface_config`
 has no index at all, and `interfaces_info` omits `pfsync0` outright - which is disqualifying,
 because `pfsync0` sits in the middle of the index space, so dropping it shifts every device
-above it. `get_interface_config` is still fetched, but only for its device **count**, as a
-cross-check that two independent sources agree on how many interfaces exist.
+above it. The flow refresher uses the device **count** from `get_interface_config` to
+cross-check the number of devices. It reuses the interfaces collector's list when it is
+less than 15 seconds old. It fetches a live list when the shared list is missing, stale or
+disagrees with the kernel count. A confirmed mismatch keeps the previous mapping.
+
+To monitor IPv6 address flags, set `--collector.interface-ipv6-states` or
+`OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES=true`. This setting defaults to off and
+requires explicit opt-in even with `--exporter.enable-all-available`.
+When enabled, the interfaces collector makes one extra GET to `get_interface_config` per poll even
+with flow capture disabled. At the default 15-second interval that adds 5,760 requests
+per day. Scrapes replay the snapshot. If the API account lacks access to this route,
+other interface metrics remain available.
+
+The Interfaces dashboard shows `opnsense_interfaces_ipv6_addresses` by device and flag.
+Counts include link-local addresses. A single address can be both tentative and detached,
+so adding counts can double-count addresses. Deprecated addresses may still work.
+Zero means every IPv6 address reported the flag as false. A missing flag reading on any
+address leaves that count absent. Devices without IPv6 addresses have no series.
 
 `api/diagnostics/traffic/interface` states an index for the *configured* interfaces and is kept
 as a genuinely independent second opinion - a different producer (`ifinfo` via PHP, against

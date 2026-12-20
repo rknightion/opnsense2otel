@@ -843,6 +843,8 @@ func main() {
 	if !collectorsSwitches.Interfaces {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutInterfacesCollector())
 		logger.Info("interfaces collector disabled")
+	} else if collectorsSwitches.InterfaceIPv6States {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithInterfaceIPv6States())
 	}
 	if !collectorsSwitches.Protocol {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutProtocolCollector())

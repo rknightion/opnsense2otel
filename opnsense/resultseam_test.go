@@ -151,6 +151,7 @@ func seamKeyConstValue(ident string) string {
 		"KeyDHCPv4Leases":       fetchshare.KeyDHCPv4Leases,
 		"KeyDHCPv6Leases":       fetchshare.KeyDHCPv6Leases,
 		"KeyInterfacesOverview": fetchshare.KeyInterfacesOverview,
+		"KeyInterfaceConfig":    fetchshare.KeyInterfaceConfig,
 		"KeyInterfaces":         fetchshare.KeyInterfaces,
 		"KeyIPsecPhase1":        fetchshare.KeyIPsecPhase1,
 		"KeyOpenVPNInstances":   fetchshare.KeyOpenVPNInstances,

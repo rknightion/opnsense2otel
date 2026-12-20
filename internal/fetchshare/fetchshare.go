@@ -69,6 +69,7 @@ const (
 	KeyDHCPv4Leases       Key = "dhcpv4"
 	KeyDHCPv6Leases       Key = "dhcpv6Leases"
 	KeyInterfacesOverview Key = "interfacesOverview"
+	KeyInterfaceConfig    Key = "interfaceConfig"
 	KeyInterfaces         Key = "interfaces"
 	KeyIPsecPhase1        Key = "ipsecPhase1"
 	KeyOpenVPNInstances   Key = "openVPNInstances"
