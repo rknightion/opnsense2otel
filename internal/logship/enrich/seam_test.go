@@ -336,10 +336,23 @@ func TestInterfaceIPv6StatesSharedFlowOrder(t *testing.T) {
 	}
 	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "shared enumeration")
 
-	// A shared count must guard the mapping just as a live count does.
+	// A stale shared count cannot veto a change confirmed by both live sources.
 	store.Publish(fetchshare.KeyInterfaceConfig, []string{"onlyOne"})
-	if err := r.doRefreshIfaceOrder(); err == nil {
-		t.Fatal("accepted inconsistent shared device count")
+	r.update("ifaceorder", func(s *Snapshot) { s.IfaceOrder = []string{"previous"} })
+	if err := r.doRefreshIfaceOrder(); err != nil {
+		t.Fatal(err)
 	}
-	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "retained enumeration")
+	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "refreshed enumeration")
+
+	// A disagreement that persists on the live route must still veto the change.
+	mismatch := newRoutedRefresher(t, map[string]string{
+		"get_interface_config":     `{"onlyOne":{}}`,
+		"traffic/interface":        bouncedTrafficFixture,
+		"get_interface_statistics": statsFixture(liveKernelIndexes()),
+	}).WithResultSeam(store)
+	mismatch.update("ifaceorder", func(s *Snapshot) { s.IfaceOrder = []string{"previous"} })
+	if err := mismatch.doRefreshIfaceOrder(); err == nil {
+		t.Fatal("accepted inconsistent live count")
+	}
+	sameOrder(t, mismatch.cache.Load().IfaceOrder, []string{"previous"}, "retained enumeration")
 }

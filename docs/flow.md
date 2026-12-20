@@ -457,9 +457,13 @@ has no index at all, and `interfaces_info` omits `pfsync0` outright - which is d
 because `pfsync0` sits in the middle of the index space, so dropping it shifts every device
 above it. The flow refresher uses the device **count** from `get_interface_config` to
 cross-check the number of devices. It reuses the interfaces collector's list when it is
-less than 15 seconds old and fetches the list itself otherwise.
+less than 15 seconds old. It fetches a live list when the shared list is missing, stale or
+disagrees with the kernel count. A confirmed mismatch keeps the previous mapping.
 
-The interfaces collector makes one extra GET to `get_interface_config` per poll even
+To monitor IPv6 address flags, set `--collector.interface-ipv6-states` or
+`OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES=true`. This setting defaults to off and
+requires explicit opt-in even with `--exporter.enable-all-available`.
+When enabled, the interfaces collector makes one extra GET to `get_interface_config` per poll even
 with flow capture disabled. At the default 15-second interval that adds 5,760 requests
 per day. Scrapes replay the snapshot. If the API account lacks access to this route,
 other interface metrics remain available.

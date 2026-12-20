@@ -434,7 +434,7 @@ def build(b: Builder):
         decimals=0,
         w=24,
         h=8,
-        desc="Counts include link-local addresses. Flags can overlap, so do not sum them. "
+        desc="Requires --collector.interface-ipv6-states. Counts include link-local addresses. Flags can overlap, so do not sum them. "
         "Deprecated addresses may still work. A missing series means the flag count is "
         "unknown or the device has no IPv6 addresses.",
     )

@@ -1088,6 +1088,13 @@ func TestInterfaceIPv6StatesReplay(t *testing.T) {
 	ic.Register(namespace, "test", promslog.NewNopLogger())
 	c := newScrapeTestCollector(t, client, ic)
 	c.pollOnce(t.Context(), ic)
+	if raw.Load() != 0 || requests.Load() == 0 {
+		t.Fatal("default poll must run without fetching privileged configuration")
+	}
+	if err := WithInterfaceIPv6States()(c); err != nil {
+		t.Fatal(err)
+	}
+	c.pollOnce(t.Context(), c.collectors[0])
 	if raw.Load() != 1 {
 		t.Fatalf("got %d interface config requests, want one", raw.Load())
 	}
