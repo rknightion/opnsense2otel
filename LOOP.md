@@ -1,6 +1,7 @@
 # Loop: opnsense2otel
 tier: guarded
 gate: just check
+ci-budget: 18m
 ci-required: ci-success
 release-on-push: yes
 deploy-on-push: yes
