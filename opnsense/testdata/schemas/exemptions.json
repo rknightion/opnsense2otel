@@ -1,4 +1,13 @@
 {
+  "staticRoutes": {
+    "knownExtraPaths": [
+      "rows[].%gateway",
+      "rows[].descr",
+      "rows[].gateway",
+      "rows[].uuid"
+    ],
+    "note": "OPPORTUNITY: core 26.1 and 26.7 Route.xml and UIModelGrid supply route identity, description and gateway details. Keep these out of aggregate route counts. PRUNE TRIGGER: remove each path if consumed for a bounded signal."
+  },
   "keaReservations4": {
     "knownExtraPaths": [
       "rows[].client_id",

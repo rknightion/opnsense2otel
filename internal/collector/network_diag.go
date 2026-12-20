@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"sync"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rknightion/opnsense2otel/v5/opnsense"
@@ -46,6 +47,12 @@ type networkDiagCollector struct {
 	// socket metrics
 	socketsActive    *prometheus.Desc
 	socketsUnixTotal *prometheus.Desc
+
+	// Only the aggregate counts survive between static route searches.
+	staticRoutes  *prometheus.Desc
+	staticMu      sync.Mutex
+	staticCadence *subCadence
+	staticCounts  map[opnsense.StaticRouteKey]int
 
 	// route metrics
 	routesTotal         *prometheus.Desc
@@ -217,6 +224,12 @@ func (c *networkDiagCollector) Register(namespace, instanceLabel string, log *sl
 		nil,
 	)
 
+	c.staticCadence = newSubCadence(IntervalSlow)
+	c.staticCounts = nil
+	c.staticRoutes = buildPrometheusDesc(c.subsystem, "configured_static_routes",
+		"Configured static routes by address family and enabled state. Refreshed every five minutes at most on successful polls. An empty configuration gives four zeros. A failed or incomplete search omits these series. The installed table also includes connected and learned routes, so a difference does not imply failed installation.",
+		[]string{"proto", "enabled"},
+	)
 	c.routesTotal = buildPrometheusDesc(c.subsystem, "routes",
 		"Current number of routing table entries by protocol",
 		[]string{"proto"},
@@ -294,6 +307,7 @@ func (c *networkDiagCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.netisrCPUQueueWatermark
 	ch <- c.socketsActive
 	ch <- c.socketsUnixTotal
+	ch <- c.staticRoutes
 	ch <- c.routesTotal
 	ch <- c.interfaceRoutes
 	ch <- c.routesByFlags
@@ -541,5 +555,29 @@ func (c *networkDiagCollector) Update(ctx context.Context, client *opnsense.Clie
 		}
 	}
 
+	// Keep the optional search last so it cannot exhaust the shared poll
+	// deadline before the existing diagnostics have been collected.
+	c.collectStaticRoutes(client, ch)
 	return nil
+}
+
+// A failed refresh omits only configured counts and retries on the next poll.
+func (c *networkDiagCollector) collectStaticRoutes(client *opnsense.Client, ch chan<- prometheus.Metric) {
+	c.staticMu.Lock()
+	defer c.staticMu.Unlock()
+	if c.staticCadence.due() {
+		counts, err := client.FetchStaticRoutes()
+		if err != nil {
+			c.log.Warn("failed to fetch configured static routes", "status", err.StatusCode)
+			return
+		}
+		c.staticCounts = counts
+		c.staticCadence.mark()
+	}
+	for _, proto := range []string{"ipv4", "ipv6"} {
+		for _, enabled := range []bool{true, false} {
+			count := c.staticCounts[opnsense.StaticRouteKey{Proto: proto, Enabled: enabled}]
+			ch <- prometheus.MustNewConstMetric(c.staticRoutes, prometheus.GaugeValue, float64(count), proto, strconv.FormatBool(enabled), c.instance)
+		}
+	}
 }

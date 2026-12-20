@@ -49,6 +49,7 @@ Coverage:
   opnsense_network_diag_sockets_active
   opnsense_network_diag_sockets_unix
   opnsense_network_diag_routes
+  opnsense_network_diag_configured_static_routes
   opnsense_network_diag_interface_routes
   opnsense_network_diag_routes_by_flags
   opnsense_network_diag_default_route_present
@@ -485,6 +486,22 @@ def build(b: Builder):
         "and so on). A sudden growth in host routes usually means a VPN or peer-discovery "
         "process is churning entries.",
     )
+    route_history = b.ts(
+        "Installed Routes and Configured Static Routes",
+        [
+            (sel("opnsense_network_diag_routes"), "{{opnsense_instance}} installed {{proto}}"),
+            (
+                sel("opnsense_network_diag_configured_static_routes"),
+                "{{opnsense_instance}} static {{proto}} enabled={{enabled}}",
+            ),
+        ],
+        w=24,
+        decimals=0,
+        desc="Compare when counts change. The kernel table includes connected and learned routes, "
+        "so a difference cannot diagnose an installation failure. Static counts refresh on the "
+        "first poll after five minutes. Missing static data can mean an incomplete search or "
+        "a missing System: Static Routes privilege.",
+    )
     routes_bg = b.bargauge(
         "Routing Table Entries by Protocol",
         [(sel("opnsense_network_diag_routes"), "{{proto}}")],
@@ -557,7 +574,13 @@ def build(b: Builder):
             ),
             b.row(
                 "Routing Table Detail",
-                [default_route_stat, default_route_table, routes_by_iface, routes_by_flags],
+                [
+                    default_route_stat,
+                    default_route_table,
+                    routes_by_iface,
+                    routes_by_flags,
+                    route_history,
+                ],
                 present="has_network_diag",
             ),
             b.row("pfsync", [pfsync_nodes_stat, pfsync_node_table], present="has_network_diag"),
