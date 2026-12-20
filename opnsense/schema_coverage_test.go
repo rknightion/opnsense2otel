@@ -382,3 +382,19 @@ func TestCommittedCoverageLedgerCarriesNoValues(t *testing.T) {
 		t.Error("ledger has a \"value\" field — the ledger records paths, never payload values")
 	}
 }
+
+// A single-node run cannot prove either version field. Both paths must
+// trigger required coverage warnings even if all other endpoints pass.
+func TestHasyncVersionRequiredCoverage(t *testing.T) {
+	ledger, err := LoadCoverageLedger(coverageLedgerTestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := ledger.Index("")
+	for _, path := range []string{"response.firmware.version", "response.firmware._my_version"} {
+		class, entry, found := index.Classify("hasyncVersion", path)
+		if !found || class != CoverageRequired || entry.Opaque {
+			t.Errorf("%s needs required, non-opaque coverage", path)
+		}
+	}
+}

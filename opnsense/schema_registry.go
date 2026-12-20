@@ -56,12 +56,11 @@ import (
 // Not every opaque container is safe to unwrap, and there are two distinct
 // reasons, which must not be conflated:
 //
-//   - No nameable shape at all. hasyncVersion's `response` is an object, a
-//     bare boolean or null depending on HA configuration; quaggaOspfInterface
+//   - No nameable shape at all. quaggaOspfInterface
 //     wraps interfaces in `{"interfaces": {...}}` on FRR>=8 but returns the flat
 //     map directly on older FRR and only the wrapped shape has ever been
-//     confirmed live. These are left as bare envelopes and documented in
-//     testdata/schemas/coverage.json rather than guessing a shape.
+//     confirmed live. Its bare envelope is documented in
+//     testdata/schemas/coverage.json.
 //   - A nameable shape behind a container whose own JSON TYPE varies —
 //     see Heterogeneous.
 type envelopeDescent struct {
@@ -386,15 +385,19 @@ var schemaRegistry = map[EndpointName]any{
 	"haproxyInfo":          map[string]flexString{},
 	"haproxyServiceStatus": serviceStatusResponse{},
 	"hasyncServices":       hasyncServicesBootgrid{},
-	// hasyncVersion is deliberately NOT registered as an envelopeDescent (#459):
-	// its Response field is genuinely polymorphic on the wire — an object when
-	// HA is configured and the peer answers, but a bare JSON boolean (`false`)
-	// on the overwhelming majority of installs (single-node, HA unconfigured)
-	// and JSON null on some error paths (see hasyncVersionResponse's doc
-	// comment). Reflecting through it as an object would misdescribe the common
-	// case, not just widen an unverified path; see the coverage.json note on
-	// this endpoint.
-	"hasyncVersion": hasyncVersionResponse{},
+	// Only the object branch has firmware. The wire contract is stricter than
+	// hasyncVersionObj's flexString fields, which also coerce numbers and bools.
+	"hasyncVersion": envelopeDescent{
+		Envelope:      hasyncVersionResponse{},
+		Field:         "response",
+		Heterogeneous: true,
+		Inner: struct {
+			Firmware struct {
+				Version   string `json:"version"`
+				MyVersion string `json:"_my_version"`
+			} `json:"firmware"`
+		}{},
+	},
 	// The TOP-LEVEL `subsystems` map — NOT `metadata.subsystems`, which upstream
 	// initialises to [] and never assigns (re-verified against
 	// SystemController::statusAction on master while doing #589; see the #284
@@ -459,9 +462,7 @@ var schemaRegistry = map[EndpointName]any{
 	// multi-check box (the normal case, and the only one where the ~20 consumed
 	// fields exist to drift) is fully verified, while a single-check or
 	// monit-stopped box reports those paths Unverified instead of a Mismatch it
-	// could never clear. That is the whole reason this is not simply left opaque
-	// like hasyncVersion: here there IS one nameable shape, it just is not the
-	// only one the container takes.
+	// could never clear.
 	"monitStatus": envelopeDescent{
 		Envelope:      monitStatusEnvelope{},
 		Field:         "status",

@@ -482,6 +482,20 @@ func ValidateResponseSchema(s EndpointSchema, raw []byte, ex SchemaExemption) (V
 		sort.Strings(res.UnknownPaths)
 	}
 
+	// ha_xmlrpc_exec.php omits response entirely when the peer call throws.
+	// Treat only that exception envelope like a null response so both required
+	// firmware paths remain unverified. A missing response elsewhere is drift.
+	if s.Endpoint == "hasyncVersion" {
+		if obj, ok := root.(map[string]any); ok {
+			_, present := lookupKey(obj, "response")
+			status, _ := lookupKey(obj, "status")
+			message, _ := lookupKey(obj, "message")
+			if _, hasMessage := message.(string); !present && status == "error" && hasMessage {
+				obj["response"] = nil
+			}
+		}
+	}
+
 	for _, f := range s.Fields {
 		evaluateFieldPath(f, root, missingOK, &res)
 	}

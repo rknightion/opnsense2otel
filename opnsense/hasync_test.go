@@ -236,11 +236,9 @@ func TestFetchHasyncStatus_ConfiguredUnreachable(t *testing.T) {
 //
 // "response" is therefore polymorphic across four observed shapes — object
 // (configured + reachable), bare false (single-node), null, and string (auth
-// failure) — which is exactly why the endpoint is deliberately left as an
-// unwrapped envelope rather than given an envelopeDescent. A refactor that
-// decodes "response" into any/map[string]any would take a different branch here
-// or return a non-nil error; both would report a live, answering peer as a
-// scrape failure instead of an unreachable one.
+// failure). The canary descends only into the object.
+// Decoding "response" directly into a map would return a non-nil error
+// and report a scrape failure for an unreachable peer.
 func TestFetchHasyncStatus_ResponseString(t *testing.T) {
 	server, client := newTestClientWithServer(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"response":"Authentication failed"}`))
