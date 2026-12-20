@@ -1436,6 +1436,15 @@ var endpointACL = map[EndpointName]aclEntry{
 			{Key: "page-routing", Name: "Routing", Origin: "net/frr", Pattern: "api/quagga/*", Scope: ACLScopeWildcard},
 		},
 	},
+	"quaggaBfdStaticRoute": {
+		Note:      "Only queried with --exporter.enable-frr-routes.",
+		Consumer:  "frr",
+		Component: "net/frr",
+		Status:    ACLStatusPluginDependent,
+		Privileges: []ACLPrivilege{
+			{Key: "page-routing", Name: "Routing", Origin: "net/frr", Pattern: "api/quagga/*", Scope: ACLScopeWildcard},
+		},
+	},
 	"quaggaBfdSummary": {
 		Consumer:  "frr",
 		Component: "net/frr",
