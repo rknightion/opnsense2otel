@@ -394,3 +394,50 @@ class ExampleController extends ApiControllerBase {
     # The pinned grammar skips the ellipsis in a tolerant parse.
     rows = json.loads(_run_extract(tmp_path, "--strict").stdout)
     assert [(row["command"], row["parameters"]) for row in rows] == [("status", None)]
+
+
+def test_positional_independent_declarations(tmp_path):
+    dns = Path(_controller_dir(tmp_path, "Dnsmasq"), "SettingsController.php")
+    dns.write_text("""<?php
+class SettingsController extends ApiMutableModelControllerBase {
+    private function buildFilterFunction(): ?callable {}
+    public function searchRangeAction() {}
+    public function otherAction(...$args) {}
+}
+""")
+    interfaces = Path(_controller_dir(tmp_path, "Interfaces"), "OverviewController.php")
+    interfaces.write_text(r"""<?php
+use OPNsense\Interface\Autoconf;
+class OverviewController extends ApiControllerBase {
+    public function interfacesInfoAction($details = false) {}
+}
+""")
+    refs = []
+    for label, scope in (("original", ""), ("changed", "$scope")):
+        dns.write_text(
+            dns.read_text().replace("searchRangeAction()", f"searchRangeAction({scope})")
+        )
+        result = _run_extract(tmp_path, "--strict")
+        params = {row["command"]: row["parameters"] for row in json.loads(result.stdout)}
+        assert params["search_range"] == ([{"name": "$scope", "required": True}] if scope else [])
+        assert params["interfaces_info"] == [{"name": "$details", "required": False}]
+        assert params["other"] is None
+        assert params["set"] is None
+        manifest = tmp_path / f"{label}.json"
+        manifest.write_text(result.stdout)
+        refs.extend(["--ref", f"{label}={manifest}"])
+
+    report = subprocess.run(
+        ["go", "run", "./cmd/apicontract", *refs],
+        cwd=os.path.join(HERE, "..", ".."),
+        env={**os.environ, "GITHUB_OUTPUT": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    # The tiny manifests omit unrelated routes. Only the changed ref should
+    # flag the otherwise identical Dnsmasq action.
+    assert report.returncode == 1, report.stderr
+    original, changed = report.stdout.split("### `changed`")
+    assert "dnsmasqRanges" not in original
+    assert any("dnsmasqRanges" in line and "$scope" in line for line in changed.splitlines())
