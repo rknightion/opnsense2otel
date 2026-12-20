@@ -61,6 +61,14 @@ def main() -> int:
         print(f"failed to import opnsense docs parser from {args.docs}: {exc}", file=sys.stderr)
         return 2
 
+    class PublicApiParser(ApiParser):
+        def _parse_method(self, node):
+            # The docs parser drops visibility when it builds an Action. Filter
+            # here so implicit public methods and inherited defaults still work.
+            if "private" in node.modifiers or "protected" in node.modifiers:
+                return
+            super()._parse_method(node)
+
     controllers = []
     bad = []
     for filename in _iter_controller_files(args.source, EXCLUDE_CONTROLLERS):
@@ -68,7 +76,7 @@ def main() -> int:
             # The upstream parser prints diagnostics ("error in filename ...") to stdout
             # before raising; redirect that to stderr so our JSON output stays clean.
             with contextlib.redirect_stdout(sys.stderr):
-                controller = ApiParser(filename, False).parse_api_php()
+                controller = PublicApiParser(filename, False).parse_api_php()
             controllers.append(controller)
         except Exception as exc:  # noqa: BLE001 - any parser failure must not abort the run
             if args.strict:
