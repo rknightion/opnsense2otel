@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	dto "github.com/prometheus/client_model/go"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
 	prometheusbridge "go.opentelemetry.io/contrib/bridges/prometheus"
 	"go.opentelemetry.io/otel/attribute"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
@@ -83,6 +84,9 @@ func TestSyntheticUpReachesOTLPOutput(t *testing.T) {
 	}
 	if up == nil {
 		t.Fatal("synthetic up missing from OTLP output")
+	}
+	if up.Unit != semconv.UpUnit {
+		t.Errorf("up unit = %q, want registry unit %q", up.Unit, semconv.UpUnit)
 	}
 	gd, ok := up.Data.(metricdata.Gauge[float64])
 	if !ok {

@@ -9,4 +9,8 @@ groups:
       exported only over OTLP. Absence/staleness signals the exporter is down.
       Firewall reachability is reported separately by opnsense_up.
     instrument: gauge
-    unit: "1"
+    # The Prometheus gauge has no unit, so the OTLP unit is empty.
+    unit: ""
+    attributes:
+      - ref: opnsense_instance
+        requirement_level: required

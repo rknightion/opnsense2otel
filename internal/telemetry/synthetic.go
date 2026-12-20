@@ -8,10 +8,9 @@ import (
 // syntheticInstanceLabel is the instance label applied to the synthetic `up`
 // series. It must stay in lockstep with the collector package's
 // instanceLabelName ("opnsense_instance") so the synthetic `up` carries the same
-// instance identity as every other exported series. It is duplicated rather than
-// imported to keep this package from pulling in the collector package (whose
-// init() functions register ~60 sub-collectors as a side effect).
-const syntheticInstanceLabel = "opnsense_instance"
+// instance identity as every other exported series. The registry defines the
+// OTLP attribute with the same key.
+const syntheticInstanceLabel = string(semconv.OpnsenseInstanceKey)
 
 // newSyntheticUpGatherer builds a standalone gatherer exposing a single `up`
 // gauge fixed at 1, labelled with the exporter instance.

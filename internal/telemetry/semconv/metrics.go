@@ -3,8 +3,9 @@
 package semconv
 
 // Up is the gauge up: Whether the opnsense2otel is alive (always 1 while it is exporting). Push-mode equivalent of the target `up` series a Prometheus server synthesizes on scrape; exported only over OTLP. Absence/staleness signals the exporter is down. Firewall reachability is reported separately by opnsense_up.
+// Attributes: opnsense_instance.
 const (
 	UpName        = "up"
-	UpUnit        = "1"
+	UpUnit        = ""
 	UpDescription = "Whether the opnsense2otel is alive (always 1 while it is exporting). Push-mode equivalent of the target `up` series a Prometheus server synthesizes on scrape; exported only over OTLP. Absence/staleness signals the exporter is down. Firewall reachability is reported separately by opnsense_up."
 )

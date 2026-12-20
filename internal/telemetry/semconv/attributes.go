@@ -28,3 +28,6 @@ const SourceKey = attribute.Key("opnsense.source")
 
 // SubsystemKey is opnsense.subsystem: Coarse code-defined subsystem grouping for the log record.
 const SubsystemKey = attribute.Key("opnsense.subsystem")
+
+// OpnsenseInstanceKey is opnsense_instance: Configured OPNsense instance name attached to the datapoint.
+const OpnsenseInstanceKey = attribute.Key("opnsense_instance")

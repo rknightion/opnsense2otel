@@ -13,7 +13,7 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 
 | Metric | Instrument | Unit | Attributes | Description |
 | --- | --- | --- | --- | --- |
-| `up` | gauge | `1` |  | Whether the opnsense2otel is alive (always 1 while it is exporting). Push-mode equivalent of the target `up` series a Prometheus server synthesizes on scrape; exported only over OTLP. Absence/staleness signals the exporter is down. Firewall reachability is reported separately by opnsense_up. |
+| `up` | gauge | None | `opnsense_instance` | Whether the opnsense2otel is alive (always 1 while it is exporting). Push-mode equivalent of the target `up` series a Prometheus server synthesizes on scrape; exported only over OTLP. Absence/staleness signals the exporter is down. Firewall reachability is reported separately by opnsense_up. |
 
 ## Attributes
 
@@ -44,4 +44,9 @@ Type `string`, for example `filterlog`.
 ### `opnsense.subsystem`
 
 Coarse code-defined subsystem grouping for the log record.
+Type `string`, for example `firewall`.
+
+### `opnsense_instance`
+
+Configured OPNsense instance name attached to the datapoint.
 Type `string`, for example `firewall`.
