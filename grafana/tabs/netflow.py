@@ -31,7 +31,7 @@ Coverage:
   opnsense_flow_interface_info   (owned by the Flow tab's family, joined here)
 """
 
-from builder import ENABLED, RATE, Builder, sel
+from builder import ENABLED, RATE, Builder, grp, sel
 
 # Custom mapping for netflow_active: 0=Inactive/red, 1=Active/green
 _ACTIVE = {"0": ("Inactive", "red"), "1": ("Active", "green")}
@@ -197,17 +197,27 @@ def build(b: Builder):
         "The floor on how quickly any interface can be observed to have stopped.",
     )
 
-    selected = sel("opnsense_netflow_capture_expected", desc_iface)
-    selected_only = f"and on (opnsense_instance, interface) ({selected} == 1)"
+    selection = sel("opnsense_netflow_capture_expected", desc_iface)
+    by_interface = grp("interface")
+    match_interface = "on (opnsense_instance, interface)"
+    # Find the newest source even when it reports a deselection. Keep all of
+    # its labels until the settings and reception have matched that source.
+    at = f"timestamp({selection})"
+    latest = f"({at} == {match_interface} group_left max {by_interface} ({at}))"
+    unique = f"(count {by_interface} ({latest}) == 1)"
+    current_selection = f"(({selection} == 1) and {latest} and {match_interface} {unique})"
     nf_config = b.table(
         "Configured Capture and Reception",
         [
-            f"{sel('opnsense_netflow_capture_export_version', desc_iface)} {selected_only}",
-            f"{sel('opnsense_netflow_capture_direction', desc_iface)} {selected_only}",
-            f"{sel('opnsense_netflow_capture_record_seen', desc_iface)} {selected_only}",
+            f"max {by_interface} ({sel(metric, desc_iface)} and {current_selection})"
+            for metric in (
+                "opnsense_netflow_capture_export_version",
+                "opnsense_netflow_capture_direction",
+                "opnsense_netflow_capture_record_seen",
+            )
         ],
         h=7,
-        excludes=["job", "instance"],
+        dedupe=False,
         renames={
             "interface": "Interface",
             "Value #A": "Configured Version",
@@ -225,6 +235,7 @@ def build(b: Builder):
         },
         desc="Selected interfaces and their configured export version and capture direction. "
         "Egress-only capture deliberately disables ingress. Unknown means the setting is missing or ambiguous. "
+        "Interfaces with multiple equally recent sources have no row. "
         "Reception shows whether a record has named the interface since exporter startup. "
         "Use the age chart above to see how recently and the cache counters to check the capture hook.",
     )

@@ -59528,7 +59528,7 @@
         "spec": {
           "id": 568,
           "title": "Configured Capture and Reception",
-          "description": "Selected interfaces and their configured export version and capture direction. Egress-only capture deliberately disables ingress. Unknown means the setting is missing or ambiguous. Reception shows whether a record has named the interface since exporter startup. Use the age chart above to see how recently and the cache counters to check the capture hook.",
+          "description": "Selected interfaces and their configured export version and capture direction. Egress-only capture deliberately disables ingress. Unknown means the setting is missing or ambiguous. Interfaces with multiple equally recent sources have no row. Reception shows whether a record has named the interface since exporter startup. Use the age chart above to see how recently and the cache counters to check the capture hook.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -59551,7 +59551,7 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_netflow_capture_export_version{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) (opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1))",
+                        "expr": "max by (opnsense_instance, interface) (opnsense_netflow_capture_export_version{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and ((opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1) and (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}) == on (opnsense_instance, interface) group_left max by (opnsense_instance, interface) (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}))) and on (opnsense_instance, interface) (count by (opnsense_instance, interface) ((timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}) == on (opnsense_instance, interface) group_left max by (opnsense_instance, interface) (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"})))) == 1)))",
                         "refId": "A",
                         "instant": true,
                         "range": false,
@@ -59577,7 +59577,7 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_netflow_capture_direction{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) (opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1))",
+                        "expr": "max by (opnsense_instance, interface) (opnsense_netflow_capture_direction{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and ((opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1) and (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}) == on (opnsense_instance, interface) group_left max by (opnsense_instance, interface) (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}))) and on (opnsense_instance, interface) (count by (opnsense_instance, interface) ((timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}) == on (opnsense_instance, interface) group_left max by (opnsense_instance, interface) (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"})))) == 1)))",
                         "refId": "B",
                         "instant": true,
                         "range": false,
@@ -59603,7 +59603,7 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_netflow_capture_record_seen{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and on (opnsense_instance, interface) (opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1))",
+                        "expr": "max by (opnsense_instance, interface) (opnsense_netflow_capture_record_seen{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} and ((opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"} == 1) and (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}) == on (opnsense_instance, interface) group_left max by (opnsense_instance, interface) (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}))) and on (opnsense_instance, interface) (count by (opnsense_instance, interface) ((timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"}) == on (opnsense_instance, interface) group_left max by (opnsense_instance, interface) (timestamp(opnsense_netflow_capture_expected{opnsense_instance=~\"$opnsense_instance\",interface=~\"$interface\"})))) == 1)))",
                         "refId": "C",
                         "instant": true,
                         "range": false,
@@ -59629,9 +59629,7 @@
                     "options": {
                       "excludeByName": {
                         "Time": true,
-                        "__name__": true,
-                        "job": true,
-                        "instance": true
+                        "__name__": true
                       },
                       "renameByName": {
                         "interface": "Interface",
