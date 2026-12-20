@@ -532,8 +532,6 @@ func (c *networkDiagCollector) Update(ctx context.Context, client *opnsense.Clie
 		)
 	}
 
-	c.collectStaticRoutes(client, ch)
-
 	// Fetch pfsync nodes
 	pfsyncData, pfsyncErr := client.FetchPFSyncNodes()
 	if pfsyncErr != nil {
@@ -557,6 +555,9 @@ func (c *networkDiagCollector) Update(ctx context.Context, client *opnsense.Clie
 		}
 	}
 
+	// Keep the optional search last so it cannot exhaust the shared poll
+	// deadline before the existing diagnostics have been collected.
+	c.collectStaticRoutes(client, ch)
 	return nil
 }
 

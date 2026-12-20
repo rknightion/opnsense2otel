@@ -1,6 +1,9 @@
 package opnsense
 
-import "net/netip"
+import (
+	"net/netip"
+	"strings"
+)
 
 // RoutesController::searchrouteAction uses searchBase in both 26.1 and
 // 26.7. UIModelGrid supplies numeric page metadata and raw Route.xml fields.
@@ -39,7 +42,16 @@ func (c *Client) FetchStaticRoutes() (map[StaticRouteKey]int, *APICallError) {
 	}
 	counts := make(map[StaticRouteKey]int)
 	for _, row := range resp.Rows {
-		prefix, err := netip.ParsePrefix(row.Network)
+		// NetworkField accepts zero-padded decimal masks. Strip only
+		// redundant leading zeros, leaving one digit for an all-zero mask.
+		network := row.Network
+		if addr, mask, ok := strings.Cut(network, "/"); ok && len(mask) > 1 && mask[0] == '0' {
+			for len(mask) > 1 && mask[0] == '0' {
+				mask = mask[1:]
+			}
+			network = addr + "/" + mask
+		}
+		prefix, err := netip.ParsePrefix(network)
 		if err != nil || (row.Enabled != "1" && row.Enabled != "0") {
 			return nil, &APICallError{Endpoint: "staticRoutes", Message: "invalid static route row"}
 		}
