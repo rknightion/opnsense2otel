@@ -11,6 +11,8 @@ import (
 type interfacesCollector struct {
 	log *slog.Logger
 
+	ipv6StatesEnabled     bool
+	ipv6Addresses         *prometheus.Desc
 	mtu                   *prometheus.Desc
 	bytesReceived         *prometheus.Desc
 	bytesTransmited       *prometheus.Desc
@@ -66,6 +68,22 @@ func init() {
 	})
 }
 
+// WithInterfaceIPv6States opts in to the privileged raw configuration GET.
+func WithInterfaceIPv6States() Option {
+	return func(c *Collector) error {
+		for i, instance := range c.collectors {
+			if ic, ok := instance.(*interfacesCollector); ok {
+				// Each exporter owns its opt-in, even when several use the same registry.
+				local := *ic
+				local.ipv6StatesEnabled = true
+				c.collectors[i] = &local
+				break
+			}
+		}
+		return nil
+	}
+}
+
 func (c *interfacesCollector) Name() string {
 	return c.subsystem
 }
@@ -76,6 +94,10 @@ func (c *interfacesCollector) Register(namespace, instanceLabel string, log *slo
 
 	c.log.Debug("Registering collector", "collector", c.Name())
 
+	c.ipv6Addresses = buildPrometheusDesc(c.subsystem, "ipv6_addresses",
+		"Only emitted with --collector.interface-ipv6-states. IPv6 addresses per device with each reported flag (tentative, detached, deprecated), including link-local addresses. Flags can overlap. Deprecated addresses may still be usable. A flag is omitted when no IPv6 addresses are present or any address lacks that flag reading.",
+		[]string{"device", "state"},
+	)
 	c.mtu = buildPrometheusDesc(c.subsystem, "mtu_bytes",
 		"The MTU value of the interface",
 		[]string{"interface", "device", "type"},
@@ -270,6 +292,7 @@ func (c *interfacesCollector) Register(namespace, instanceLabel string, log *slo
 }
 
 func (c *interfacesCollector) Describe(ch chan<- *prometheus.Desc) {
+	ch <- c.ipv6Addresses
 	ch <- c.mtu
 	ch <- c.bytesReceived
 	ch <- c.bytesTransmited
@@ -502,7 +525,7 @@ func (c *interfacesCollector) Update(ctx context.Context, client *opnsense.Clien
 		}
 	}
 
-	// get_interface_statistics is a SECOND API call on this collector's poll. It
+	// get_interface_statistics is another API call on this collector's poll. It
 	// is the only source for the per-address-family split and for oqdrops on
 	// devices the traffic endpoint omits, and it is a plain netstat read, but it
 	// is not free — see the collector's poll tier.
@@ -513,6 +536,20 @@ func (c *interfacesCollector) Update(ctx context.Context, client *opnsense.Clien
 	// the whole collector for it would flip scrape_collector_success to 0 while
 	// every metric that already exists is being collected perfectly well.
 	stats, serr := client.FetchInterfaceStatistics()
+	// The raw route can be unavailable to restricted API users. Keep the
+	// other metrics in that case, as for the additive statistics above.
+	if c.ipv6StatesEnabled {
+		states, configErr := client.FetchInterfaceIPv6States()
+		if configErr != nil {
+			c.log.Debug("skipping IPv6 address states", "err", configErr)
+		}
+		for device, counts := range states {
+			for state, n := range counts {
+				c.update(ch, c.ipv6Addresses, prometheus.GaugeValue, float64(n), device, state, c.instance)
+			}
+		}
+	}
+
 	if serr != nil {
 		c.log.Warn("failed to fetch interface statistics; skipping address-family and output-queue-drop metrics", "err", serr)
 		return nil

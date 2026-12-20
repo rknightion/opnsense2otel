@@ -54,6 +54,7 @@ var seamPublishedKeys = map[fetchshare.Key]string{
 	fetchshare.KeyDHCPv4Leases:       "FetchDHCPv4Leases",
 	fetchshare.KeyDHCPv6Leases:       "FetchDHCPv6Leases",
 	fetchshare.KeyInterfacesOverview: "FetchInterfacesOverview",
+	fetchshare.KeyInterfaceConfig:    "FetchInterfaceIPv6States",
 	fetchshare.KeyInterfaces:         "FetchInterfaces",
 	fetchshare.KeyIPsecPhase1:        "FetchIPsecPhase1",
 	fetchshare.KeyOpenVPNInstances:   "FetchOpenVPNInstances",
@@ -78,7 +79,5 @@ var seamPublishedKeys = map[fetchshare.Key]string{
 //     it, and publishing the unexported response type would put an internal shape
 //     on a cross-package seam. The refresher reads it hourly: 24 requests a day,
 //     against the ~10.8k the published keys remove.
-//   - interfaceConfig. Fetched only by the refresher (FetchInterfaceEnumeration).
-//     No collector fetches it, so there is no duplicate to remove.
 //   - firewallRuleIDs. Same: the refresher is its only consumer, which is why it
 //     carries a short body TTL of its own instead (#248).

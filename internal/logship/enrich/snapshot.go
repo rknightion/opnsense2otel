@@ -43,10 +43,9 @@ type Snapshot struct {
 	// name the netgraph hook `ifaceN`, and its own flowd reporting
 	// (scripts/netflow/lib/parse.py) counts it again to read those names back.
 	//
-	// It is built from api/diagnostics/interface/get_interface_config, whose key
-	// order is ATTACH order rather than `ifinfo` order, corrected with the kernel
-	// indices in IfaceStatedIndex — see reconstructIfinfoOrder (#363). The two
-	// orders agree until an interface is recreated, and diverge silently after.
+	// rankByKernelIndex orders the live devices from get_interface_statistics.
+	// get_interface_config supplies only a count check because its key order
+	// can diverge from ifinfo after an interface is recreated.
 	//
 	// Empty means the fetch has never succeeded. It must NOT be treated as "no
 	// interfaces": a map built from an empty ordering resolves nothing, so

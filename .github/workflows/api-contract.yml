@@ -39,6 +39,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,12 +88,46 @@ jobs:
           echo "list=${refs}" >> "$GITHUB_OUTPUT"
           echo "Checking refs: ${refs}"
 
+      # Trust only artefacts from this workflow's scheduled runs. A valid
+      # extraction can precede a failing drift verdict, so check the artefact
+      # itself rather than filtering on the overall job conclusion.
+      - name: Restore API action history
+        id: restore
+        if: github.event_name == 'schedule' && github.run_attempt == 1
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$api/workflows/api-contract.yml/runs?event=schedule&per_page=100" > runs.json
+          gh api --paginate "$api/artifacts?name=api-action-history&per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | .workflow_run.id' > ids
+          run=$(jq -nr --slurpfile runs runs.json --slurpfile ids ids '
+            [$runs[0].workflow_runs[] | select(.event == "schedule") | .id
+              | select(IN($ids[]))] | max // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" --name api-action-history --dir history
+            jq -e 'type == "object" and length > 0 and all(.[];
+              (.revision | type == "string" and length > 0) and
+              (.parser | type == "string" and length > 0) and
+              (.actions | type == "array" and length > 0 and all(.[]; type == "string"))
+            )' history/actions.json > /dev/null
+          fi
+
       - name: Extract upstream endpoints per ref
         env:
+          RESTORE: ${{ steps.restore.outcome }}
           REFS_LIST: ${{ steps.refs.outputs.list }}
         run: |
           set -euo pipefail
-          mkdir -p out
+          mkdir -p out history
+          if [ "$RESTORE" = skipped ]; then
+            echo "Preview only. This run uses temporary baselines." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$RESTORE" = failure ]; then
+            echo "Action history unavailable. No baselines will be updated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          parser=$(git -C upstream/docs rev-parse HEAD)
           go build -o /tmp/apicontract ./cmd/apicontract
           args=()
           for ref in $REFS_LIST; do
@@ -101,18 +136,55 @@ jobs:
             mkdir -p upstream/src
             # core at the target ref; plugins at the same ref if it exists, else default branch.
             git clone --depth 1 --branch "$ref" https://github.com/opnsense/core "upstream/src/core"
+            fallback=""
             if ! git clone --depth 1 --branch "$ref" https://github.com/opnsense/plugins "upstream/src/plugins" 2>/dev/null; then
               echo "plugins has no '$ref' branch; using its default branch"
               git clone --depth 1 https://github.com/opnsense/plugins "upstream/src/plugins"
+              fallback=$(git -C upstream/src/plugins branch --show-current)
             fi
             # Real clones (not symlinks): os.walk does not follow symlinked dirs.
             uv run --locked --group api-contract python tools/opnsense_api_contract/extract.py \
               --docs upstream/docs --source upstream/src --min 200 \
               > "out/upstream-${safe}.json"
             args+=(--ref "${ref}=out/upstream-${safe}.json")
+            # Keep the existing tolerant, combined drift check independent.
+            # Only a complete component may advance its own baseline.
+            if [ "$RESTORE" = failure ]; then continue; fi
+            for component in core plugins; do
+              source="upstream/src/$component"
+              revision=$(git -C "$source" rev-parse HEAD)
+              extra=()
+              if [ "$component" = plugins ]; then
+                extra+=(--fallback "$fallback")
+              fi
+              if ! uv run --locked --group api-contract python tools/opnsense_api_contract/extract.py \
+                  --docs upstream/docs --source "$source" --strict --min 200 > out/component.json ||
+                 ! /tmp/apicontract history --state history/actions.json --branch "$ref" \
+                  --component "$component" --revision "$revision" --parser "$parser" "${extra[@]}" \
+                  out/component.json >> "$GITHUB_STEP_SUMMARY"; then
+                echo "Skipped action history for $ref/$component at $revision. Previous baseline retained." >> "$GITHUB_STEP_SUMMARY"
+              else
+                # The command atomically replaced the state after validation.
+                touch out/history-updated
+              fi
+            done
           done
           # Persist the arg list for the next step.
           printf '%s\n' "${args[@]}" > out/args.txt
+
+      - name: Save API action history
+        # A later clone or extraction can fail after a successful component.
+        # Keep the earlier update without publishing a restore-only snapshot.
+        if: >-
+          !cancelled() && github.event_name == 'schedule' && github.run_attempt == 1 &&
+          steps.restore.outcome == 'success' && hashFiles('out/history-updated') != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-action-history
+          path: history/actions.json
+          retention-days: 90
+          if-no-files-found: warn
 
       - name: Run contract diff
         id: diff

@@ -42,7 +42,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | IPsec | ipsec | 33 | Enabled | --exporter.disable-ipsec | OPN2OTEL_DISABLE_IPSEC |
 | ISC DHCPv4 | dhcpv4 | 5 | Enabled | --exporter.disable-dhcpv4 | OPN2OTEL_DISABLE_DHCPV4 |
 | ISC DHCPv6 | dhcpv6 | 7 | Enabled | --exporter.disable-dhcpv6 | OPN2OTEL_DISABLE_DHCPV6 |
-| Interfaces | interfaces | 39 | Enabled | --exporter.disable-interfaces | OPN2OTEL_DISABLE_INTERFACES |
+| Interfaces | interfaces | 40 | Enabled | --exporter.disable-interfaces | OPN2OTEL_DISABLE_INTERFACES |
 | Kea DHCP | kea | 23 | Enabled | --exporter.disable-kea | OPN2OTEL_DISABLE_KEA |
 | Kernel Memory (UMA zones and malloc types) | kernel_memory | 12 | Enabled | --exporter.disable-kernel-memory | OPN2OTEL_DISABLE_KERNEL_MEMORY |
 | LLDP Neighbors | lldp | 2 | Enabled | --exporter.disable-lldpd | OPN2OTEL_DISABLE_LLDPD |

@@ -21,35 +21,6 @@ import (
 	"github.com/rknightion/opnsense2otel/v5/opnsense"
 )
 
-// exemptEndpoints are never flagged as missing because OPNsense's source parser
-// structurally cannot see them — they are parser blind spots, not drift:
-//
-//   - firmware/firmwareInfo: OPNsense's docs parser hard-excludes
-//     Core/Api/FirmwareController.php (EXCLUDE_CONTROLLERS), so these never appear.
-//   - keaLeases4/keaLeases6: the real routes are served by Kea\Api\Leases4Controller
-//     and Leases6Controller, which add no methods of their own — they inherit
-//     searchAction() from the abstract LeasesController base. The parser only reads
-//     methods literally defined in each file, so it sees searchAction only on the
-//     abstract base and nothing for the concrete leases4/leases6 routes. extract.py now
-//     filters abstract controllers (#146), so the base no longer appears as a phantom
-//     kea/leases/search either — but the concrete routes still aren't emitted, so these
-//     two exemptions remain necessary. Verified against a live 26.1 box: kea/leases4/search
-//     and kea/leases6/search return 200 while kea/leases/search returns 404.
-//
-// Coverage gap (acknowledged): these four endpoints have NO automated drift detection.
-// The source-diff canary is exempt for them by design, and there is no automated
-// live-box stage that re-validates them — the only live-box tooling (cmd/apicapture,
-// `just capture`) is a manual, local action that captures response contracts
-// (opnsense/response_contract.go), not these manifest endpoints. A future OPNsense
-// rename/removal of firmware/status, firmware/info, or the Kea leases4/leases6 search
-// routes would surface only as broken collectors on user installs, not as a CI signal.
-var exemptEndpoints = map[string]bool{
-	"firmware":     true,
-	"firmwareInfo": true,
-	"keaLeases4":   true,
-	"keaLeases6":   true,
-}
-
 type refFlag struct {
 	pairs []struct{ name, path string }
 }
@@ -75,6 +46,13 @@ func manifestEndpoints() []Endpoint {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "history" {
+		if err := history(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		return
+	}
 	var refs refFlag
 	out := flag.String("out", "", "write the markdown report to this file as well as stdout")
 	flag.Var(&refs, "ref", "name=path-to-upstream.json (repeatable)")
@@ -93,7 +71,10 @@ func main() {
 			fmt.Fprintf(os.Stderr, "ref %s: %v\n", p.name, err)
 			os.Exit(2)
 		}
-		rep := Diff(ours, ups, exemptEndpoints)
+		// Check every manifest path against source. The on-demand live
+		// contract suite separately checks requests and response schemas
+		// on the configured lab profiles.
+		rep := Diff(ours, ups, nil)
 		rep.Ref = p.name
 		reports = append(reports, rep)
 	}
