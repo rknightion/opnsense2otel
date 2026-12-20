@@ -83,6 +83,9 @@ func TestBoundedQueue_ConcurrentPushIsSafe(t *testing.T) {
 			defer wg.Done()
 			for j := 0; j < 200; j++ {
 				q.push(mkEntry("x"))
+				if age := q.oldestAgeSeconds(); age < 0 {
+					t.Errorf("oldest age = %v seconds, want a non-negative value", age)
+				}
 			}
 		}()
 	}
@@ -149,8 +152,11 @@ func TestBoundedQueue_ByteBudgetDropsOldest(t *testing.T) {
 	q := newBoundedQueueBytes(100, 2*one+one/2, func(e Entry) {
 		dropped = append(dropped, e.Record.Attributes["id"])
 	})
+	now := time.Unix(1, 0)
+	q.now = func() time.Time { return now }
 	for _, id := range []string{"1", "2", "3"} {
 		q.push(Entry{Source: "test", Record: Record{Body: big, Attributes: map[string]string{"id": id}}})
+		now = now.Add(time.Second)
 	}
 
 	if len(dropped) != 1 || dropped[0] != "1" {
@@ -161,6 +167,9 @@ func TestBoundedQueue_ByteBudgetDropsOldest(t *testing.T) {
 	}
 	if q.queuedBytes() > 2*one+one/2 {
 		t.Fatalf("queued bytes %d exceed the budget", q.queuedBytes())
+	}
+	if got := q.oldestAgeSeconds(); got != 2 {
+		t.Fatalf("oldest age after byte eviction = %v seconds, want 2", got)
 	}
 }
 
