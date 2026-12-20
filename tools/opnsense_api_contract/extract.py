@@ -5,7 +5,11 @@ Usage:
       --docs <opnsense/docs checkout> --source <tree to scan> [--min N] [--strict]
 
 Output (stdout): JSON array of
-    {"module", "controller", "command", "methods": [...], "path": "api/<m>/<c>/<command>"}
+    {"repository", "plugin", "controller_path", "module", "controller",
+     "command", "methods": [...], "path": "api/<m>/<c>/<command>"}
+
+The controller path is relative to the repository. Plugin names include their
+category (e.g. dns/ddclient) and are empty for core controllers.
 
 Fault isolation: each controller is parsed individually. A controller the vendored
 phply grammar cannot parse (e.g. a third-party plugin using PHP syntax outside the
@@ -47,6 +51,22 @@ def _iter_controller_files(source, exclude):
                 and root.endswith("Api")
             ):
                 yield filename
+
+
+def _provenance(source, file):
+    """Record repository-relative controller paths for combined and standalone checkouts."""
+    relative = file.relative_to(source)
+    if relative.parts[0] in {"core", "plugins"}:
+        relative = Path(*relative.parts[1:])
+    # Core starts at src/, plugins at category/name/src/.
+    plugin, sep, _ = relative.as_posix().partition("/src/opnsense/mvc/")
+    if not sep:
+        plugin = ""
+    return {
+        "repository": "plugins" if plugin else "core",
+        "plugin": plugin,
+        "controller_path": relative.as_posix(),
+    }
 
 
 def _declarations(source, scanner):
@@ -204,7 +224,7 @@ def main() -> int:
                     parser.parse_contract_class()
                     special[file] = parser
                 else:
-                    controllers.append(parser.parse_api_php())
+                    controllers.append((file, parser.parse_api_php()))
         except Exception as exc:  # noqa: BLE001 - isolate parser failures per controller
             if args.strict or key in CONTRACT_CONTROLLERS:
                 print(f"failed to parse {filename}: {exc}", file=sys.stderr)
@@ -220,9 +240,10 @@ def main() -> int:
 
     out = []
 
-    def emit(module, controller, action, methods):
+    def emit(file, module, controller, action, methods):
         out.append(
             {
+                **_provenance(args.source, file),
                 "module": module,
                 "controller": controller,
                 "command": action.command,
@@ -245,29 +266,29 @@ def main() -> int:
                         and optional_probe(parser.declarations["statusAction"])
                     ):
                         methods = []
-                    emit(parser.module_name, parser.controller, action, methods)
+                    emit(file, parser.module_name, parser.controller, action, methods)
             continue
 
         # Resolve only the direct Kea inheritance within this source directory.
         # Even a non-public declaration shadows the inherited search.
         for action in actions.values():
-            emit(parser.module_name, parser.controller, action, action.methods)
+            emit(file, parser.module_name, parser.controller, action, action.methods)
         if "searchAction" in parser.declarations:
             continue
         base = special.get(file.with_name("LeasesController.php"))
         if not base or not base.is_abstract or base.class_name != parser.base_class:
             continue
         if action := base.api_commands.get("search"):
-            emit(parser.module_name, parser.controller, action, action.methods)
+            emit(file, parser.module_name, parser.controller, action, action.methods)
 
-    for controller in controllers:
+    for file, controller in controllers:
         # Abstract controllers (e.g. filter_base, Kea's Leases base) are non-instantiable
         # PHP base classes, never registered as routable MVC controllers — paths built
         # from them 404 live. Skip them so the manifest holds only real endpoints (#146).
         if getattr(controller, "is_abstract", False):
             continue
         for action in controller.actions:
-            emit(controller.module, controller.controller, action, action.methods)
+            emit(file, controller.module, controller.controller, action, action.methods)
 
     if len(out) < args.min:
         print(

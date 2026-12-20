@@ -43,7 +43,7 @@ func RenderMarkdown(reps []Report) string {
 	b.WriteString("## OPNsense API contract check\n\n")
 	clean := true
 	for _, r := range reps {
-		if len(r.Errors) > 0 || len(r.Warnings) > 0 {
+		if len(r.Errors) > 0 || len(r.Warnings) > 0 || len(r.Shared) > 0 {
 			clean = false
 		}
 	}
@@ -53,6 +53,14 @@ func RenderMarkdown(reps []Report) string {
 	}
 	for _, r := range reps {
 		fmt.Fprintf(&b, "### `%s`\n\n", r.Ref)
+		if len(r.Shared) > 0 {
+			b.WriteString("**Shared routes by provider**\n\n")
+			b.WriteString("| Endpoint | Path | Controller | Advertised methods |\n|---|---|---|---|\n")
+			for _, m := range r.Shared {
+				fmt.Fprintf(&b, "| `%s` | `%s` | `%s` | %v |\n", m.Endpoint, m.Path, m.Provider, m.Methods)
+			}
+			b.WriteString("\n")
+		}
 		if len(r.Errors) == 0 && len(r.Warnings) == 0 {
 			b.WriteString("No drift.\n\n")
 			continue

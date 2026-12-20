@@ -107,6 +107,21 @@ Some collectors offer opt-in detail metrics that produce one time series per ite
 
 These are disabled by default. See [Collectors: High-cardinality detail metrics](../collectors/index.md#high-cardinality-detail-metrics) for guidance.
 
+### Firewall rule schedules
+
+With `--exporter.enable-firewall-rules-details`, the existing rule search supplies two counts per firewall.
+
+- `opnsense_firewall_rule_rules_with_schedule` counts returned rules with a non-empty schedule reference.
+- `opnsense_firewall_rule_referenced_schedules` counts each distinct referenced name once, even when several rules share it.
+
+On OPNsense 26.1 and 26.7, rule search can return `sched` on both MVC and legacy rules.
+It includes disabled MVC rules but can omit disabled legacy rules. Only visible references count.
+If no row exposes the field, both gauges are absent. Explicitly empty references contribute zero.
+
+Rule search cannot distinguish a missing schedule from an existing one or count unused schedules.
+The exporter makes no extra requests and adds no schedule labels. Check the schedule and the
+firewall's local time zone in OPNsense to determine whether a rule should match now.
+
 ## PromQL examples
 
 ### Gateway health

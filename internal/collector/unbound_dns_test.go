@@ -365,11 +365,25 @@ func TestUnboundDNSCollector_Update_ExtendedStatsAbsent(t *testing.T) {
 		t.Errorf("expected 3 request_list_current series (all, user, replies (#237)), got %d", len(got))
 	}
 
+	// The two reported workers are visible with extended stats disabled.
+	// Their counters do not add up to the resolver total, so only count them.
+	workers := metricsByDesc(metrics, "opnsense_unbound_dns_workers")
+	if len(workers) != 1 {
+		t.Fatalf("expected one workers gauge, got %d", len(workers))
+	}
+	var sample dto.Metric
+	if err := workers[0].Write(&sample); err != nil || sample.Gauge == nil || sample.GetGauge().GetValue() != 2 {
+		t.Errorf("expected workers gauge of 2, got %v (err %v)", &sample, err)
+	}
+	if got := metricsByDesc(metrics, "opnsense_unbound_dns_busiest_worker_query_ratio"); len(got) != 0 {
+		t.Errorf("expected no worker share, got %d series", len(got))
+	}
+
 	// 1 uptime + 8 base counters + 4 base-stat drop/limit counters (#237)
 	// + 4 base gauges + 3 request_list_current (#237 adds replies)
-	// + 2 request-list counters + tcp_usage + blocklist + service_running = 25
-	if len(metrics) != 25 {
-		t.Errorf("expected 25 metrics on a base-stats-only box, got %d", len(metrics))
+	// + 2 request-list counters + tcp_usage + blocklist + service_running + workers = 26
+	if len(metrics) != 26 {
+		t.Errorf("expected 26 metrics on a base-stats-only box, got %d", len(metrics))
 	}
 
 	if got := getMetricValue(metricsByDesc(metrics, "opnsense_unbound_dns_queries_total")[0]); got != 4321 {

@@ -335,3 +335,20 @@ class Leases4Controller extends {parent} {{}}
 """)
         rows = json.loads(_run_extract(tmp_path).stdout)
         assert [row["path"] for row in rows] == expected, parent
+
+
+def test_shared_controller_provenance(tmp_path):
+    _place_valid(tmp_path / "core")
+    for plugin in ("ddclient", "dyndns"):
+        _place_valid(tmp_path / "plugins" / "dns" / plugin)
+    rows = json.loads(_run_extract(tmp_path).stdout)
+    controller = "src/opnsense/mvc/app/controllers/OPNsense/Sample/Api/ExampleController.php"
+    assert sorted(
+        (row["repository"], row["plugin"], row["controller_path"])
+        for row in rows
+        if row["path"] == "api/sample/example/status"
+    ) == [
+        ("core", "", controller),
+        ("plugins", "dns/ddclient", f"dns/ddclient/{controller}"),
+        ("plugins", "dns/dyndns", f"dns/dyndns/{controller}"),
+    ]

@@ -55,6 +55,10 @@
       "kind": "string"
     },
     {
+      "path": "rows[].sched",
+      "kind": "string"
+    },
+    {
       "path": "rows[].uuid",
       "kind": "string"
     },

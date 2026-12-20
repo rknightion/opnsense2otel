@@ -3,6 +3,7 @@ package collector
 import (
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/prometheus/common/promslog"
@@ -288,5 +289,68 @@ func TestFirewallRulesCollector_NoConfiguredRulesByDefault(t *testing.T) {
 
 	if got := metricsByDesc(metrics, "opnsense_firewall_rule_configured_rules"); len(got) != 0 {
 		t.Errorf("expected no configured_rules series without details, got %d", len(got))
+	}
+}
+
+func TestFirewallRuleScheduleReferences(t *testing.T) {
+	for _, tc := range []struct {
+		name, rows       string
+		available        bool
+		rules, schedules float64
+	}{
+		{"no fields", `[{"uuid":"a"}]`, false, 0, 0},
+		{"empty inventory", `[]`, false, 0, 0},
+		{"unscheduled", `[{"uuid":"a","sched":""}]`, true, 0, 0},
+		{"shared across MVC and legacy", `[
+			{"uuid":"a","enabled":"1","sched":"shared"},
+			{"uuid":"b","legacy":true,"enabled":"1","sched":"shared"},
+			{"uuid":"c","enabled":"0","sched":"other"},
+			{"uuid":"d","sched":""},
+			{"uuid":"e","legacy":true,"is_automatic":true}
+		]`, true, 3, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				switch r.Method + " " + r.URL.Path {
+				case "GET /api/firewall/filter_util/rule_stats":
+					w.Write([]byte(`{"status":"ok","stats":[]}`))
+				case "POST /api/firewall/filter/search_rule":
+					w.Write([]byte(`{"rows":` + tc.rows + `}`))
+				default:
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+
+			c := &firewallRulesCollector{subsystem: FirewallRulesSubsystem}
+			c.Register(namespace, "test", promslog.NewNopLogger())
+			c.SetDetailsEnabled(true)
+			metrics := collectMetrics(t, c, newCollectorTestClient(t, server))
+			if calls.Load() != 2 {
+				t.Errorf("got %d calls, want one stats and one search", calls.Load())
+			}
+			for name, want := range map[string]float64{
+				"opnsense_firewall_rule_rules_with_schedule":  tc.rules,
+				"opnsense_firewall_rule_referenced_schedules": tc.schedules,
+			} {
+				got := metricsByDesc(metrics, name)
+				if !tc.available {
+					if len(got) != 0 {
+						t.Errorf("%s emitted without schedule fields", name)
+					}
+					continue
+				}
+				if len(got) != 1 || getMetricValue(got[0]) != want {
+					t.Errorf("%s: want one gauge with value %v, got %v", name, want, got)
+					continue
+				}
+				if labels := getMetricLabels(got[0]); len(labels) != 1 || labels["opnsense_instance"] != "test" {
+					t.Errorf("%s: unexpected labels %v", name, labels)
+				}
+			}
+		})
 	}
 }

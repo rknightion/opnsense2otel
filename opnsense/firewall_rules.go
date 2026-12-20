@@ -72,14 +72,15 @@ type firewallRuleSearchResponse struct {
 }
 
 type firewallRule struct {
-	UUID           string `json:"uuid"`
-	Description    string `json:"description"`
-	Action         string `json:"action"`
-	RawInterface   string `json:"interface"`
-	HumanInterface string `json:"%interface"`
-	Direction      string `json:"direction"`
-	Protocol       string `json:"protocol"`
-	Enabled        string `json:"enabled"`
+	UUID           string  `json:"uuid"`
+	Description    string  `json:"description"`
+	Action         string  `json:"action"`
+	RawInterface   string  `json:"interface"`
+	HumanInterface string  `json:"%interface"`
+	Direction      string  `json:"direction"`
+	Protocol       string  `json:"protocol"`
+	Enabled        string  `json:"enabled"`
+	Schedule       *string `json:"sched"`
 }
 
 type FirewallRuleStats struct {
@@ -122,6 +123,12 @@ type FirewallRulesData struct {
 	// the search response is not fetched otherwise.
 	ConfiguredRulesEnabled  int
 	ConfiguredRulesDisabled int
+
+	// ScheduleFieldsPresent distinguishes explicit empty references from
+	// inventories where no row exposes schedule information.
+	ScheduleFieldsPresent bool
+	RulesWithSchedule     int
+	ReferencedSchedules   int
 }
 
 const fetchFirewallRulesPayload = `{"current":1,"rowCount":-1,"sort":{},"searchPhrase":""}`
@@ -176,7 +183,17 @@ func (c *Client) FetchFirewallRuleStats(detailsEnabled bool) (FirewallRulesData,
 	}
 
 	ruleMap := make(map[string]firewallRule, len(searchResp.Rows))
+	schedules := make(map[string]struct{})
 	for _, rule := range searchResp.Rows {
+		// Count search rows independently of PF statistics. A rule can have
+		// a schedule reference even when it has no installed PF rule.
+		if rule.Schedule != nil {
+			data.ScheduleFieldsPresent = true
+			if name := *rule.Schedule; name != "" {
+				data.RulesWithSchedule++
+				schedules[name] = struct{}{}
+			}
+		}
 		ruleMap[rule.UUID] = rule
 		// Only an explicit "1" counts as enabled; missing/empty/other → disabled.
 		if rule.Enabled == "1" {
@@ -185,6 +202,7 @@ func (c *Client) FetchFirewallRuleStats(detailsEnabled bool) (FirewallRulesData,
 			data.ConfiguredRulesDisabled++
 		}
 	}
+	data.ReferencedSchedules = len(schedules)
 
 	data.Rules = make([]FirewallRuleStats, 0, len(statsResp.Stats))
 	for id, stat := range statsResp.Stats {
