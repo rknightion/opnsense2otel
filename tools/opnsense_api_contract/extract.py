@@ -210,12 +210,14 @@ def main() -> int:
         depth = 0
         start = 0
         classes = []
+        in_controller = False
         methods = []
         strict = make_parser()
         strict.errorfunc = _reject_recovery
         while token := scanner.token():
             if depth == 0 and token.type == "CLASS":
                 classes.append(scanner.token().value)
+                in_controller = classes[-1] == Path(parser.base_filename).stem
             elif token.type == "LBRACE":
                 depth += 1
                 if depth == 1:
@@ -224,7 +226,9 @@ def main() -> int:
                 start = token.lexpos + 1
             elif token.type == "RBRACE":
                 depth -= 1
-                if depth != 1:
+                if depth == 0:
+                    in_controller = False
+                if depth != 1 or not in_controller:
                     continue
                 member = source[start : token.lexpos + 1]
                 start = token.lexpos + 1

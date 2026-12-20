@@ -80,13 +80,28 @@ func RenderMarkdown(reps []Report) string {
 			}
 			b.WriteString("\n")
 		}
-		if len(r.Warnings) > 0 {
-			b.WriteString("**Warnings (verb or positional argument drift)**\n\n")
-			b.WriteString("| Endpoint | Path | Detail |\n|---|---|---|\n")
+		// apidriftenrich reads the section heading to classify each finding.
+		for _, section := range []struct {
+			kind    FindingKind
+			heading string
+		}{
+			{KindVerb, "**Verb drift (warning — method may have changed):**"},
+			{KindArguments, "**Positional argument drift (warning)**"},
+		} {
+			started := false
 			for _, f := range r.Warnings {
+				if f.Kind != section.kind {
+					continue
+				}
+				if !started {
+					b.WriteString(section.heading + "\n\n| Endpoint | Path | Detail |\n|---|---|---|\n")
+					started = true
+				}
 				fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", f.Endpoint, f.OurPath, f.Detail)
 			}
-			b.WriteString("\n")
+			if started {
+				b.WriteString("\n")
+			}
 		}
 	}
 	return b.String()
