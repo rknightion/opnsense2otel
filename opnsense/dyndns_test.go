@@ -255,15 +255,38 @@ func TestFetchDynDNSAccounts_InvalidMtime(t *testing.T) {
 	}
 }
 
-// Both AccountsController searches omit zone and remove protocol after
-// decorating custom services. AccountField supplies the timestamp when known.
+// UIModelGrid searches selected fields but returns all model fields, including
+// zone. Both plugins expose the raw service alongside its display label.
 func TestFetchDynDNSAccounts_Providers(t *testing.T) {
 	for _, tc := range []struct {
 		plugin, row string
 		want        DynDNSAccount
 	}{
-		{"ddclient", `{"uuid":"one","enabled":"1","service":"cloudflare","description":"primary","username":"","hostnames":"first.example","use_interface":"1","interface":"wan","current_ip":"","current_mtime":"2026-01-01T00:00:00+00:00"}`, DynDNSAccount{UUID: "one", Enabled: true, Service: "cloudflare", Description: "primary", Hostnames: "first.example", Interface: "wan", HasLastUpdate: true, LastUpdateSeconds: 1767225600}},
-		{"dyndns", `{"uuid":"two","enabled":"0","service":"Custom (test)","description":"secondary","username":"","hostnames":"second.example","use_interface":"0","interface":"","current_ip":"","current_mtime":""}`, DynDNSAccount{UUID: "two", Service: "Custom (test)", Description: "secondary", Hostnames: "second.example"}},
+		{
+			plugin: "ddclient",
+			row: `{
+				"uuid":"one","enabled":"1","service":"cloudflare","%service":"Cloudflare",
+				"description":"primary","username":"","hostnames":"node.first.example","zone":"first.example",
+				"use_interface":"1","interface":"wan","current_ip":"","current_mtime":"2026-01-01T00:00:00+00:00"
+			}`,
+			want: DynDNSAccount{
+				UUID: "one", Enabled: true, Service: "cloudflare", Description: "primary",
+				Hostnames: "node.first.example", Zone: "first.example", Interface: "wan",
+				HasLastUpdate: true, LastUpdateSeconds: 1767225600,
+			},
+		},
+		{
+			plugin: "dyndns",
+			row: `{
+				"uuid":"two","enabled":"0","service":"custom","%service":"Custom",
+				"description":"secondary","username":"","hostnames":"node.second.example","zone":"second.example",
+				"use_interface":"0","interface":"","current_ip":"","current_mtime":""
+			}`,
+			want: DynDNSAccount{
+				UUID: "two", Service: "custom", Description: "secondary",
+				Hostnames: "node.second.example", Zone: "second.example",
+			},
+		},
 	} {
 		t.Run(tc.plugin, func(t *testing.T) {
 			server, mux, client := newTestClientWithMux(t)
