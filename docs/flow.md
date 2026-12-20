@@ -39,7 +39,9 @@ to show how many sampled states involve each listed IP. The default is off.
 The exporter keeps one in-memory count per address from the full pfTop response before ranking.
 Opening the tab makes no extra PF request. A state counts once for each distinct source,
 destination or gateway IP, so adding rows overcounts shared states. The sample time can differ
-from the device refresh time. A dash means no usable count. Zero means no match in that sample.
+from the device refresh time. A dash means no usable count: the device may lack a valid IP,
+the PF poll may have failed, or the sample may be at least two pfTop poll intervals old.
+The device report is cached for up to 8 seconds, including its PF sample. Zero means no match in that sample.
 The Devices JSON exposes this activity alongside the inventory. Disable the tab with
 `--web.ui-disable-devices` to hide both.
 
@@ -475,7 +477,8 @@ requires explicit opt-in even with `--exporter.enable-all-available`.
 When enabled, the interfaces collector makes one extra GET to `get_interface_config` per poll even
 with flow capture disabled. At the default 15-second interval that adds 5,760 requests
 per day. Scrapes replay the snapshot. If the API account lacks access to this route,
-other interface metrics remain available.
+other interface metrics remain available but the IPv6 flag counts are absent. Check the
+[required permission](security.md#generated-collector-to-acl-matrix) for `interfaceConfig`.
 
 The Interfaces dashboard shows `opnsense_interfaces_ipv6_addresses` by device and flag.
 Counts include link-local addresses. A single address can be both tentative and detached,
