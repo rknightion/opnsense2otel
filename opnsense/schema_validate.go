@@ -568,10 +568,13 @@ func evaluateFieldPath(f SchemaField, root any, missingOK pathSet, res *Validati
 		cur = next
 	}
 
-	// Split final instances into real values and nulls (null = unverifiable).
+	// A null response can mean no HA peer. Once the peer returns an object,
+	// its firmware and both version fields must satisfy their declared kinds
+	// even when explicitly null. A null ancestor still leaves children unseen.
+	requireKind := res.Endpoint == "hasyncVersion" && strings.HasPrefix(f.Path, "response.")
 	real := cur[:0:0]
 	for _, v := range cur {
-		if v == nil {
+		if v == nil && !requireKind {
 			unverifiable = true
 			continue
 		}
