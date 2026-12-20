@@ -225,13 +225,17 @@ def build(b: Builder):
             "Value #C": "Record Reception",
         },
         value_mappings={
-            "Value #A": {"0": ("Unknown", "gray"), "5": ("v5", "blue"), "9": ("v9", "blue")},
-            "Value #B": {
+            "Configured Version": {
+                "0": ("Unknown", "gray"),
+                "5": ("v5", "blue"),
+                "9": ("v9", "blue"),
+            },
+            "Configured Direction": {
                 "0": ("Unknown", "gray"),
                 "1": ("Egress only", "blue"),
                 "2": ("Ingress and egress", "blue"),
             },
-            "Value #C": {"0": ("Never seen since start", "gray"), "1": ("Seen", "blue")},
+            "Record Reception": {"0": ("Never seen since start", "gray"), "1": ("Seen", "blue")},
         },
         desc="Selected interfaces and their configured export version and capture direction. "
         "Egress-only capture deliberately disables ingress. Unknown means the setting is missing or ambiguous. "

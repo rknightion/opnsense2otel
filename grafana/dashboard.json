@@ -59979,7 +59979,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Value #A"
+                      "options": "Configured Version"
                     },
                     "properties": [
                       {
@@ -60012,7 +60012,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Value #B"
+                      "options": "Configured Direction"
                     },
                     "properties": [
                       {
@@ -60045,7 +60045,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Value #C"
+                      "options": "Record Reception"
                     },
                     "properties": [
                       {
