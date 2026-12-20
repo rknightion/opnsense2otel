@@ -15,6 +15,11 @@ var (
 		"exporter.disable-interfaces",
 		"Disable the interfaces collector (per-interface traffic/link metrics)",
 	).Envar("OPN2OTEL_DISABLE_INTERFACES").Default("false").Bool()
+	// Keep this privileged route outside exporter.enable-all-available.
+	interfaceIPv6States = kingpin.Flag(
+		"collector.interface-ipv6-states",
+		"Count IPv6 address flags by device. Requires the interfaces collector and access to get_interface_config. Adds one GET per poll (5,760 per day at the default interval), even without flow capture. Requires explicit opt-in.",
+	).Envar("OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES").Default("false").Bool()
 	protocolCollectorDisabled = kingpin.Flag(
 		"exporter.disable-protocol",
 		"Disable the protocol-statistics collector (TCP/UDP/IP/ICMP/ARP/CARP/pfsync counters)",
@@ -259,10 +264,10 @@ var (
 	).Envar("OPN2OTEL_DISABLE_FRR").Default("false").Bool()
 	frrRoutesEnabled = kingpin.Flag(
 		"exporter.enable-frr-routes",
-		"Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB counts by "+
-			"protocol, route type, area and LSA type - never per-prefix or per-LSA series). Off by "+
+		"Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP routes "+
+			"and BFD static route records by installation state - never per-prefix or per-LSA series). Off by "+
 			"default: the underlying bootgrid endpoints have no success-body caching and their "+
-			"payload size scales with route-table size (up to 6 extra vtysh execs per scheduled poll).",
+			"payload size scales with route-table size (up to 9 extra API requests per scheduled poll before retries).",
 	).Envar("OPN2OTEL_ENABLE_FRR_ROUTES").Default("false").IsSetByUser(&frrRoutesEnabledUserSet).Bool()
 	monitCollectorDisabled = kingpin.Flag(
 		"exporter.disable-monit",
@@ -555,6 +560,7 @@ type CollectorsDisableSwitch struct {
 	ArpDetails             bool
 	NdpDetails             bool
 	Interfaces             bool
+	InterfaceIPv6States    bool
 	Protocol               bool
 	Services               bool
 	Backup                 bool
@@ -577,6 +583,7 @@ func CollectorsSwitches() CollectorsDisableSwitch {
 		ArpDetails:             *arpDetailsEnabled,
 		NdpDetails:             *ndpDetailsEnabled,
 		Interfaces:             !*interfacesCollectorDisabled,
+		InterfaceIPv6States:    *interfaceIPv6States,
 		Protocol:               !*protocolCollectorDisabled,
 		Services:               !*servicesCollectorDisabled,
 		Cron:                   !*cronTableCollectorDisabled,
@@ -762,7 +769,7 @@ var CollectorFlags = []CollectorFlag{
 	{Flag: "exporter.disable-haproxy", Subsystem: "haproxy"},
 	{Flag: "exporter.disable-nginx", Subsystem: "nginx"},
 	{Flag: "exporter.disable-frr", Subsystem: "frr"},
-	{Flag: "exporter.enable-frr-routes", Subsystem: "frr", Detail: true, Reason: "up to 6 extra vtysh execs per scheduled poll; payload scales with route-table size"},
+	{Flag: "exporter.enable-frr-routes", Subsystem: "frr", Detail: true, Reason: "up to 9 extra API requests per scheduled poll before retries; payload scales with route-table size"},
 	{Flag: "exporter.disable-monit", Subsystem: "monit"},
 	{Flag: "exporter.disable-crowdsec", Subsystem: "crowdsec"},
 	{Flag: "exporter.disable-nut", Subsystem: "nut"},

@@ -30,6 +30,10 @@ var (
 		"web.ui-disable-config",
 		"Hide the /config page.",
 	).Envar("OPN2OTEL_WEB_UI_DISABLE_CONFIG").Default("false").Bool()
+	WebUIDevicePFStates = kingpin.Flag(
+		"web.ui-device-pf-states",
+		"Expose sampled PF state counts by IP in the Devices tab and its JSON response. Requires the web console, the Devices tab and the pfTop collector. Makes no extra firewall requests.",
+	).Envar("OPN2OTEL_WEB_UI_DEVICE_PF_STATES").Default("false").Bool()
 	WebUIDisableDevices = kingpin.Flag(
 		"web.ui-disable-devices",
 		"Hide the /devices page (exposes MAC/hostname).",

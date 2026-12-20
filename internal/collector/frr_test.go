@@ -2,9 +2,11 @@ package collector
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1213,4 +1215,87 @@ func TestFRRCollector_Update_BFDSummary(t *testing.T) {
 	if statusCounts["up"] != 2 || statusCounts["down"] != 1 || statusCounts["unknown"] != 1 {
 		t.Errorf("BFD summary status counts: want up=2/down=1/unknown=1, got %v", statusCounts)
 	}
+}
+
+// Exercise both snapshot views. In particular a partial page must not replace
+// the last complete table, even if every returned path looks installed.
+func TestFRRBFDStaticRouteReplay(t *testing.T) {
+	const mixed = `{"current":1,"rowCount":3,"total":3,"rows":[
+ {"proto":"ipv4-unicast","prefix":"shared","vrf":"blue","peer":"first","installed":true},
+ {"proto":"ipv4-unicast","prefix":"shared","vrf":"blue","peer":"second","installed":false},
+ {"proto":"ipv6-unicast","prefix":"other","installed":true}]}`
+	var calls atomic.Int32
+	responses := []string{
+		mixed,
+		`{"current":1,"rowCount":1,"total":3,"rows":[{"installed":true}]}`,
+		`{"current":1,"rowCount":0,"total":0,"rows":[]}`,
+		`{"current":1,"rowCount":1,"total":1,"rows":[{"installed":false}]}`,
+		`{"current":1,"rowCount":1,"total":1,"rows":[{}]}`,
+		`{"current":1,"rowCount":1,"total":1,"rows":[{"installed":"false"}]}`,
+		`{"error":"backend failed"}`,
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/quagga/diagnostics/bfdsummary", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"rows":[{"id":1,"local":"local","peer":"second","status":"up"}]}`))
+	})
+	mux.HandleFunc("/api/quagga/diagnostics/bfdstaticroute", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.PostFormValue("current") != "1" || r.PostFormValue("rowCount") != "-1" {
+			t.Errorf("want a single all-rows POST, got %s %v", r.Method, r.PostForm)
+		}
+		n := int(calls.Add(1))
+		if n > len(responses) {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(responses[n-1]))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	frr := &frrCollector{subsystem: FRRSubsystem}
+	frr.Register(namespace, "test", promslog.NewNopLogger())
+	exporter := newScrapeTestCollector(t, newCollectorTestClient(t, server), frr)
+	poll := func(wantCalls int32, wantSuccess float64, want map[string]float64) {
+		t.Helper()
+		exporter.pollOnce(t.Context(), frr)
+		for _, view := range []prometheus.Collector{exporter.ScrapeView(t.Context(), nil), exporter.OTLPBaseView()} {
+			ch := make(chan prometheus.Metric)
+			go func() { view.Collect(ch); close(ch) }()
+			success := -1.0
+			counts := map[string]float64{}
+			var up bool
+			for m := range ch {
+				switch {
+				case hasFqName(m, "opnsense_exporter_scrape_collector_success"):
+					success = getMetricValue(m)
+				case hasFqName(m, "opnsense_frr_bfd_summary_peers"):
+					up = getMetricLabels(m)["status"] == "up" && getMetricValue(m) == 1
+				case hasFqName(m, "opnsense_frr_bfd_static_route_records"):
+					labels := getMetricLabels(m)
+					state := labels["state"]
+					if _, dup := counts[state]; dup || len(labels) != 2 || labels["opnsense_instance"] != "test" {
+						t.Errorf("duplicate or unexpected path labels %v", labels)
+					}
+					counts[state] = getMetricValue(m)
+				}
+			}
+			if success != wantSuccess || !up || !maps.Equal(counts, want) {
+				t.Errorf("after %d requests %T reported success=%v peer up=%v records=%v, want success=%v peer up=true records=%v", wantCalls, view, success, up, counts, wantSuccess, want)
+			}
+		}
+		if got := calls.Load(); got != wantCalls {
+			t.Fatalf("got %d route requests, want %d", got, wantCalls)
+		}
+	}
+	poll(0, 1, nil) // disabled by default
+	frr.SetRoutesEnabled(true)
+	both := map[string]float64{"installed": 2, "uninstalled": 1}
+	poll(1, 1, both)
+	poll(2, 0, both) // truncated page
+	poll(3, 1, nil)  // empty or suppressed backend failure
+	one := map[string]float64{"installed": 0, "uninstalled": 1}
+	poll(4, 1, one)
+	poll(5, 0, one) // missing flag
+	poll(6, 0, one) // wrong JSON type
+	poll(7, 0, one) // backend error envelope
+	poll(8, 1, nil) // endpoint absent
 }

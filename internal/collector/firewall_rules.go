@@ -9,17 +9,19 @@ import (
 )
 
 type firewallRulesCollector struct {
-	log              *slog.Logger
-	rulesTotal       *prometheus.Desc
-	evaluationsTotal *prometheus.Desc
-	packetsTotal     *prometheus.Desc
-	bytesTotal       *prometheus.Desc
-	states           *prometheus.Desc
-	pfRules          *prometheus.Desc
-	configuredRules  *prometheus.Desc
-	subsystem        string
-	instance         string
-	detailsEnabled   bool
+	log                 *slog.Logger
+	rulesTotal          *prometheus.Desc
+	evaluationsTotal    *prometheus.Desc
+	packetsTotal        *prometheus.Desc
+	bytesTotal          *prometheus.Desc
+	states              *prometheus.Desc
+	pfRules             *prometheus.Desc
+	configuredRules     *prometheus.Desc
+	rulesWithSchedule   *prometheus.Desc
+	referencedSchedules *prometheus.Desc
+	subsystem           string
+	instance            string
+	detailsEnabled      bool
 }
 
 func init() {
@@ -61,6 +63,10 @@ func (c *firewallRulesCollector) Register(namespace, instanceLabel string, log *
 		"Number of PF rules generated per firewall rule",
 		[]string{"uuid", "description", "action", "interface", "direction", "protocol"},
 	)
+	c.rulesWithSchedule = buildPrometheusDesc(c.subsystem, "rules_with_schedule",
+		"Number of returned firewall rules with a schedule reference when rule details expose schedules.", nil)
+	c.referencedSchedules = buildPrometheusDesc(c.subsystem, "referenced_schedules",
+		"Number of distinct schedule names referenced by returned firewall rules when rule details expose schedules.", nil)
 	c.configuredRules = buildPrometheusDesc(c.subsystem, "configured_rules",
 		"Number of configured firewall filter rules by enabled state. Only emitted when --exporter.enable-firewall-rules-details is set.",
 		[]string{"enabled"},
@@ -79,6 +85,8 @@ func (c *firewallRulesCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.states
 	ch <- c.pfRules
 	ch <- c.configuredRules
+	ch <- c.rulesWithSchedule
+	ch <- c.referencedSchedules
 }
 
 func (c *firewallRulesCollector) Update(ctx context.Context, client *opnsense.Client, ch chan<- prometheus.Metric) *opnsense.APICallError {
@@ -103,6 +111,11 @@ func (c *firewallRulesCollector) Update(ctx context.Context, client *opnsense.Cl
 			c.configuredRules, prometheus.GaugeValue,
 			float64(data.ConfiguredRulesDisabled), "false", c.instance,
 		)
+
+		if data.ScheduleFieldsPresent {
+			ch <- prometheus.MustNewConstMetric(c.rulesWithSchedule, prometheus.GaugeValue, float64(data.RulesWithSchedule), c.instance)
+			ch <- prometheus.MustNewConstMetric(c.referencedSchedules, prometheus.GaugeValue, float64(data.ReferencedSchedules), c.instance)
+		}
 
 		for _, rule := range data.Rules {
 			ch <- prometheus.MustNewConstMetric(

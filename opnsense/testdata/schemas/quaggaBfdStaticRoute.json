@@ -1,0 +1,38 @@
+{
+  "endpoint": "quaggaBfdStaticRoute",
+  "method": "POST",
+  "path": "api/quagga/diagnostics/bfdstaticroute",
+  "topLevelKind": "object",
+  "knownTopLevelKeys": [
+    "current",
+    "rowCount",
+    "rows",
+    "total"
+  ],
+  "fields": [
+    {
+      "path": "current",
+      "kind": "number"
+    },
+    {
+      "path": "rowCount",
+      "kind": "number"
+    },
+    {
+      "path": "rows",
+      "kind": "array"
+    },
+    {
+      "path": "rows[]",
+      "kind": "object"
+    },
+    {
+      "path": "rows[].installed",
+      "kind": "boolean"
+    },
+    {
+      "path": "total",
+      "kind": "number"
+    }
+  ]
+}

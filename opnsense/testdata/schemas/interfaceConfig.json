@@ -49,8 +49,20 @@
       "kind": "object"
     },
     {
+      "path": "*.ipv6[].deprecated",
+      "kind": "boolean"
+    },
+    {
+      "path": "*.ipv6[].detached",
+      "kind": "boolean"
+    },
+    {
       "path": "*.ipv6[].ipaddr",
       "kind": "string"
+    },
+    {
+      "path": "*.ipv6[].tentative",
+      "kind": "boolean"
     },
     {
       "path": "*.is_physical",

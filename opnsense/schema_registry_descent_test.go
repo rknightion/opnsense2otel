@@ -52,7 +52,6 @@ type seamKey struct {
 // refactor of the registry value shape), every entry goes stale at once and the
 // test shouts instead of quietly checking nothing.
 var deliberateOpaqueSeams = map[seamKey]string{
-	{"hasyncVersion", "response"}:         "genuinely polymorphic on the wire: an object only when HA is configured and the peer answers, a bare JSON boolean on the overwhelming majority of installs, null on some error paths. See the schemaRegistry comment and the hasyncVersion note in testdata/schemas/coverage.json (#459).",
 	{"quaggaOspfInterface", "response"}:   "FRR>=8 wraps per-interface data in {\"interfaces\": {...}} but older FRR returns the flat map at the top level, and only the wrapped shape has ever been confirmed live. Naming either shape would invent an untested claim. See the coverage.json note (#459).",
 	{"socketStatistics", "statistics.*"}:  "by design a wholesale opaque map: FetchSocketStatistics never extracts a named field from it, so there is no second-stage Go type to point at and nothing beneath it backs a metric (#589 explicitly scoped this one out).",
 	{"apcupsdUpsStatus", "error"}:         "a polymorphic SCALAR, not a container: null on success, a plain error string on failure (see apcupsdStatusResponse). There is no second stage — the client only tests whether it is a string.",

@@ -303,6 +303,7 @@ The `opnsense_instance` label is applied to all metrics.
 | opnsense_frr_ospfv3_interface_pending_lsa | Gauge | interface, queue | OSPFv3 flooding backlog on this interface: pending LSAs by queue (update = LSUpdate, ack = LSAck) | --exporter.disable-frr |
 | opnsense_frr_ospfv3_spf_last_duration_seconds | Gauge | --- | Wall-clock duration of this OSPFv3 instance's last SPF calculation, in seconds. Absent until the instance's first SPF run. | --exporter.disable-frr |
 | opnsense_frr_ospfv3_area_spf_last_executed_timestamp_seconds | Gauge | area | Unix timestamp of this OSPFv3 area's last SPF calculation. Exported as an absolute timestamp for the same reason as opnsense_frr_ospf_spf_last_executed_timestamp_seconds above. Absent until this area's first SPF run. | --exporter.disable-frr |
+| opnsense_frr_bfd_static_route_records | Gauge | state | BFD static route path records by installation state from a complete non-empty table. Only emitted when --exporter.enable-frr-routes is set. | --exporter.disable-frr |
 | opnsense_frr_bfd_peers | Gauge | --- | Current number of configured BFD peers | --exporter.disable-frr |
 | opnsense_frr_bfd_summary_peer_info | Gauge | id, local, peer, status | BFD summary peer information (value is always 1) | --exporter.disable-frr |
 | opnsense_frr_bfd_summary_peers | Gauge | status | Number of BFD summary peers by reported status | --exporter.disable-frr |
@@ -392,6 +393,8 @@ The `opnsense_instance` label is applied to all metrics.
 | opnsense_firewall_rule_bytes_total | Counter | uuid, description, action, interface, direction, protocol | Total number of bytes matched per firewall rule | --exporter.disable-firewall-rules |
 | opnsense_firewall_rule_states | Gauge | uuid, description, action, interface, direction, protocol | Current number of active states per firewall rule | --exporter.disable-firewall-rules |
 | opnsense_firewall_rule_pf_rules | Gauge | uuid, description, action, interface, direction, protocol | Number of PF rules generated per firewall rule | --exporter.disable-firewall-rules |
+| opnsense_firewall_rule_rules_with_schedule | Gauge | --- | Number of returned firewall rules with a schedule reference when rule details expose schedules. | --exporter.disable-firewall-rules |
+| opnsense_firewall_rule_referenced_schedules | Gauge | --- | Number of distinct schedule names referenced by returned firewall rules when rule details expose schedules. | --exporter.disable-firewall-rules |
 | opnsense_firewall_rule_configured_rules | Gauge | enabled | Number of configured firewall filter rules by enabled state. Only emitted when --exporter.enable-firewall-rules-details is set. | --exporter.disable-firewall-rules |
 
 ## Firmware
@@ -687,6 +690,7 @@ The `opnsense_instance` label is applied to all metrics.
 
 | Metric Name | Type | Labels | Description | Disable Flag |
 |-------------|------|--------|-------------|--------------|
+| opnsense_interfaces_ipv6_addresses | Gauge | device, state | Only emitted with --collector.interface-ipv6-states. IPv6 addresses per device with each reported flag (tentative, detached, deprecated), including link-local addresses. Flags can overlap. Deprecated addresses may still be usable. A flag is omitted when no IPv6 addresses are present or any address lacks that flag reading. | --exporter.disable-interfaces |
 | opnsense_interfaces_mtu_bytes | Gauge | interface, device, type | The MTU value of the interface | --exporter.disable-interfaces |
 | opnsense_interfaces_received_bytes_total | Counter | interface, device, type | Bytes received on this interface by interface name and device. | --exporter.disable-interfaces |
 | opnsense_interfaces_transmitted_bytes_total | Counter | interface, device, type | Bytes transmitted on this interface by interface name and device. | --exporter.disable-interfaces |
@@ -1360,6 +1364,8 @@ The `opnsense_instance` label is applied to all metrics.
 
 | Metric Name | Type | Labels | Description | Disable Flag |
 |-------------|------|--------|-------------|--------------|
+| opnsense_unbound_dns_workers | Gauge | --- | Number of workers reported by Unbound. | --exporter.disable-unbound |
+| opnsense_unbound_dns_busiest_worker_query_ratio | Gauge | --- | Largest worker share of observed query counter growth between comparable polls. A reload can distort the share if counters recover between polls. | --exporter.disable-unbound |
 | opnsense_unbound_dns_uptime_seconds | Gauge | --- | Uptime of the unbound DNS service in seconds | --exporter.disable-unbound |
 | opnsense_unbound_dns_queries_total | Counter | --- | Total number of queries received | --exporter.disable-unbound |
 | opnsense_unbound_dns_cache_hits_total | Counter | --- | Total number of cache hits | --exporter.disable-unbound |

@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -180,3 +181,174 @@ class ServiceController extends ApiControllerBase
     missing = "`api/core/service/search` | no matching controller/command"
     assert missing not in public
     assert missing in private
+
+
+def test_firmware_and_inherited_lease_contract(tmp_path):
+    core = _controller_dir(tmp_path, "Core")
+    kea = _controller_dir(tmp_path, "Kea")
+    firmware = Path(core, "FirmwareController.php")
+    base = Path(kea, "LeasesController.php")
+    leases4 = Path(kea, "Leases4Controller.php")
+    leases6 = Path(kea, "Leases6Controller.php")
+    firmware.write_text(r"""<?php
+namespace OPNsense\Core\Api;
+class FirmwareController extends ApiMutableModelControllerBase {
+    public function statusAction() { if ($this->request->isPost()) { probe(); } return []; }
+    public function infoAction() {}
+    public function upgradeAction() {}
+}
+""")
+    base.write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+abstract class LeasesController extends ApiControllerBase {
+    public function searchAction() {}
+}
+""")
+    for child in (leases4, leases6):
+        child.write_text(
+            r"<?php namespace OPNsense\Kea\Api; "
+            + f"class {child.stem} extends LeasesController {{}}"
+        )
+
+    status = "api/core/firmware/status"
+    info = "api/core/firmware/info"
+    v4 = "api/kea/leases4/search"
+    v6 = "api/kea/leases6/search"
+    expected = {status, info, v4, v6}
+    refs = []
+    cases = [
+        ("intact", firmware, "", "", set()),
+        ("deleted", firmware, "infoAction", "removedAction", {info}),
+        ("hidden", firmware, "public function status", "private function status", {status}),
+        ("reparented", leases4, "extends LeasesController", "extends OtherController", {v4}),
+        ("removed", base, "searchAction", "lookupAction", {v4, v6}),
+        ("protected", base, "public function", "protected function", {v4, v6}),
+        ("override", leases6, "{}", "{ private function searchAction() {} }", {v6}),
+    ]
+    for name, source, old, new, missing in cases:
+        original = source.read_text()
+        source.write_text(original.replace(old, new))
+        result = _run_extract(tmp_path)
+        source.write_text(original)
+        routes = [row["path"] for row in json.loads(result.stdout)]
+        assert sorted(routes) == sorted(expected - missing), name
+        manifest = tmp_path / f"{name}.json"
+        manifest.write_text(result.stdout)
+        refs.extend(["--ref", f"{name}={manifest}"])
+
+    # Every tiny manifest lacks unrelated paths. Check the precise missing rows
+    # per ref, including the absence of a spurious POST-only status warning.
+    result = subprocess.run(
+        ["go", "run", "./cmd/apicontract", *refs],
+        cwd=os.path.join(HERE, "..", ".."),
+        env={**os.environ, "GITHUB_OUTPUT": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1, result.stderr
+    for name, _, _, _, missing in cases:
+        report = result.stdout.split(f"### `{name}`")[1].split("### ")[0]
+        for route in expected:
+            assert (f"`{route}`" in report) == (route in missing), (name, route)
+            if route in missing:
+                assert f"`{route}` | no matching controller/command" in report
+
+
+def test_contract_parser_failure_aborts_before_diff(tmp_path):
+    _place_valid(tmp_path)
+    for module, stem in (("Core", "Firmware"), ("Kea", "Leases")):
+        controller = Path(_controller_dir(tmp_path, module), f"{stem}Controller.php")
+        shutil.copy(
+            os.path.join(HERE, "testdata", "Bad", "Api", "InstallerController.php"), controller
+        )
+        result = _run_extract(tmp_path, check=False)
+        assert result.returncode == 1
+        assert "failed to parse" in result.stderr and controller.name in result.stderr
+        assert not result.stdout
+        controller.unlink()
+
+
+def test_firmware_post_guard_and_unrelated_lease_parent(tmp_path):
+    core = _controller_dir(tmp_path, "Core")
+    kea = _controller_dir(tmp_path, "Kea")
+    Path(core, "FirmwareController.php").write_text("""<?php
+class FirmwareController {
+    function statusAction() {
+        if (!$this->request->isPost()) { return []; }
+        return status();
+    }
+}
+""")
+    Path(kea, "LeasesController.php").write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+abstract class LeasesController { public function searchAction() {} }
+""")
+    Path(kea, "Leases4Controller.php").write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+use Other\LeasesController;
+class Leases4Controller extends LeasesController {}
+""")
+    rows = json.loads(_run_extract(tmp_path).stdout)
+    assert [(row["path"], row["methods"]) for row in rows] == [
+        ("api/core/firmware/status", ["POST"])
+    ]
+
+
+def test_partial_contract_parse_is_not_a_deletion(tmp_path):
+    firmware = Path(_controller_dir(tmp_path, "Core"), "FirmwareController.php")
+    for declaration in (
+        "private ! function infoAction() {}",
+        "#[Example] public function infoAction() {}",
+    ):
+        firmware.write_text(f"""<?php
+class FirmwareController {{
+    {declaration}
+    public function statusAction() {{}}
+}}
+""")
+        result = _run_extract(tmp_path, check=False)
+        assert result.returncode == 1, declaration
+        assert "failed to parse" in result.stderr and firmware.name in result.stderr
+        assert not result.stdout
+
+
+def test_lease_inheritance_uses_resolved_class(tmp_path):
+    kea = _controller_dir(tmp_path, "Kea")
+    Path(kea, "LeasesController.php").write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+abstract class LeasesController {
+    public function searchAction() { $key = fn($value) => $value; }
+}
+""")
+    child = Path(kea, "Leases4Controller.php")
+    route = ["api/kea/leases4/search"]
+    for imports, parent, expected in (
+        ("use LeasesController;", "LeasesController", []),
+        ("", r"\OPNsense\Kea\Api\LeasesController", route),
+        (r"use OPNsense\Kea\Api\LeasesController as Base;", "Base", route),
+    ):
+        child.write_text(rf"""<?php
+namespace OPNsense\Kea\Api;
+{imports}
+class Leases4Controller extends {parent} {{}}
+""")
+        rows = json.loads(_run_extract(tmp_path).stdout)
+        assert [row["path"] for row in rows] == expected, parent
+
+
+def test_shared_controller_provenance(tmp_path):
+    _place_valid(tmp_path / "core")
+    for plugin in ("ddclient", "dyndns"):
+        _place_valid(tmp_path / "plugins" / "dns" / plugin)
+    rows = json.loads(_run_extract(tmp_path).stdout)
+    controller = "src/opnsense/mvc/app/controllers/OPNsense/Sample/Api/ExampleController.php"
+    assert sorted(
+        (row["repository"], row["plugin"], row["controller_path"])
+        for row in rows
+        if row["path"] == "api/sample/example/status"
+    ) == [
+        ("core", "", controller),
+        ("plugins", "dns/ddclient", f"dns/ddclient/{controller}"),
+        ("plugins", "dns/dyndns", f"dns/dyndns/{controller}"),
+    ]

@@ -34,6 +34,17 @@ storage and retention for identity churn, and treat the resulting metrics as net
 when setting access and retention policy. The in-process cap bounds each scrape, not the number of
 identities stored by Prometheus across the retention window.
 
+With the console and Devices tab enabled, opt in separately with `--web.ui-device-pf-states`
+to show how many sampled states involve each listed IP. The default is off.
+The exporter keeps one in-memory count per address from the full pfTop response before ranking.
+Opening the tab makes no extra PF request. A state counts once for each distinct source,
+destination or gateway IP, so adding rows overcounts shared states. The sample time can differ
+from the device refresh time. A dash means no usable count: the device may lack a valid IP,
+the PF poll may have failed, or the sample may be at least two pfTop poll intervals old.
+The device report is cached for up to 8 seconds, including its PF sample. Zero means no match in that sample.
+The Devices JSON exposes this activity alongside the inventory. Disable the tab with
+`--web.ui-disable-devices` to hide both.
+
 Prefer the NetFlow receiver for traffic accounting. pfTop state bytes are current per-state values
 and the traffic-top values are short rate samples; NetFlow is a packet-flow feed. Enabling both can
 observe overlapping traffic with incompatible units, so the exporter deliberately does not merge
@@ -455,8 +466,25 @@ diverge, and `rc.d/netflow` counts the position.
 This endpoint is the only one that carries an index for **every** device. `get_interface_config`
 has no index at all, and `interfaces_info` omits `pfsync0` outright - which is disqualifying,
 because `pfsync0` sits in the middle of the index space, so dropping it shifts every device
-above it. `get_interface_config` is still fetched, but only for its device **count**, as a
-cross-check that two independent sources agree on how many interfaces exist.
+above it. The flow refresher uses the device **count** from `get_interface_config` to
+cross-check the number of devices. It reuses the interfaces collector's list when it is
+less than 15 seconds old. It fetches a live list when the shared list is missing, stale or
+disagrees with the kernel count. A confirmed mismatch keeps the previous mapping.
+
+To monitor IPv6 address flags, set `--collector.interface-ipv6-states` or
+`OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES=true`. This setting defaults to off and
+requires explicit opt-in even with `--exporter.enable-all-available`.
+When enabled, the interfaces collector makes one extra GET to `get_interface_config` per poll even
+with flow capture disabled. At the default 15-second interval that adds 5,760 requests
+per day. Scrapes replay the snapshot. If the API account lacks access to this route,
+other interface metrics remain available but the IPv6 flag counts are absent. Check the
+[required permission](security.md#generated-collector-to-acl-matrix) for `interfaceConfig`.
+
+The Interfaces dashboard shows `opnsense_interfaces_ipv6_addresses` by device and flag.
+Counts include link-local addresses. A single address can be both tentative and detached,
+so adding counts can double-count addresses. Deprecated addresses may still work.
+Zero means every IPv6 address reported the flag as false. A missing flag reading on any
+address leaves that count absent. Devices without IPv6 addresses have no series.
 
 `api/diagnostics/traffic/interface` states an index for the *configured* interfaces and is kept
 as a genuinely independent second opinion - a different producer (`ifinfo` via PHP, against

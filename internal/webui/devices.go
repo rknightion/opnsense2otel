@@ -187,6 +187,16 @@ func (s *Server) fetchDevices(ctx context.Context) devicesView {
 	if err != nil {
 		return devicesView{Report: rep, Error: err.Error()}
 	}
+	if s.deps.DevicePFStates != nil && ctx.Err() == nil {
+		if at, lookup := s.deps.DevicePFStates(); lookup != nil {
+			rep.PFStateSample = &at
+			for i, row := range rep.Devices {
+				if count, valid := lookup(row.IP); valid {
+					rep.Devices[i].PFStates = &count
+				}
+			}
+		}
+	}
 	return devicesView{Report: rep}
 }
 

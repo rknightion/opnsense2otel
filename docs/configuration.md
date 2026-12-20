@@ -63,6 +63,7 @@ In containers and orchestrated environments, credentials can be read from files:
 | `--annotations.timeout` | `OPN2OTEL_ANNOTATIONS_TIMEOUT` | `10s` | Timeout for each Grafana annotation API request. |
 | `--annotations.token` | `OPN2OTEL_ANNOTATIONS_TOKEN` | -- | Grafana service-account token used to write annotations. It needs the annotation write permission and nothing else. This flag/ENV or OPN2OTEL_ANNOTATIONS_TOKEN_FILE may be set. |
 | `--collector.health-poll-interval` | `OPN2OTEL_COLLECTOR_HEALTH_POLL_INTERVAL` | `60s` | Interval at which the exporter polls the OPNsense health endpoint (#386). This is the circuit-breaker cadence: the health poll sets and clears the process-wide 'firewall unreachable' flag, so it bounds how quickly collectors resume after the box recovers. Independent of --collector.poll-interval since #386, which previously controlled it by accident. Clamped to [5s, 15m]. |
+| `--collector.interface-ipv6-states` | `OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES` | `false` | Count IPv6 address flags by device. Requires the interfaces collector and access to get_interface_config. Adds one GET per poll (5,760 per day at the default interval), even without flow capture. Requires explicit opt-in. |
 | `--collector.poll-interval` | `OPN2OTEL_COLLECTOR_POLL_INTERVAL` | `60s` | Default interval at which each collector polls the OPNsense API into the in-memory snapshot that /metrics and the OTLP bridge replay (#336). A collector may declare its own faster/slower tier; every interval is clamped to [5s, 15m]. |
 | `--collector.poll-interval-override` | `OPN2OTEL_COLLECTOR_POLL_INTERVAL_OVERRIDE` | -- | Override a specific collector's poll interval as <collector>=<duration> (repeatable; clamped to [5s, 15m]). Wins over the collector's built-in tier. Example: --collector.poll-interval-override=gateways=10s --collector.poll-interval-override=smart=1h. |
 | `--config.check` | -- | -- | Validate the effective configuration and exit, without binding any port, starting the poll scheduler, contacting OPNsense, or exporting telemetry. Exits 0 when the configuration is usable and 1 otherwise. Referenced files (API key/secret, TLS keypairs) are read; network reachability is deliberately not checked (that is what /-/ready is for). Has no env var by design: an ambient one would turn every start into a no-op. |
@@ -171,6 +172,7 @@ In containers and orchestrated environments, credentials can be read from files:
 | `--web.disable-exporter-metrics` | `OPN2OTEL_DISABLE_EXPORTER_METRICS` | -- | Exclude metrics about the exporter itself (process_*, go_*). |
 | `--web.listen-address` | -- | `:8080` | Addresses on which to expose metrics and web interface. Repeatable for multiple addresses. Examples: `:9100` or `[::1]:9100` for http, `vsock://:9100` for vsock |
 | `--web.telemetry-path` | `OPN2OTEL_WEB_TELEMETRY_PATH` | `/metrics` | Path under which to expose metrics. |
+| `--web.ui-device-pf-states` | `OPN2OTEL_WEB_UI_DEVICE_PF_STATES` | `false` | Expose sampled PF state counts by IP in the Devices tab and its JSON response. Requires the web console, the Devices tab and the pfTop collector. Makes no extra firewall requests. |
 | `--web.ui-disable-config` | `OPN2OTEL_WEB_UI_DISABLE_CONFIG` | `false` | Hide the /config page. |
 | `--web.ui-disable-devices` | `OPN2OTEL_WEB_UI_DISABLE_DEVICES` | `false` | Hide the /devices page (exposes MAC/hostname). |
 | `--web.ui-enabled` | `OPN2OTEL_WEB_UI_ENABLED` | `false` | Serve the operator console at / (else the minimal landing page). |
@@ -638,7 +640,7 @@ These flags enable per-item detail metrics that can produce a large number of ti
 |------|---------|-----------|-------------|
 | `--exporter.enable-arp-details` | `OPN2OTEL_ENABLE_ARP_DETAILS` | ARP Table | Enable per-entry ARP metrics (ip/mac/hostname labels - high, churning cardinality). Off by default; the low-cardinality table_entries aggregate is always emitted. |
 | `--exporter.enable-dnsmasq-details` | `OPN2OTEL_ENABLE_DNSMASQ_DETAILS` | Dnsmasq DHCP | Enable per-lease detail metrics for Dnsmasq DHCP (high cardinality on large networks) |
-| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | FRR Routing (BGP/OSPF/BFD) | Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB counts by protocol, route type, area and LSA type - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 6 extra vtysh execs per scheduled poll). |
+| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | FRR Routing (BGP/OSPF/BFD) | Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP routes and BFD static route records by installation state - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 9 extra API requests per scheduled poll before retries). |
 | `--exporter.enable-firewall-nat-counts` | `OPN2OTEL_ENABLE_FIREWALL_NAT_COUNTS` | Firewall | Enable the NAT rule inventory count metric (opnsense_firewall_nat_rules), broken down by type (source_nat, d_nat, one_to_one, npt) and enabled state. Off by default: each scheduled poll does four extra GETs, one per NAT rule type. Rules created before an admin migrated to the MVC-managed NAT backend are not counted; NAT rule pf hit/byte statistics do not exist upstream. |
 | `--exporter.enable-alias-details` | `OPN2OTEL_ENABLE_ALIAS_DETAILS` | Firewall Aliases | Enable per-table pf evaluation/packet/byte counters for firewall aliases (~10 series per alias table) |
 | `--exporter.enable-firewall-rules-details` | `OPN2OTEL_ENABLE_FIREWALL_RULES_DETAILS` | Firewall Rules | Enable per-rule detail metrics for firewall rules (high cardinality on large rulesets) |
@@ -656,6 +658,29 @@ These flags enable per-item detail metrics that can produce a large number of ti
 | `--exporter.enable-unbound-qstats` | `OPN2OTEL_ENABLE_UNBOUND_QSTATS` | Unbound DNS | Enable Unbound DNSBL query-stats totals and blocklist size metrics, plus local-zone/data/insecure-domain counts. Off by default: the query-stats totals call is backed by an expensive configd+python+pandas+DuckDB query (~1s per scheduled poll) - skipped entirely while query-stats logging (general.stats) is off on the box, but still paid for on every scheduled poll once it is on. |
 | `--exporter.enable-unbound-infra` | `OPN2OTEL_ENABLE_UNBOUND_INFRA` | Unbound DNS | Enable per-upstream infra cache RTT metrics from Unbound (cardinality scales with the resolver's infra cache; one series pair per upstream ip/host) |
 <!-- docgen:end:flags-collectors-details -->
+
+### BFD static route installation
+
+Enable `--exporter.enable-frr-routes` to compare `opnsense_frr_bfd_static_route_records`
+with `opnsense_frr_bfd_summary_peers` and `opnsense_frr_bfd_peer_up` on the same firewall.
+An up session can coexist with an uninstalled path. If the `uninstalled` count rises
+while peers stay up, check the BFD static route table in FRR diagnostics.
+Each path counts separately, even when several share a prefix. The only states are
+`installed` and `uninstalled`. FRR reports the path state without verifying kernel forwarding.
+
+Each scheduled FRR poll makes up to nine extra requests before retries with this option enabled.
+Two fetch BGP tables, six fetch zebra and OSPF data and one requests all static paths
+in a single POST to `api/quagga/diagnostics/bfdstaticroute` with `current=1` and `rowCount=-1`.
+The client allows up to three attempts per request by default, so retryable transport failures
+can raise the extra budget to 27 attempts. The [Routing privilege](security.md) (`page-routing`) covers the read-only query
+but also allows writes through the plugin wildcard. Scrapes reuse the poll snapshot.
+
+A complete non-empty response supplies both counts, including zero for an absent state.
+A missing plugin or empty table supplies neither. OPNsense can also return an empty table
+when the backend command fails. Check FRR directly before interpreting missing data.
+Partial pages, missing installation flags and explicit request errors other than a 404
+fail the FRR poll. Check `opnsense_exporter_scrape_collector_success{collector="frr"}`
+before relying on counts because a failed poll can leave the previous snapshot visible.
 
 ## Full flag reference
 
@@ -675,6 +700,7 @@ Every flag the exporter accepts, generated from the binary's own flag definition
 | `--annotations.timeout` | `OPN2OTEL_ANNOTATIONS_TIMEOUT` | `10s` | Timeout for each Grafana annotation API request. |
 | `--annotations.token` | `OPN2OTEL_ANNOTATIONS_TOKEN` | -- | Grafana service-account token used to write annotations. It needs the annotation write permission and nothing else. This flag/ENV or OPN2OTEL_ANNOTATIONS_TOKEN_FILE may be set. |
 | `--collector.health-poll-interval` | `OPN2OTEL_COLLECTOR_HEALTH_POLL_INTERVAL` | `60s` | Interval at which the exporter polls the OPNsense health endpoint (#386). This is the circuit-breaker cadence: the health poll sets and clears the process-wide 'firewall unreachable' flag, so it bounds how quickly collectors resume after the box recovers. Independent of --collector.poll-interval since #386, which previously controlled it by accident. Clamped to [5s, 15m]. |
+| `--collector.interface-ipv6-states` | `OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES` | `false` | Count IPv6 address flags by device. Requires the interfaces collector and access to get_interface_config. Adds one GET per poll (5,760 per day at the default interval), even without flow capture. Requires explicit opt-in. |
 | `--collector.poll-interval` | `OPN2OTEL_COLLECTOR_POLL_INTERVAL` | `60s` | Default interval at which each collector polls the OPNsense API into the in-memory snapshot that /metrics and the OTLP bridge replay (#336). A collector may declare its own faster/slower tier; every interval is clamped to [5s, 15m]. |
 | `--collector.poll-interval-override` | `OPN2OTEL_COLLECTOR_POLL_INTERVAL_OVERRIDE` | -- | Override a specific collector's poll interval as <collector>=<duration> (repeatable; clamped to [5s, 15m]). Wins over the collector's built-in tier. Example: --collector.poll-interval-override=gateways=10s --collector.poll-interval-override=smart=1h. |
 | `--config.check` | -- | -- | Validate the effective configuration and exit, without binding any port, starting the poll scheduler, contacting OPNsense, or exporting telemetry. Exits 0 when the configuration is usable and 1 otherwise. Referenced files (API key/secret, TLS keypairs) are read; network reachability is deliberately not checked (that is what /-/ready is for). Has no env var by design: an ambient one would turn every start into a no-op. |
@@ -764,7 +790,7 @@ Every flag the exporter accepts, generated from the binary's own flag definition
 | `--exporter.enable-firewall-nat-counts` | `OPN2OTEL_ENABLE_FIREWALL_NAT_COUNTS` | `false` | Enable the NAT rule inventory count metric (opnsense_firewall_nat_rules), broken down by type (source_nat, d_nat, one_to_one, npt) and enabled state. Off by default: each scheduled poll does four extra GETs, one per NAT rule type. Rules created before an admin migrated to the MVC-managed NAT backend are not counted; NAT rule pf hit/byte statistics do not exist upstream. |
 | `--exporter.enable-firewall-rules-details` | `OPN2OTEL_ENABLE_FIREWALL_RULES_DETAILS` | `false` | Enable per-rule detail metrics for firewall rules (high cardinality on large rulesets) |
 | `--exporter.enable-firmware-package-details` | `OPN2OTEL_ENABLE_FIRMWARE_PACKAGE_DETAILS` | `false` | Enable per-package firmware detail metrics (pending package updates and installed plugin inventory; adds one extra API call per scheduled poll) |
-| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | `false` | Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB counts by protocol, route type, area and LSA type - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 6 extra vtysh execs per scheduled poll). |
+| `--exporter.enable-frr-routes` | `OPN2OTEL_ENABLE_FRR_ROUTES` | `false` | Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP routes and BFD static route records by installation state - never per-prefix or per-LSA series). Off by default: the underlying bootgrid endpoints have no success-body caching and their payload size scales with route-table size (up to 9 extra API requests per scheduled poll before retries). |
 | `--exporter.enable-hasync` | `OPN2OTEL_ENABLE_HASYNC` | `false` | Enable the HA sync status collector (performs a live XML-RPC call to the CARP peer on every scheduled poll). Disabled by default. |
 | `--exporter.enable-ids-alerts` | `OPN2OTEL_ENABLE_IDS_ALERTS` | `false` | Enable the Suricata recent-alerts gauge (opnsense_ids_recent_alerts by action). Off by default: each scheduled poll triggers a reverse read of eve.json on the box. Window set by --exporter.ids-alert-lookback. |
 | `--exporter.enable-ipsec-lease-details` | `OPN2OTEL_ENABLE_IPSEC_LEASE_DETAILS` | `false` | Enable per-lease IPsec mode-cfg detail metrics (opnsense_ipsec_lease_online with an unbounded road-warrior user label). Off by default; the per-pool lease aggregates stay always-on. |
@@ -913,6 +939,7 @@ Every flag the exporter accepts, generated from the binary's own flag definition
 | `--web.disable-exporter-metrics` | `OPN2OTEL_DISABLE_EXPORTER_METRICS` | -- | Exclude metrics about the exporter itself (process_*, go_*). |
 | `--web.listen-address` | -- | `:8080` | Addresses on which to expose metrics and web interface. Repeatable for multiple addresses. Examples: `:9100` or `[::1]:9100` for http, `vsock://:9100` for vsock |
 | `--web.telemetry-path` | `OPN2OTEL_WEB_TELEMETRY_PATH` | `/metrics` | Path under which to expose metrics. |
+| `--web.ui-device-pf-states` | `OPN2OTEL_WEB_UI_DEVICE_PF_STATES` | `false` | Expose sampled PF state counts by IP in the Devices tab and its JSON response. Requires the web console, the Devices tab and the pfTop collector. Makes no extra firewall requests. |
 | `--web.ui-disable-config` | `OPN2OTEL_WEB_UI_DISABLE_CONFIG` | `false` | Hide the /config page. |
 | `--web.ui-disable-devices` | `OPN2OTEL_WEB_UI_DISABLE_DEVICES` | `false` | Hide the /devices page (exposes MAC/hostname). |
 | `--web.ui-enabled` | `OPN2OTEL_WEB_UI_ENABLED` | `false` | Serve the operator console at / (else the minimal landing page). |

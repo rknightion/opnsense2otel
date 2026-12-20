@@ -447,8 +447,23 @@ func (r *Refresher) doRefreshIfaceOrder() error {
 	// independent sources agreeing on how many interfaces exist is a cheap check
 	// that neither is missing one, and a missing device shifts every rank above it.
 	count := 0
-	if devices, cerr := r.client.FetchInterfaceEnumeration(); cerr == nil {
+	// Limit reuse to one default interfaces poll, even on the hourly refresh.
+	live := false
+	devices, cerr := seamOr(r, fetchshare.KeyInterfaceConfig, 15*time.Second, func() ([]string, *opnsense.APICallError) {
+		live = true
+		return r.client.FetchInterfaceEnumeration()
+	})
+	if cerr == nil {
 		count = len(devices)
+		// A topology change can make a recent shared count stale. Confirm
+		// disagreement once, retaining the guard if confirmation fails.
+		if !live && count != len(indexes) {
+			current, apiErr := r.client.FetchInterfaceEnumeration()
+			if apiErr != nil {
+				return apiErr
+			}
+			count = len(current)
+		}
 	}
 
 	order, rerr := rankByKernelIndex(indexes, count)
