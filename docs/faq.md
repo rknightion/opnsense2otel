@@ -98,6 +98,25 @@ the firewall; the exporter picks it up on the next scheduled poll with no restar
 totals like `opnsense_unbound_dns_queries_total` and cache hit/miss counters aren't affected
 either way. See [Compatibility](compatibility.md#version-dependent-data-availability).
 
+### How can I tell if one Unbound worker handles most queries?
+
+Compare `opnsense_unbound_dns_busiest_worker_query_ratio` with an even split of
+`1 / opnsense_unbound_dns_workers`. With four workers, an even split is 25%. If one worker
+handles 90 of the next 100 queries, the share rises to 90% regardless of lifetime totals.
+Check query volume alongside the share. Even one query gives a worker 100% in a quiet interval.
+
+The exporter counts worker keys in the existing stats response. It reports a share only
+when consecutive polls cover the same workers, the counters reconcile with the resolver
+total and the observed query count grows. Expect gaps on startup, when data is incomplete,
+when a worker query count falls or when the reported start or statistics reset time changes.
+Neither gauge adds worker labels.
+
+A full reload can recreate workers without changing either timestamp. If all worker query
+counts recover before the next poll, the exporter cannot distinguish that reload from
+continuous growth. For example, counts of 1, 100, 100 and 100 followed by 101 on each
+worker give the first worker 100 of the 103 observed additional queries. That apparent
+97% share can be misleading across a reload. Check the resolver logs before acting on it.
+
 ### How do I limit the number of time series it produces?
 
 Leave the high-cardinality detail flags (`--exporter.enable-*-details`) off unless you need

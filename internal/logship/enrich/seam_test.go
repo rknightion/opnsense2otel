@@ -307,8 +307,52 @@ func seamKeyValue(ident string) string {
 		"KeyDHCPv4Leases":       fetchshare.KeyDHCPv4Leases,
 		"KeyDHCPv6Leases":       fetchshare.KeyDHCPv6Leases,
 		"KeyInterfacesOverview": fetchshare.KeyInterfacesOverview,
+		"KeyInterfaceConfig":    fetchshare.KeyInterfaceConfig,
 		"KeyInterfaces":         fetchshare.KeyInterfaces,
 		"KeyIPsecPhase1":        fetchshare.KeyIPsecPhase1,
 		"KeyOpenVPNInstances":   fetchshare.KeyOpenVPNInstances,
 	}[ident])
+}
+
+func TestInterfaceIPv6StatesSharedFlowOrder(t *testing.T) {
+	r := newRoutedRefresher(t, map[string]string{
+		"get_interface_config":     bouncedConfigFixture,
+		"traffic/interface":        bouncedTrafficFixture,
+		"get_interface_statistics": statsFixture(liveKernelIndexes()),
+	})
+	store := fetchshare.New()
+	r.WithResultSeam(store)
+	r.client.SetResultSeam(store)
+	reg := prometheus.NewRegistry()
+	r.m = NewMetrics(reg)
+	if _, err := r.client.FetchInterfaceIPv6States(); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.doRefreshIfaceOrder(); err != nil {
+		t.Fatal(err)
+	}
+	if got := seamCounter(t, reg, "interfaceConfig", "hit"); got != 1 {
+		t.Errorf("interface config reuse = %v, want one hit", got)
+	}
+	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "shared enumeration")
+
+	// A stale shared count cannot veto a change confirmed by both live sources.
+	store.Publish(fetchshare.KeyInterfaceConfig, []string{"onlyOne"})
+	r.update("ifaceorder", func(s *Snapshot) { s.IfaceOrder = []string{"previous"} })
+	if err := r.doRefreshIfaceOrder(); err != nil {
+		t.Fatal(err)
+	}
+	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "refreshed enumeration")
+
+	// A disagreement that persists on the live route must still veto the change.
+	mismatch := newRoutedRefresher(t, map[string]string{
+		"get_interface_config":     `{"onlyOne":{}}`,
+		"traffic/interface":        bouncedTrafficFixture,
+		"get_interface_statistics": statsFixture(liveKernelIndexes()),
+	}).WithResultSeam(store)
+	mismatch.update("ifaceorder", func(s *Snapshot) { s.IfaceOrder = []string{"previous"} })
+	if err := mismatch.doRefreshIfaceOrder(); err == nil {
+		t.Fatal("accepted inconsistent live count")
+	}
+	sameOrder(t, mismatch.cache.Load().IfaceOrder, []string{"previous"}, "retained enumeration")
 }

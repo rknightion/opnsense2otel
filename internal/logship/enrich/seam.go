@@ -35,6 +35,7 @@ var SeamEndpoints = []string{
 	string(fetchshare.KeyDHCPv4Leases),
 	string(fetchshare.KeyDHCPv6Leases),
 	string(fetchshare.KeyInterfacesOverview),
+	string(fetchshare.KeyInterfaceConfig),
 	string(fetchshare.KeyInterfaces),
 	string(fetchshare.KeyIPsecPhase1),
 	string(fetchshare.KeyOpenVPNInstances),

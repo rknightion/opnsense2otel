@@ -1,10 +1,15 @@
 package collector
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -249,5 +254,94 @@ func TestPFTopCollectorSeriesCeiling(t *testing.T) {
 	}
 	if count != 611 {
 		t.Fatalf("series count = %d, want hard ceiling 611", count)
+	}
+}
+
+func TestDevicePFStates(t *testing.T) {
+	// Model an older release with only the full table action. Put the gateway
+	// below the leaderboard and repeat it in different roles of the next state.
+	a, b := netip.IPv6Loopback(), netip.IPv6Loopback().Next()
+	var rows []map[string]any
+	for i := 0; i < 110; i++ {
+		rows = append(rows, map[string]any{"src_addr": a.String(), "src_port": strconv.Itoa(i), "bytes": 100})
+	}
+	rows = append(rows,
+		map[string]any{"src_addr": a.String(), "dst_addr": a.String(), "gw_addr": b.String()},
+		map[string]any{"dst_addr": b.String(), "gw_addr": b.String(), "src_addr": "invalid"})
+	var code atomic.Int32
+	const emptyTable = 0
+	code.Store(http.StatusOK)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/diagnostics/firewall/query_pf_top":
+			if r.Method != http.MethodPost || r.FormValue("rowCount") != "-1" {
+				t.Error("expected all PF rows via POST")
+			}
+			switch status := int(code.Load()); status {
+			case http.StatusOK:
+				_ = json.NewEncoder(w).Encode(map[string]any{"rows": rows})
+			case emptyTable:
+				_, _ = w.Write([]byte(`{"rows":[]}`))
+			default:
+				w.WriteHeader(status)
+			}
+		case "/api/interfaces/overview/interfaces_info":
+			_, _ = w.Write([]byte(`{"rows":[]}`))
+		default:
+			t.Errorf("unexpected request %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client := newCollectorTestClient(t, server)
+	c := &Collector{collectors: []CollectorInstance{&pftopCollector{subsystem: PftopSubsystem}}}
+	if err := WithDevicePFStates()(c); err != nil {
+		t.Fatal(err)
+	}
+	pf := c.collectors[0]
+	pf.Register(namespace, "test", promslog.NewNopLogger())
+	collectMetrics(t, pf, client)
+	at, lookup := c.DevicePFStates()
+	if at.IsZero() || lookup == nil {
+		t.Fatal("missing sample")
+	}
+	for ip, want := range map[string]int{a.String(): 111, b.String(): 2, b.Next().String(): 0} {
+		if got, ok := lookup(ip); !ok || got != want {
+			t.Errorf("count = %d, %t, want %d, true", got, ok, want)
+		}
+	}
+	if _, ok := lookup("invalid"); ok {
+		t.Error("count for invalid address")
+	}
+	for _, status := range []int{http.StatusForbidden, http.StatusNotFound} {
+		code.Store(int32(status))
+		if err := pf.Update(t.Context(), client, make(chan prometheus.Metric, 700)); err == nil {
+			t.Fatal("expected PF request failure")
+		}
+		if _, get := c.DevicePFStates(); get != nil {
+			t.Fatalf("stale sample after %d", status)
+		}
+		code.Store(emptyTable)
+		collectMetrics(t, pf, client)
+		_, get := c.DevicePFStates()
+		if get == nil {
+			t.Fatal("empty successful sample missing")
+		}
+		if got, ok := get(a.String()); !ok || got != 0 {
+			t.Fatalf("empty response count = %d, %t", got, ok)
+		}
+	}
+
+	ctx, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+	defer cancel()
+	if err := pf.Update(ctx, client.WithContext(ctx), make(chan prometheus.Metric, 700)); err == nil {
+		t.Fatal("expected deadline failure")
+	}
+	if _, get := c.DevicePFStates(); get != nil {
+		t.Fatal("sample after deadline failure")
+	}
+	pf.(*pftopCollector).deviceStates.Store(&pfStateSample{at: time.Now().Add(-24 * time.Hour)})
+	if _, get := c.DevicePFStates(); get != nil {
+		t.Fatal("expired sample after missed polls")
 	}
 }

@@ -24,7 +24,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | CrowdSec | crowdsec | 11 | Enabled | --exporter.disable-crowdsec | OPN2OTEL_DISABLE_CROWDSEC |
 | Dnsmasq DHCP | dnsmasq | 7 | Enabled | --exporter.disable-dnsmasq | OPN2OTEL_DISABLE_DNSMASQ |
 | DynDNS | dyndns | 5 | Enabled | --exporter.disable-dyndns | OPN2OTEL_DISABLE_DYNDNS |
-| FRR Routing (BGP/OSPF/BFD) | frr | 63 | Enabled | --exporter.disable-frr | OPN2OTEL_DISABLE_FRR |
+| FRR Routing (BGP/OSPF/BFD) | frr | 64 | Enabled | --exporter.disable-frr | OPN2OTEL_DISABLE_FRR |
 | Feature Availability | feature | 1 | Enabled | --exporter.disable-feature-availability | OPN2OTEL_DISABLE_FEATURE_AVAILABILITY |
 | Firewall | firewall | 26 | Enabled | --exporter.disable-firewall | OPN2OTEL_DISABLE_FIREWALL |
 | Firewall Aliases | alias | 8 | Enabled | --exporter.disable-alias | OPN2OTEL_DISABLE_ALIAS |
@@ -42,7 +42,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | IPsec | ipsec | 33 | Enabled | --exporter.disable-ipsec | OPN2OTEL_DISABLE_IPSEC |
 | ISC DHCPv4 | dhcpv4 | 5 | Enabled | --exporter.disable-dhcpv4 | OPN2OTEL_DISABLE_DHCPV4 |
 | ISC DHCPv6 | dhcpv6 | 7 | Enabled | --exporter.disable-dhcpv6 | OPN2OTEL_DISABLE_DHCPV6 |
-| Interfaces | interfaces | 39 | Enabled | --exporter.disable-interfaces | OPN2OTEL_DISABLE_INTERFACES |
+| Interfaces | interfaces | 40 | Enabled | --exporter.disable-interfaces | OPN2OTEL_DISABLE_INTERFACES |
 | Kea DHCP | kea | 23 | Enabled | --exporter.disable-kea | OPN2OTEL_DISABLE_KEA |
 | Kernel Memory (UMA zones and malloc types) | kernel_memory | 12 | Enabled | --exporter.disable-kernel-memory | OPN2OTEL_DISABLE_KERNEL_MEMORY |
 | LLDP Neighbors | lldp | 2 | Enabled | --exporter.disable-lldpd | OPN2OTEL_DISABLE_LLDPD |
@@ -79,7 +79,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | Temperature | temperature | 1 | Enabled | --exporter.disable-temperature | OPN2OTEL_DISABLE_TEMPERATURE |
 | Tor | tor | 6 | Disabled | --exporter.enable-tor | OPN2OTEL_ENABLE_TOR |
 | Traffic Shaper | trafficshaper | 22 | Enabled | --exporter.disable-trafficshaper | OPN2OTEL_DISABLE_TRAFFICSHAPER |
-| Unbound DNS | unbound_dns | 51 | Enabled | --exporter.disable-unbound | OPN2OTEL_DISABLE_UNBOUND |
+| Unbound DNS | unbound_dns | 53 | Enabled | --exporter.disable-unbound | OPN2OTEL_DISABLE_UNBOUND |
 | Vnstat Traffic Accounting | vnstat | 3 | Disabled | --exporter.enable-vnstat | OPN2OTEL_ENABLE_VNSTAT |
 | Wazuh Agent | wazuh_agent | 1 | Enabled | --exporter.disable-wazuh-agent | OPN2OTEL_DISABLE_WAZUH_AGENT |
 | Wireguard | wireguard | 7 | Enabled | --exporter.disable-wireguard | OPN2OTEL_DISABLE_WIREGUARD |

@@ -39,6 +39,7 @@ var captureRequests = map[EndpointName]CaptureRequest{
 	"crowdsecPostoverflows": {ContentType: formContentType, Body: bootgridAllRows},
 	"crowdsecAppsecConfigs": {ContentType: formContentType, Body: bootgridAllRows},
 	"crowdsecAppsecRules":   {ContentType: formContentType, Body: bootgridAllRows},
+	"quaggaBfdStaticRoute":  {ContentType: formContentType, Body: bootgridAllRows},
 	"quaggaOspfNeighbors":   {ContentType: formContentType, Body: bootgridAllRows},
 	"hasyncServices":        {ContentType: formContentType, Body: bootgridAllRows},
 	"smartList":             {ContentType: formContentType, Body: ""},

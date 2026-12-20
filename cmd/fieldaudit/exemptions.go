@@ -1324,16 +1324,6 @@ var Exemptions = map[string]string{
 		"validates the whole extended-statistics payload. The unbound collector exports a " +
 		"chosen subset of these counters; this one is not in it, and nothing already exported " +
 		"summarises over it.",
-	// opnsense/unbound_dns.go:62  json:"elapsed"
-	"opnsense.unboundDNSStatusResponse.Data.Time.Elapsed": "unbound statistics field modelled for schema fidelity so the live-box canary " +
-		"validates the whole extended-statistics payload. The unbound collector exports a " +
-		"chosen subset of these counters; this one is not in it, and nothing already exported " +
-		"summarises over it.",
-	// opnsense/unbound_dns.go:60  json:"now"
-	"opnsense.unboundDNSStatusResponse.Data.Time.Now": "unbound statistics field modelled for schema fidelity so the live-box canary " +
-		"validates the whole extended-statistics payload. The unbound collector exports a " +
-		"chosen subset of these counters; this one is not in it, and nothing already exported " +
-		"summarises over it.",
 	// opnsense/unbound_dns.go:28  json:"dnscrypt"
 	"opnsense.unboundDNSStatusResponse.Data.Total.Num.Dnscrypt": "unbound statistics field modelled for schema fidelity so the live-box canary " +
 		"validates the whole extended-statistics payload. The unbound collector exports a " +

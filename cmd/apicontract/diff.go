@@ -74,7 +74,7 @@ func methodAllowed(our string, advertised []string) bool {
 }
 
 // Diff compares our endpoints against the upstream list. exempt endpoint names
-// are never reported as missing (e.g. firmware, which OPNsense's parser skips).
+// are never reported as missing. The CLI passes no exemptions.
 func Diff(ours []Endpoint, ups []UpstreamEndpoint, exempt map[string]bool) Report {
 	var rep Report
 	for _, o := range ours {

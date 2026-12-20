@@ -131,11 +131,11 @@ services:
       # Enable per-package firmware detail metrics (pending package updates and
       # installed plugin inventory; adds one extra API call per scheduled poll)
       # OPN2OTEL_ENABLE_FIRMWARE_PACKAGE_DETAILS: "false"
-      # Enable FRR routing-state volume gauges (zebra RIB / OSPF route table / LSDB
-      # counts by protocol, route type, area and LSA type - never per-prefix or per-LSA
-      # series). Off by default: the underlying bootgrid endpoints have no success-body
-      # caching and their payload size scales with route-table size (up to 6 extra vtysh
-      # execs per scheduled poll).
+      # Enable FRR routing-state volume gauges (zebra RIB, OSPF routes and LSDBs, BGP
+      # routes and BFD static route records by installation state - never per-prefix or
+      # per-LSA series). Off by default: the underlying bootgrid endpoints have no
+      # success-body caching and their payload size scales with route-table size (up to
+      # 9 extra API requests per scheduled poll before retries).
       # OPN2OTEL_ENABLE_FRR_ROUTES: "false"
       # Enable the HA sync status collector (performs a live XML-RPC call to the CARP
       # peer on every scheduled poll). Disabled by default.
@@ -432,6 +432,10 @@ services:
       # The web UI served at /. Reads a passive snapshot of the last scrape; it never
       # gathers on its own.
       # ==========================================================================
+      # Expose sampled PF state counts by IP in the Devices tab and its JSON response.
+      # Requires the web console, the Devices tab and the pfTop collector. Makes no
+      # extra firewall requests.
+      # OPN2OTEL_WEB_UI_DEVICE_PF_STATES: "false"
       # Hide the /config page.
       # OPN2OTEL_WEB_UI_DISABLE_CONFIG: "false"
       # Hide the /devices page (exposes MAC/hostname).
@@ -468,6 +472,10 @@ services:
       # the box recovers. Independent of --collector.poll-interval since #386, which
       # previously controlled it by accident. Clamped to [5s, 15m].
       # OPN2OTEL_COLLECTOR_HEALTH_POLL_INTERVAL: "60s"
+      # Count IPv6 address flags by device. Requires the interfaces collector and access
+      # to get_interface_config. Adds one GET per poll (5,760 per day at the default
+      # interval), even without flow capture. Requires explicit opt-in.
+      # OPN2OTEL_COLLECTOR_INTERFACE_IPV6_STATES: "false"
       # Default interval at which each collector polls the OPNsense API into the
       # in-memory snapshot that /metrics and the OTLP bridge replay (#336). A collector
       # may declare its own faster/slower tier; every interval is clamped to [5s, 15m].

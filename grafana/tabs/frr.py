@@ -38,7 +38,7 @@ zero, not a fault signal.
 
 The routing-state volume gauges are opt-in (--exporter.enable-frr-routes).
 Zebra/OSPF panels use the has_frr_routes sentinel; BGP route-table panels use
-has_frr_bgp_routes because either endpoint family can be present independently.
+has_frr_bgp_routes. BFD static routes have their own has_frr_bfd_routes sentinel.
 
 OSPF neighbor adjacency stability (#582): ospf_neighbor_nsm_state_info is an
 info metric (value always 1) carrying FRR's raw NSM state name as a label —
@@ -74,6 +74,7 @@ from builder import RATE, RUNSTOP, UPDOWN, Builder, sel
 
 def build(b: Builder):
     b.sentinel("has_frr", metric="opnsense_frr_service_running")
+    b.sentinel("has_frr_bfd_routes", metric="opnsense_frr_bfd_static_route_records")
     b.sentinel("has_frr_routes", metric="opnsense_frr_route_count")
     b.sentinel("has_frr_bgp_routes", metric="opnsense_frr_bgp_route_count")
 
@@ -667,6 +668,17 @@ def build(b: Builder):
         + "exclusive fields, so a peer that is up, initializing, or administratively "
         + "shut down has NO series here at all (absent, not zero).",
     )
+    bfd_static_routes = b.ts(
+        "BFD Static Route Records by Installation State",
+        [(sel("opnsense_frr_bfd_static_route_records"), "{{opnsense_instance}} {{state}}")],
+        unit="short",
+        w=24,
+        h=8,
+        decimals=0,
+        desc="Each monitored path counts separately, even for the same prefix. "
+        "Compare uninstalled paths with BFD peer status. A session can be up while "
+        "a path is uninstalled. Empty tables and missing plugins give no reading.",
+    )
     bfd_summary_peers = b.ts(
         "BFD Summary Peers by Status",
         [(sel("opnsense_frr_bfd_summary_peers"), "{{status}}")],
@@ -734,6 +746,11 @@ def build(b: Builder):
                 present="has_frr",
             ),
             b.row("BFD Summary", [bfd_summary_peers, bfd_summary_peer_info], present="has_frr"),
+            b.row(
+                "BFD Static Routes (opt-in: --exporter.enable-frr-routes)",
+                [bfd_static_routes],
+                present="has_frr_bfd_routes",
+            ),
         ],
     )
     b.tab(

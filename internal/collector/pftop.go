@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"context"
 	"log/slog"
+	"net/netip"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -65,10 +67,71 @@ type pftopTalkerGroup struct {
 	value    pftopTalkerValue
 }
 
+// WithDevicePFStates keeps a lookup for the Devices tab. Use a private
+// collector so the index is never shared through the registration prototype.
+func WithDevicePFStates() Option {
+	return func(c *Collector) error {
+		for i, sub := range c.collectors {
+			if _, ok := sub.(*pftopCollector); ok {
+				c.collectors[i] = &pftopCollector{subsystem: PftopSubsystem, deviceStates: new(atomic.Pointer[pfStateSample])}
+			}
+		}
+		return nil
+	}
+}
+
+type pfStateSample struct {
+	at     time.Time
+	counts map[netip.Addr]int
+}
+
+// DevicePFStates returns a consistent sample time and IP lookup, or nil
+// lookup after failure or two missed polling intervals. Only the device
+// addresses the caller already has need to cross the console boundary.
+func (c *Collector) DevicePFStates() (time.Time, func(string) (int, bool)) {
+	for _, sub := range c.collectors {
+		pf, ok := sub.(*pftopCollector)
+		if !ok || pf.deviceStates == nil {
+			continue
+		}
+		sample := pf.deviceStates.Load()
+		if sample != nil && time.Since(sample.at) < 2*c.effectiveInterval(pf) {
+			return sample.at, func(ip string) (int, bool) {
+				addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+				return sample.counts[addr], err == nil
+			}
+		}
+	}
+	return time.Time{}, nil
+}
+
+// Count each distinct IP once per returned state, including gateway roles.
+// The response body limit bounds this single immutable index. Build it before
+// the metric leaderboard drops identities and retain no ports or address pairs.
+func countPFStates(rows []opnsense.PFTopState) map[netip.Addr]int {
+	counts := make(map[netip.Addr]int)
+	for _, row := range rows {
+		src, _ := netip.ParseAddr(row.SrcAddr)
+		dst, _ := netip.ParseAddr(row.DstAddr)
+		gw, _ := netip.ParseAddr(row.GwAddr)
+		if src.IsValid() {
+			counts[src]++
+		}
+		if dst.IsValid() && dst != src {
+			counts[dst]++
+		}
+		if gw.IsValid() && gw != src && gw != dst {
+			counts[gw]++
+		}
+	}
+	return counts
+}
+
 type pftopCollector struct {
-	log       *slog.Logger
-	subsystem string
-	instance  string
+	deviceStates *atomic.Pointer[pfStateSample]
+	log          *slog.Logger
+	subsystem    string
+	instance     string
 
 	stateBytes           *prometheus.Desc
 	statePackets         *prometheus.Desc
@@ -146,6 +209,15 @@ func (c *pftopCollector) Describe(ch chan<- *prometheus.Desc) {
 
 func (c *pftopCollector) Update(_ context.Context, client *opnsense.Client, ch chan<- prometheus.Metric) *opnsense.APICallError {
 	states, err := client.FetchPFTop()
+	if c.deviceStates != nil {
+		if err != nil {
+			c.deviceStates.Store(nil)
+		} else {
+			// Traffic-top has separate permissions and can take seconds. Its
+			// outcome has no bearing on the state table we just received.
+			c.deviceStates.Store(&pfStateSample{at: time.Now(), counts: countPFStates(states.States)})
+		}
+	}
 	if err != nil {
 		return err
 	}

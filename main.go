@@ -843,6 +843,8 @@ func main() {
 	if !collectorsSwitches.Interfaces {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutInterfacesCollector())
 		logger.Info("interfaces collector disabled")
+	} else if collectorsSwitches.InterfaceIPv6States {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithInterfaceIPv6States())
 	}
 	if !collectorsSwitches.Protocol {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutProtocolCollector())
@@ -1410,6 +1412,10 @@ func main() {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithOTLPGatherTimeout(gatherTimeout))
 	}
 
+	showDevicePF := *options.WebUIEnabled && !*options.WebUIDisableDevices && *options.WebUIDevicePFStates && collectorsSwitches.Pftop
+	if showDevicePF {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithDevicePFStates())
+	}
 	collectorInstance, err := collector.New(&opnsenseClient, logger, instanceLabel, collectorOptionFuncs...)
 	if err != nil {
 		logger.Error("failed to construct the collector", "err", err)
@@ -2033,7 +2039,7 @@ func main() {
 	// path is not itself "/", else mux.Handle("/", …) double-registers and panics.
 	if *options.MetricsPath != "/" && *options.MetricsPath != "" {
 		if *options.WebUIEnabled {
-			webSrv := webui.NewServer(webui.Deps{
+			deps := webui.Deps{
 				Version:       version,
 				GoVersion:     runtime.Version(),
 				Host:          opnsConfig.Host,
@@ -2059,7 +2065,11 @@ func main() {
 				RefreshSeconds:    int((*options.WebUIRefreshInterval).Seconds()),
 				DisableConfig:     *options.WebUIDisableConfig,
 				DisableDevices:    *options.WebUIDisableDevices,
-			})
+			}
+			if showDevicePF {
+				deps.DevicePFStates = collectorInstance.DevicePFStates
+			}
+			webSrv := webui.NewServer(deps)
 			webSrv.StartBackground()
 			defer webSrv.Close()
 			mux.Handle("/", webSrv.Handler())
