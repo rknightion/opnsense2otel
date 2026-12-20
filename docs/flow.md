@@ -34,7 +34,8 @@ storage and retention for identity churn, and treat the resulting metrics as net
 when setting access and retention policy. The in-process cap bounds each scrape, not the number of
 identities stored by Prometheus across the retention window.
 
-When the Devices tab is enabled, it also shows how many sampled states involve each listed IP.
+With the console and Devices tab enabled, opt in separately with `--web.ui-device-pf-states`
+to show how many sampled states involve each listed IP. The default is off.
 The exporter keeps one in-memory count per address from the full pfTop response before ranking.
 Opening the tab makes no extra PF request. A state counts once for each distinct source,
 destination or gateway IP, so adding rows overcounts shared states. The sample time can differ

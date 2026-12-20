@@ -276,6 +276,7 @@ func (s *Server) pageView() view {
 		Data:           s.snapshot(),
 		DisableConfig:  s.deps.DisableConfig,
 		DisableDevices: s.deps.DisableDevices,
+		ShowDevicePF:   s.deps.DevicePFStates != nil,
 	}
 	if v.RefreshMs <= 0 {
 		v.RefreshMs = 5000

@@ -1410,7 +1410,8 @@ func main() {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithOTLPGatherTimeout(gatherTimeout))
 	}
 
-	if *options.WebUIEnabled && !*options.WebUIDisableDevices {
+	showDevicePF := *options.WebUIEnabled && !*options.WebUIDisableDevices && *options.WebUIDevicePFStates && collectorsSwitches.Pftop
+	if showDevicePF {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithDevicePFStates())
 	}
 	collectorInstance, err := collector.New(&opnsenseClient, logger, instanceLabel, collectorOptionFuncs...)
@@ -2036,7 +2037,7 @@ func main() {
 	// path is not itself "/", else mux.Handle("/", …) double-registers and panics.
 	if *options.MetricsPath != "/" && *options.MetricsPath != "" {
 		if *options.WebUIEnabled {
-			webSrv := webui.NewServer(webui.Deps{
+			deps := webui.Deps{
 				Version:       version,
 				GoVersion:     runtime.Version(),
 				Host:          opnsConfig.Host,
@@ -2056,14 +2057,17 @@ func main() {
 				Devices: func(ctx context.Context) (webui.DeviceReport, error) {
 					return webui.FetchDevices(ctx, &opnsenseClient)
 				},
-				DevicePFStates:    collectorInstance.DevicePFStates,
 				IfIndexMap:        ifIndexReportFunc(netflowProc),
 				LogThroughput:     logThroughput,
 				AllCollectorNames: collectorNames(),
 				RefreshSeconds:    int((*options.WebUIRefreshInterval).Seconds()),
 				DisableConfig:     *options.WebUIDisableConfig,
 				DisableDevices:    *options.WebUIDisableDevices,
-			})
+			}
+			if showDevicePF {
+				deps.DevicePFStates = collectorInstance.DevicePFStates
+			}
+			webSrv := webui.NewServer(deps)
 			webSrv.StartBackground()
 			defer webSrv.Close()
 			mux.Handle("/", webSrv.Handler())
