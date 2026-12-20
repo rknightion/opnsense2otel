@@ -1,6 +1,6 @@
-# opnsense2otel: Prometheus and OpenTelemetry monitoring for OPNsense firewalls
+# opnsense2otel - Prometheus and OpenTelemetry exporter for OPNsense firewalls
 
-[![Documentation](https://img.shields.io/badge/docs-m7kni.io-2563eb)](https://m7kni.io/opnsense2otel/)
+[![Documentation](https://img.shields.io/badge/docs-m7kni.io-003f40)](https://m7kni.io/opnsense2otel/)
 [![Release](https://img.shields.io/github/v/release/rknightion/opnsense2otel)](https://github.com/rknightion/opnsense2otel/releases)
 [![GitHub License](https://img.shields.io/github/license/rknightion/opnsense2otel)](https://github.com/rknightion/opnsense2otel/blob/main/LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/rknightion/opnsense2otel/ci.yml)](https://github.com/rknightion/opnsense2otel/actions)
@@ -10,9 +10,10 @@
 **An observability agent for [OPNsense](https://opnsense.org/) firewalls.** It exposes
 Prometheus metrics, pushes native OpenTelemetry metrics and logs over OTLP, receives and
 enriches syslog, and turns NetFlow and Zenarmor flow records into bounded traffic-volume
-metrics. One binary, one API user, no agent on the firewall.
+metrics. One binary, one API user, no agent on the firewall - complementing `node_exporter`
+on the firewall host rather than replacing it.
 
-📖 **[Full documentation: m7kni.io/opnsense2otel](https://m7kni.io/opnsense2otel/)**
+**Full documentation:** [m7kni.io/opnsense2otel](https://m7kni.io/opnsense2otel/)
 
 ## What this does that other OPNsense exporters don't
 
@@ -32,6 +33,47 @@ interfaces, gateways, VPN (WireGuard, OpenVPN, IPsec), DHCP (Kea, Dnsmasq, ISC),
 certificates and ACME, hardware temperatures, SMART disk health, system resources and more.
 Collection is decoupled from scraping: each collector polls on its own volatility tier and
 `/metrics` replays the latest snapshot, so a slow firewall API never stalls a scrape.
+
+## Telemetry data flow
+
+```mermaid
+flowchart LR
+    subgraph FW["OPNsense firewall"]
+        API["REST API"]
+        Syslog["Syslog (UDP/TCP)"]
+        Zen["Zenarmor (ES HTTP)"]
+        NF["NetFlow v5/v9"]
+    end
+
+    subgraph Agent["opnsense2otel"]
+        Sched["Tiered poll scheduler"]
+        Snap["In-memory snapshot"]
+        Recv["Push receivers and API enricher"]
+        Rollup["Bounded flow rollup"]
+        UI["Operator console (/)"]
+    end
+
+    subgraph Backends["Observability backends"]
+        Prom["Prometheus (/metrics)"]
+        OTLPM["OTLP metrics (collector or Grafana Cloud)"]
+        OTLPL["OTLP logs (Loki or collector)"]
+    end
+
+    API -->|"polled on volatility tiers"| Sched
+    Sched --> Snap
+    Snap --> Prom
+    Snap --> OTLPM
+    Snap --> UI
+
+    Syslog --> Recv
+    Zen --> Recv
+    NF --> Rollup
+    Zen --> Rollup
+    API -.->|"rule, interface, hostname metadata"| Recv
+    Rollup --> Snap
+    Rollup --> Recv
+    Recv --> OTLPL
+```
 
 ## Quick start
 
@@ -81,7 +123,8 @@ Full walkthrough: [Getting started](https://m7kni.io/opnsense2otel/getting-start
 deployment methods: [Docker & Compose](https://m7kni.io/opnsense2otel/deployment/docker/) ·
 [Kubernetes](https://m7kni.io/opnsense2otel/deployment/kubernetes/) (manifests in
 [`deploy/k8s/`](./deploy/k8s/) or [Helm chart](https://m7kni.io/opnsense2otel/deployment/kubernetes/#helm-chart)) ·
-[Systemd](https://m7kni.io/opnsense2otel/deployment/systemd/)
+[Systemd](https://m7kni.io/opnsense2otel/deployment/systemd/) ·
+[Pre-built binaries](https://github.com/rknightion/opnsense2otel/releases)
 
 ## OpenTelemetry and log shipping
 
