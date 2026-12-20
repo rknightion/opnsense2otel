@@ -24,14 +24,16 @@ release namespace before installing the chart. Its default keys are `key` and `s
 `opnsense.secretKeys.apiSecret`. After rotating the Secret, change `opnsense.secretRevision` to a
 non-secret revision string and upgrade to roll the pod.
 
-Choose a published release and replace `3.0.0` below with its version without the leading `v`:
+Choose a published release and replace `5.5.0` below with its version without the leading `v`: <!-- x-release-please-version -->
 
+<!-- x-release-please-start-version -->
 ```sh
 helm upgrade --install edge-fw oci://ghcr.io/rknightion/charts/opnsense2otel \
-  --version 3.0.0 --namespace monitoring \
+  --version 5.5.0 --namespace monitoring \
   --set opnsense.address=edge-fw.example.net \
   --set opnsense.existingSecret=edge-fw-api
 ```
+<!-- x-release-please-end -->
 
 Syslog, Zenarmor and NetFlow receivers are disabled by default. Enabling a receiver under
 `receivers.*` adds its flags and ports; set its `allowedPeers` CIDR list to restrict senders.

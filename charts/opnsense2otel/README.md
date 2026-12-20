@@ -7,14 +7,16 @@ This Helm v3 application chart deploys one secure OPNsense exporter for one fire
 Create the API credential Secret outside Helm. By default its keys must be the canonical raw-manifest names `key` and `secret`; the chart mounts them as the internal files `api-key` and `api-secret` and never accepts or renders credential values.
 
 Install the signed OCI package, pinning a published release version without the leading `v`.
-Replace `3.0.0` with the release you choose and create the namespace and Secret first:
+Replace `5.5.0` with the release you choose and create the namespace and Secret first: <!-- x-release-please-version -->
 
+<!-- x-release-please-start-version -->
 ```sh
 helm upgrade --install edge-fw oci://ghcr.io/rknightion/charts/opnsense2otel \
-  --version 3.0.0 --namespace monitoring \
+  --version 5.5.0 --namespace monitoring \
   --set opnsense.address=edge-fw.example.net \
   --set opnsense.existingSecret=edge-fw-api
 ```
+<!-- x-release-please-end -->
 
 For a source checkout instead:
 
