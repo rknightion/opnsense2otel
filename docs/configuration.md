@@ -680,7 +680,8 @@ Use `rate(opnsense_frr_bfd_peer_echo_packets_received_total[5m])` and
 traffic is flowing. Clearing FRR counters or recreating a session can reset the
 totals. A positive local echo transmit interval enables reporting even when a
 counter is zero. Disabled echo, a missing interval or an unavailable counter
-leaves a gap.
+leaves a gap in the raw samples. After echo is disabled, the five-minute rate
+can still show traffic from before the change until those samples leave the window.
 
 ### BFD static route installation
 

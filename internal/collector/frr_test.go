@@ -1310,18 +1310,25 @@ func TestFRRBFDTimingAndEchoReplay(t *testing.T) {
 			_, _ = w.Write([]byte(`{"response":{
 				"active":{"status":"up","transmit-interval":300,"transmit-interval-actual":275,"detection-timeout":1250,"echo-transmit-interval":50,"rtt-max":550},
 				"down":{"status":"down","downtime":20,"transmit-interval-actual":900,"echo-transmit-interval":0},
+				"partial":{"status":"down","downtime":12,"echo-transmit-interval":50},
 				"legacy":{"status":"up","transmit-interval":300,"echo-transmit-interval":50},
 				"unknown":{"status":"init"}}}`))
 		case "/api/quagga/diagnostics/bfdcounters":
+			// FRR 10.5 to 10.7 emits both keys together (bfdd_vty.c).
+			// The partial row is a synthetic parser tolerance probe. Drop
+			// one direction at a time while echo stays configured and down.
 			if counters.Add(1) == 1 {
 				_, _ = w.Write([]byte(`{"response":{
+					"partial":{"echo-packet-input":0},
 					"down":{"echo-packet-input":99,"echo-packet-output":100},
 					"unknown":{"echo-packet-input":0,"echo-packet-output":0},
 					"active":{"echo-packet-input":42,"echo-packet-output":43}}}`))
 				return
 			}
 			// A counter clear keeps the same peer and interval.
-			_, _ = w.Write([]byte(`{"response":{"active":{"echo-packet-input":0,"echo-packet-output":0}}}`))
+			_, _ = w.Write([]byte(`{"response":{
+				"partial":{"echo-packet-output":7},
+				"active":{"echo-packet-input":0,"echo-packet-output":0}}}`))
 		default:
 			fallback.ServeHTTP(w, r)
 		}
@@ -1337,7 +1344,12 @@ func TestFRRBFDTimingAndEchoReplay(t *testing.T) {
 			"actual_transmit_interval_seconds": {"active": 0.275, "down": 0.9},
 			"echo_packets_received_total":      {"active": echo[0]},
 			"echo_packets_sent_total":          {"active": echo[1]},
-			"rtt_max_microseconds":             {"active": 550, "down": 0, "legacy": 0, "unknown": 0},
+			"rtt_max_microseconds":             {"active": 550, "down": 0, "partial": 0, "legacy": 0, "unknown": 0},
+		}
+		if i == 0 {
+			want["echo_packets_received_total"]["partial"] = 0
+		} else {
+			want["echo_packets_sent_total"]["partial"] = 7
 		}
 		for _, view := range []prometheus.Collector{exporter.ScrapeView(t.Context(), nil), exporter.OTLPBaseView()} {
 			ch := make(chan prometheus.Metric)

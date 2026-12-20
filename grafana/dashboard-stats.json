@@ -1,6 +1,6 @@
 {
-  "metrics": 1102,
-  "panels": 986,
+  "metrics": 1103,
+  "panels": 987,
   "tabs": 57,
   "tab_names": [
     "Overview",
@@ -75,7 +75,7 @@
     {
       "uid": "opnsense-exporter",
       "title": "opnsense2otel",
-      "panels": 873,
+      "panels": 874,
       "tabs": 49,
       "tab_names": [
         "Overview",

@@ -695,7 +695,7 @@ def build(b: Builder):
         w=12,
         h=8,
         desc="Echo packets per second for peers with a positive echo transmit interval. "
-        "A flat zero means the counter has stopped moving. Disabled echo has no series.",
+        "A zero rate means the counter stayed flat. After echo is disabled, earlier traffic can remain visible until the rate window moves past it.",
     )
     bfd_downtime = b.ts(
         "BFD Peer Down-Duration",
