@@ -1598,12 +1598,10 @@
   },
   "netflowGetConfig": {
     "knownExtraPaths": [
-      "netflow.capture.egress_only",
       "netflow.capture.targets",
-      "netflow.capture.version",
       "netflow.collect"
     ],
-    "note": "knownExtraPaths (#457): netflowGetConfigResponse (opnsense/netflow.go) only decodes capture.interfaces + the two timeouts; the struct's own doc comment says egress_only, version, targets and collect are deliberately not modeled since FetchNetflowCaptureConfig only answers 'which interfaces are selected + what are the timeouts'. PRUNE TRIGGER: none."
+    "note": "Capture settings omit target addresses and local collection configuration. Remove these exemptions if the exporter starts consuming those fields."
   },
   "gatewaysStatus": {
     "knownExtraPaths": [

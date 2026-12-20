@@ -628,6 +628,14 @@ capture on. `opnsense_netflow_capture_expected{interface}` is that set, straight
 box's own netflow config - `1` for selected, `0` for listed-but-not-selected. The set is
 closed and small, so this adds no cardinality risk.
 
+`opnsense_netflow_capture_export_version` and `opnsense_netflow_capture_direction` report
+the configured export format and direction for each selected interface. Egress-only capture
+deliberately disables ingress. The NetFlow dashboard marks missing or ambiguous settings as
+**Unknown**. Next to the settings, it uses `opnsense_netflow_capture_record_seen` to show
+whether the exporter has received a record naming the interface since startup. The reception
+gauge starts at `0` on restart so a retained age sample cannot mark the new process as having
+received a record.
+
 Paired with it, `opnsense_netflow_capture_last_record_seconds{interface}` is how long since
 this exporter last received a record naming that interface. **It is a raw age, not a
 verdict.** No threshold is baked in and no alert ships with it, for two reasons the issue
@@ -645,8 +653,8 @@ that drove this insisted on:
 So the fault reads as: `capture_expected == 1`, an age series **present**, and that age well
 past the active timeout.
 
-Both metrics come from the **netflow collector**, which is opt-in - without
-`--exporter.enable-netflow` neither is published, regardless of whether the receiver is running.
+These metrics come from the **netflow collector**, which is opt-in. Enable it with
+`--exporter.enable-netflow` and run the receiver to observe both configuration and reception.
 
 #### What a fresh age does *not* prove
 
