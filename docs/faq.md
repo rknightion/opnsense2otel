@@ -107,8 +107,15 @@ Check query volume alongside the share. Even one query gives a worker 100% in a 
 
 The exporter counts worker keys in the existing stats response. It reports a share only
 when consecutive polls cover the same workers, the counters reconcile with the resolver
-total and at least one query arrived. Expect gaps on startup, after a restart or statistics
-reset, and when data is incomplete. Neither gauge adds worker labels.
+total and the observed query count grows. Expect gaps on startup, when data is incomplete,
+when a worker query count falls or when the reported start or statistics reset time changes.
+Neither gauge adds worker labels.
+
+A full reload can recreate workers without changing either timestamp. If all worker query
+counts recover before the next poll, the exporter cannot distinguish that reload from
+continuous growth. For example, counts of 1, 100, 100 and 100 followed by 101 on each
+worker give the first worker 100 of the 103 observed additional queries. That apparent
+97% share can be misleading across a reload. Check the resolver logs before acting on it.
 
 ### How do I limit the number of time series it produces?
 

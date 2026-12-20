@@ -164,9 +164,10 @@ def build(b: Builder):
         unit="percentunit",
         w=8,
         h=8,
-        desc="Share of new queries handled by the busiest worker since the previous poll. "
+        desc="Largest worker share of observed query counter growth since the previous poll. "
         "Compare with an even split across the reported workers. A single query gives 100%, "
-        "so check query volume too. Idle or incomparable intervals have no share.",
+        "so check query volume too. Idle or incomparable intervals have no share. "
+        "A reload can look like skew if all counters recover before the next poll.",
     )
     row_service = b.row(
         "Service", [uptime, svc_running, blocklist, queries_qps, cache_hit_ratio, worker_share]

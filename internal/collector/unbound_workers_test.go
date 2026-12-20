@@ -117,6 +117,14 @@ func TestUnboundWorkerIntervals(t *testing.T) {
 		counts[1]++
 		poll("same size, new identity", counts, func(s string) string { return strings.Replace(s, "thread0", "thread42", 1) }, absent)
 	}
+	// A full reload can recreate workers without changing either time
+	// origin. These observations are identical to genuine skew. Refusing
+	// them would hide that skew too. A visible decrease must still suppress
+	// the ratio even when growth on another worker offsets the decrease.
+	poll("before possible reload", []int64{1, 100, 100, 100}, nil, absent)
+	poll("recovered counters or genuine skew", []int64{101, 101, 101, 101}, nil, 100.0/103)
+	poll("visible discontinuity", []int64{100, 110, 101, 101}, nil, absent)
+	poll("after discontinuity", []int64{101, 111, 102, 102}, nil, 0.25)
 	counts := []int64{10, 20}
 	poll("resized", counts, nil, absent)
 	counts[0]++

@@ -174,7 +174,7 @@ func (c *unboundDNSCollector) Register(namespace, instanceLabel string, log *slo
 	c.setTopDomainBounds(opnsense.UnboundTopDomainsMax, unboundTopDomainTTL)
 
 	c.workers = buildPrometheusDesc(c.subsystem, "workers", "Number of workers reported by Unbound.", nil)
-	c.busiestWorkerShare = buildPrometheusDesc(c.subsystem, "busiest_worker_query_ratio", "Fraction of new queries handled by the busiest worker between comparable polls with query growth.", nil)
+	c.busiestWorkerShare = buildPrometheusDesc(c.subsystem, "busiest_worker_query_ratio", "Largest worker share of observed query counter growth between comparable polls. A reload can distort the share if counters recover between polls.", nil)
 	c.uptime = buildPrometheusDesc(c.subsystem, "uptime_seconds",
 		"Uptime of the unbound DNS service in seconds",
 		nil,

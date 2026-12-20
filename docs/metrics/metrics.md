@@ -1358,7 +1358,7 @@ The `opnsense_instance` label is applied to all metrics.
 | Metric Name | Type | Labels | Description | Disable Flag |
 |-------------|------|--------|-------------|--------------|
 | opnsense_unbound_dns_workers | Gauge | --- | Number of workers reported by Unbound. | --exporter.disable-unbound |
-| opnsense_unbound_dns_busiest_worker_query_ratio | Gauge | --- | Fraction of new queries handled by the busiest worker between comparable polls with query growth. | --exporter.disable-unbound |
+| opnsense_unbound_dns_busiest_worker_query_ratio | Gauge | --- | Largest worker share of observed query counter growth between comparable polls. A reload can distort the share if counters recover between polls. | --exporter.disable-unbound |
 | opnsense_unbound_dns_uptime_seconds | Gauge | --- | Uptime of the unbound DNS service in seconds | --exporter.disable-unbound |
 | opnsense_unbound_dns_queries_total | Counter | --- | Total number of queries received | --exporter.disable-unbound |
 | opnsense_unbound_dns_cache_hits_total | Counter | --- | Total number of cache hits | --exporter.disable-unbound |

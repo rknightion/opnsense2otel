@@ -26558,7 +26558,7 @@
         "spec": {
           "id": 250,
           "title": "Busiest Worker Query Share",
-          "description": "Share of new queries handled by the busiest worker since the previous poll. Compare with an even split across the reported workers. A single query gives 100%, so check query volume too. Idle or incomparable intervals have no share.",
+          "description": "Largest worker share of observed query counter growth since the previous poll. Compare with an even split across the reported workers. A single query gives 100%, so check query volume too. Idle or incomparable intervals have no share. A reload can look like skew if all counters recover before the next poll.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
