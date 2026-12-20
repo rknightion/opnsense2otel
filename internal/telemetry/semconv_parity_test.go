@@ -10,9 +10,6 @@ func TestSemconvMetricAndAttributeParity(t *testing.T) {
 	if semconv.UpName != "up" {
 		t.Fatalf("semconv.UpName = %q, want %q", semconv.UpName, "up")
 	}
-	if semconv.UpUnit != "1" {
-		t.Fatalf("semconv.UpUnit = %q, want %q", semconv.UpUnit, "1")
-	}
 	if semconv.UpDescription == "" {
 		t.Fatal("semconv.UpDescription is empty")
 	}

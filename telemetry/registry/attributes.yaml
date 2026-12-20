@@ -1,7 +1,7 @@
 groups:
   - id: registry.opnsense
     type: attribute_group
-    brief: Custom OTLP resource attributes defined by opnsense2otel for stream indexing.
+    brief: Custom OTLP attributes defined by opnsense2otel.
     attributes:
       - id: opnsense.action
         type:
@@ -35,4 +35,9 @@ groups:
         type: string
         stability: development
         brief: "Coarse code-defined subsystem grouping for the log record."
+        examples: ["firewall"]
+      - id: opnsense_instance
+        type: string
+        stability: development
+        brief: Configured OPNsense instance name attached to the datapoint.
         examples: ["firewall"]
