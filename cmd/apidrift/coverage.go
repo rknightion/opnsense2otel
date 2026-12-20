@@ -9,7 +9,7 @@ import (
 
 // coverageLedgerPath is the committed live-coverage ledger (#377), resolved
 // from the repo root exactly like the --exemptions default in main.go — the
-// live-canary workflow runs `go run ./cmd/apidrift` from the checkout root.
+// live-canary workflow runs the apidrift binary from the checkout root.
 // Overridden in tests.
 var coverageLedgerPath = "opnsense/testdata/schemas/coverage.json"
 
