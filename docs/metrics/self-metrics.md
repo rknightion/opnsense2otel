@@ -16,7 +16,7 @@ library's own collectors rather than from this codebase, they carry no
 `opnsense_instance` label, and they are charted from the Exporter Runtime row behind
 the `has_go_runtime` sentinel.
 
-Total: 61 self-metrics.
+Total: 62 self-metrics.
 
 | Metric | Type | Declared in |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ Total: 61 self-metrics.
 | opnsense_exporter_logs_queue_capacity | Gauge | `internal/logship` |
 | opnsense_exporter_logs_queue_length | Gauge | `internal/logship` |
 | opnsense_exporter_logs_queue_max_bytes | Gauge | `internal/logship` |
+| opnsense_exporter_logs_queue_oldest_age_seconds | Gauge | `internal/logship` |
 | opnsense_exporter_logs_rejected_total | Counter | `internal/logship` |
 | opnsense_exporter_logs_resource_capped_total | Counter | `internal/logship` |
 | opnsense_exporter_logs_ship_errors_total | Counter | `internal/logship` |

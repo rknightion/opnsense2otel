@@ -110,9 +110,8 @@ type Entry struct {
 	// Received is the EXPORTER-clock instant this record was admitted to the shipping
 	// queue. It lives on Entry rather than Record deliberately: Record is what a Source
 	// (and, for the syslog receiver, ultimately a sender on the network) constructs, so
-	// a field there could be forged. Entry is built by the pipeline, and the stamp is
-	// taken in exactly one place — pipeline.enqueue, the single ingest gate — so it is
-	// taken once per record and never re-taken.
+	// a field there could be forged. The queue stamps Entry once as it appends the
+	// record. The oldest queued Entry's stamp also measures queue residence time.
 	//
 	// That "once" is the point (#394). It becomes the OTLP ObservedTimestamp, which the
 	// log data model defines as when the collection system observed the event; setting
@@ -122,7 +121,7 @@ type Entry struct {
 	// timestamp can move that gauge.
 	//
 	// A zero value means "not stamped by the pipeline" — a Sink constructed directly in
-	// a test, or any future caller that bypasses enqueue. Sinks fall back to their own
+	// a test, or any future caller that bypasses the queue. Sinks fall back to their own
 	// clock rather than shipping a 1970 observed time.
 	Received time.Time
 }

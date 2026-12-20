@@ -100,6 +100,7 @@ def build(b: Builder):
             (f"{sel('opnsense_exporter_logs_queue_capacity')}", "capacity"),
         ],
         unit="short",
+        w=8,
         desc="opnsense_exporter_logs_queue_length vs opnsense_exporter_logs_queue_capacity: "
         "depth of the poller->emitter backpressure queue. Approaching capacity precedes "
         "overflow drops.",
@@ -111,6 +112,7 @@ def build(b: Builder):
             (f"{sel('opnsense_exporter_logs_queue_max_bytes')}", "max bytes"),
         ],
         unit="bytes",
+        w=8,
         desc="opnsense_exporter_logs_queue_bytes vs opnsense_exporter_logs_queue_max_bytes: "
         "estimated retained queue memory and its aggregate byte budget. A max of 0 disables "
         "the byte bound; otherwise this can reach its budget while record depth remains low.",
@@ -413,13 +415,21 @@ def build(b: Builder):
         ],
     )
 
+    queue_age = b.ts(
+        "Oldest Queued Log Age",
+        [(sel("opnsense_exporter_logs_queue_oldest_age_seconds"), "oldest queued")],
+        unit="s",
+        w=8,
+        desc="Time since the oldest waiting record entered the exporter's shared log queue. "
+        "An empty queue reports zero. Batches taken for export or retry are excluded.",
+    )
     b.tab(
         "Log Shipping",
         [
             b.row("Throughput", [shipped, dropped], present="has_logs"),
             b.row(
                 "Queue & Errors",
-                [queue_len, queue_bytes, ship_errors, poll_errors],
+                [queue_len, queue_bytes, queue_age, ship_errors, poll_errors],
                 present="has_logs",
             ),
             b.row("Cursor", [received_lag, exported_lag, possible_gaps], present="has_logs"),
