@@ -666,7 +666,13 @@ The last query converts maximum round-trip time from microseconds to seconds.
 
 ```promql
 opnsense_frr_bfd_peer_detection_timeout_seconds
+```
+
+```promql
 opnsense_frr_bfd_peer_actual_transmit_interval_seconds
+```
+
+```promql
 opnsense_frr_bfd_peer_rtt_max_microseconds / 1e6
 ```
 

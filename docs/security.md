@@ -26,6 +26,8 @@ This guide covers secure configuration of opnsense2otel, including API key manag
 
 Create a group (for example, `monitoring`) and grant the ACL units from the generated matrix for every collector you enable. The matrix covers every registered exporter endpoint, including non-collector health and log-shipping calls; status `unknown` is an explicit result and must not be replaced with a guessed narrower permission.
 
+When upgrading with `--exporter.enable-network-diagnostics`, grant the API user **System: Static Routes** as well as the other privileges in the matrix. Without it, configured static route counts are absent, although the installed routing table remains available.
+
 !!! warning "ACL units are not read-only"
     OPNsense authorises API keys by page-level URI patterns. A `wildcard; may include writes` row grants the whole API prefix, including the controller's write actions. This is a limitation of OPNsense ACL granularity, not evidence that the exporter sends writes. A dedicated monitoring user limits the blast radius, but does not make those available privileges harmless.
 
