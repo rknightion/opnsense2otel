@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"math"
@@ -618,12 +619,16 @@ func TestNetworkDiagCollector_DefaultRouteAbsentIsZeroNotMissing(t *testing.T) {
 func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
 	v4 := fmt.Sprintf(`{"network":"%s/0","enabled":"1","descr":"private","gateway":"private"}`, netip.IPv4Unspecified())
 	v6 := fmt.Sprintf(`{"network":"%s/0","enabled":"0"}`, netip.IPv6Unspecified())
+	padded := fmt.Sprintf(`{"network":"%s/08","enabled":"1"}`, netip.IPv4Unspecified())
+	invalid := fmt.Sprintf(`{"network":"%s/033","enabled":"1"}`, netip.IPv4Unspecified())
 	responses := []string{
 		`{"current":1,"total":2,"rowCount":2,"rows":[` + v4 + `,` + v6 + `]}`,
 		// Deliberately incomplete pages and malformed rows must not replay stale counts.
 		`{"current":1,"total":2,"rowCount":1,"rows":[` + v4 + `]}`,
 		`{"current":1,"total":2,"rowCount":2,"rows":[` + v6 + `,{"network":"invalid","enabled":"1"}]}`,
 		`{"current":1,"rowCount":0,"rows":[]}`,
+		`{"current":1,"total":1,"rowCount":1,"rows":[` + invalid + `]}`,
+		`{"current":1,"total":2,"rowCount":2,"rows":[` + padded + `,` + v6 + `]}`,
 		`{"current":1,"total":0,"rowCount":0,"rows":[]}`,
 	}
 	var searches atomic.Int32
@@ -672,5 +677,34 @@ func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
 	check(nil, 2)
 	check(nil, 3)
 	check(nil, 4)
-	check(map[string]float64{"ipv4/true": 0, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 0}, 5)
+	check(nil, 5)
+	check(initial, 6)
+	clock.advance(5 * time.Minute)
+	check(map[string]float64{"ipv4/true": 0, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 0}, 7)
+}
+
+func TestNetworkDiagCollector_ConfiguredStaticRoutesPreservePFSync(t *testing.T) {
+	// Exhaust the shared request budget at the static search. Any later HTTP
+	// request would fail, even though the pfsync endpoint itself is healthy.
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	mux := routeMux(t, `[]`)
+	mux.HandleFunc("GET /api/routes/routes/searchroute", func(_ http.ResponseWriter, _ *http.Request) {
+		cancel()
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client := newCollectorTestClient(t, server).WithContext(ctx)
+	c := &networkDiagCollector{subsystem: NetworkDiagSubsystem}
+	c.Register(namespace, "test", promslog.NewNopLogger())
+	metrics := collectMetrics(t, c, client)
+	if ctx.Err() == nil {
+		t.Fatal("static search did not exhaust the request budget")
+	}
+	for _, m := range metrics {
+		if hasFqName(m, "opnsense_network_diag_pfsync_nodes") {
+			return
+		}
+	}
+	t.Fatal("static search consumed the request budget before pfsync collection")
 }
