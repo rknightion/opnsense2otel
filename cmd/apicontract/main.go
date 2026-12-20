@@ -6,7 +6,7 @@
 //	apicontract --ref master=upstream-master.json --ref stable/26.1=upstream-stable.json [--out report.md]
 //
 // Exit code 0 = no missing endpoints; 1 = drift (missing endpoints) found;
-// 2 = usage/IO error. Verb drift is reported but does not change the exit code; it is
+// 2 = usage/IO error. Verb or argument drift is reported but does not change the exit code; it is
 // surfaced to CI via the `warnings` step output (see GitHubOutputs) so a warnings-only
 // run still files/updates the api-drift issue instead of finishing silently green.
 package main
@@ -35,11 +35,22 @@ func (r *refFlag) Set(v string) error {
 	return nil
 }
 
+// Counts reflect path components appended after defaultEndpoints() by
+// backup.go, captiveportal.go, pftop.go and zerotier.go. Traffic identifiers
+// share one comma-separated component. Query strings supply no path arguments.
+var runtimeArguments = map[opnsense.EndpointName]int{
+	"backupDiff":                 3,
+	"captivePortalVoucherGroups": 1,
+	"captivePortalVouchers":      2,
+	"trafficTop":                 1,
+	"zerotierNetworkInfo":        1,
+}
+
 func manifestEndpoints() []Endpoint {
 	manifest := opnsense.ContractManifest()
 	out := make([]Endpoint, 0, len(manifest))
 	for name, ec := range manifest {
-		out = append(out, Endpoint{Name: string(name), Path: string(ec.Path), Method: ec.Method})
+		out = append(out, Endpoint{Name: string(name), Path: string(ec.Path), Method: ec.Method, RuntimeArguments: runtimeArguments[name]})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out

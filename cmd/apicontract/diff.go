@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sort"
@@ -9,17 +10,19 @@ import (
 
 // Endpoint is one endpoint the exporter calls (adapted from opnsense.ContractManifest).
 type Endpoint struct {
-	Name   string
-	Path   string
-	Method string
+	Name             string
+	Path             string
+	Method           string
+	RuntimeArguments int
 }
 
 // FindingKind distinguishes hard errors from soft warnings.
 type FindingKind int
 
 const (
-	KindMissing FindingKind = iota // endpoint absent from source -> error
-	KindVerb                       // method not advertised by source -> warning
+	KindMissing   FindingKind = iota // endpoint absent from source -> error
+	KindVerb                         // method not advertised by source -> warning
+	KindArguments                    // required positional argument missing -> warning
 )
 
 // Finding is a single drift observation.
@@ -40,10 +43,11 @@ type providerMatch struct {
 
 // Report groups findings for one ref.
 type Report struct {
-	Ref      string
-	Shared   []providerMatch
-	Errors   []Finding // missing paths
-	Warnings []Finding // verb drift
+	Ref        string
+	Shared     []providerMatch
+	Errors     []Finding       // missing paths
+	Warnings   []Finding       // verb or argument drift
+	Unresolved []providerMatch // signature unavailable
 }
 
 // normalize canonicalises a path for comparison. OPNsense's parser snake_cases
@@ -72,16 +76,34 @@ func match(ourPath string, ups []UpstreamEndpoint) []UpstreamEndpoint {
 		}
 		matches = append(matches, e)
 	}
-	slices.SortFunc(matches, func(a, b UpstreamEndpoint) int {
+	compare := func(a, b UpstreamEndpoint) int {
 		if c := strings.Compare(a.provider(), b.provider()); c != 0 {
 			return c
 		}
-		return slices.Compare(a.Methods, b.Methods)
-	})
+		if c := slices.Compare(a.Methods, b.Methods); c != 0 {
+			return c
+		}
+		if (a.Parameters == nil) != (b.Parameters == nil) {
+			if a.Parameters == nil {
+				return -1
+			}
+			return 1
+		}
+		return slices.CompareFunc(a.Parameters, b.Parameters, func(x, y Parameter) int {
+			if x.Required != y.Required {
+				if x.Required {
+					return 1
+				}
+				return -1
+			}
+			return cmp.Compare(x.Name, y.Name)
+		})
+	}
+	slices.SortFunc(matches, compare)
 	// Repeated identical evidence is one observation. Keep conflicting
-	// verbs separate even in old manifests with no provider identity.
+	// verbs and signatures separate even in old manifests with no provider identity.
 	return slices.CompactFunc(matches, func(a, b UpstreamEndpoint) bool {
-		return a.provider() == b.provider() && slices.Equal(a.Methods, b.Methods)
+		return compare(a, b) == 0
 	})
 }
 
@@ -111,8 +133,22 @@ func Diff(ours []Endpoint, ups []UpstreamEndpoint, exempt map[string]bool) Repor
 			continue
 		}
 		for _, e := range matches {
+			provider := providerMatch{Endpoint: o.Name, Path: o.Path, Provider: e.provider(), Methods: e.Methods}
 			if len(matches) > 1 {
-				rep.Shared = append(rep.Shared, providerMatch{Endpoint: o.Name, Path: o.Path, Provider: e.provider(), Methods: e.Methods})
+				rep.Shared = append(rep.Shared, provider)
+			}
+			if e.Parameters == nil {
+				rep.Unresolved = append(rep.Unresolved, provider)
+			} else {
+				// A default before a required parameter still occupies a position.
+				supplied := strings.Count(normalize(o.Path), "/") - strings.Count(normalize(e.Path), "/") + o.RuntimeArguments
+				for i, param := range e.Parameters {
+					if param.Required && i >= supplied {
+						rep.Warnings = append(rep.Warnings, Finding{Endpoint: o.Name, OurPath: o.Path, OurMethod: o.Method, Kind: KindArguments,
+							Detail: fmt.Sprintf("`%s` - exporter supplies %d positional arguments, missing required `%s` at position %d", e.provider(), supplied, param.Name, i+1)})
+						break
+					}
+				}
 			}
 			// Verb drift is reported in one direction only: we issue a GET but the
 			// source no longer advertises GET (the CVE-2026-30868 GET->POST tightening

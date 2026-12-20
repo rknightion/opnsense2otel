@@ -201,7 +201,7 @@ class FirmwareController extends ApiMutableModelControllerBase {
     base.write_text(r"""<?php
 namespace OPNsense\Kea\Api;
 abstract class LeasesController extends ApiControllerBase {
-    public function searchAction() {}
+    public function searchAction($scope = null) {}
 }
 """)
     for child in (leases4, leases6):
@@ -230,7 +230,12 @@ abstract class LeasesController extends ApiControllerBase {
         source.write_text(original.replace(old, new))
         result = _run_extract(tmp_path)
         source.write_text(original)
-        routes = [row["path"] for row in json.loads(result.stdout)]
+        rows = json.loads(result.stdout)
+        if name == "intact":
+            signatures = {row["path"]: row["parameters"] for row in rows}
+            assert signatures[v4] == signatures[v6] == [{"name": "$scope", "required": False}]
+            assert signatures[status] == signatures[info] == []
+        routes = [row["path"] for row in rows]
         assert sorted(routes) == sorted(expected - missing), name
         manifest = tmp_path / f"{name}.json"
         manifest.write_text(result.stdout)
@@ -352,3 +357,40 @@ def test_shared_controller_provenance(tmp_path):
         ("plugins", "dns/ddclient", f"dns/ddclient/{controller}"),
         ("plugins", "dns/dyndns", f"dns/dyndns/{controller}"),
     ]
+
+
+def test_positional_parameters(tmp_path):
+    dest = _controller_dir(tmp_path, "Sample")
+    Path(dest, "SettingsController.php").write_text("""<?php
+class SettingsController extends ApiMutableModelControllerBase
+{
+    public function searchItemAction($id, $empty = '', $limit = -1, $value = null,
+                                     $flag = false, $zero = 0, $text = 'a,b=c') {}
+    public function statusAction() {}
+}
+""")
+    rows = json.loads(_run_extract(tmp_path, "--strict").stdout)
+    params = {row["command"]: row["parameters"] for row in rows}
+    assert params["status"] == []
+    assert params["get"] is None
+    assert params["search_item"] == [
+        {"name": "$id", "required": True},
+        {"name": "$empty", "required": False},
+        {"name": "$limit", "required": False},
+        {"name": "$value", "required": False},
+        {"name": "$flag", "required": False},
+        {"name": "$zero", "required": False},
+        {"name": "$text", "required": False},
+    ]
+
+
+def test_positional_recovered_signature_is_unknown(tmp_path):
+    dest = _controller_dir(tmp_path, "Sample")
+    Path(dest, "ExampleController.php").write_text("""<?php
+class ExampleController extends ApiControllerBase {
+    public function statusAction(...$args) {}
+}
+""")
+    # The pinned grammar skips the ellipsis in a tolerant parse.
+    rows = json.loads(_run_extract(tmp_path, "--strict").stdout)
+    assert [(row["command"], row["parameters"]) for row in rows] == [("status", None)]

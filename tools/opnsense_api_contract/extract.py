@@ -6,8 +6,9 @@ Usage:
 
 Output (stdout): JSON array of
     {"repository", "plugin", "controller_path", "module", "controller",
-     "command", "methods": [...], "path": "api/<m>/<c>/<command>"}
+     "command", "methods": [...], "parameters": [{"name", "required"}], "path": "api/<m>/<c>/<command>"}
 
+Parameters are null for unknown signatures and [] for declared zero arguments.
 The controller path is relative to the repository. Plugin names include their
 category (e.g. dns/ddclient) and are empty for core controllers.
 
@@ -148,7 +149,7 @@ def main() -> int:
                 return
             super()._parse_method(node)
 
-        def parse_contract_class(self):
+        def parse_headers(self):
             # Keep the class identity and declarations. The docs parser normally
             # discards both and adds default actions based on the parent name.
             self.parser = make_parser()
@@ -158,7 +159,11 @@ def main() -> int:
             classes = [node for node in roots if isinstance(node, phpast.Class)]
             if len(classes) != 1 or classes[0].name != Path(self.base_filename).stem:
                 raise ValueError("expected one matching controller class")
-            cls = classes[0]
+            return classes[0], roots
+
+        def parse_contract_class(self):
+            cls, roots = self.parse_headers()
+            self.headers = cls
             self.is_abstract = cls.type == "abstract"
             # A same-named parent imported from another namespace is not
             # evidence of inheritance from the neighbouring Kea controller.
@@ -195,6 +200,28 @@ def main() -> int:
                 if "abstract" not in node.modifiers:
                     self._parse_method(node)
 
+    def parameters(parser):
+        # The docs Action joins defaults with commas, which can also occur
+        # inside a default. Use the declarations before that conversion.
+        # Never infer zero arguments from a synthetic base-class action or
+        # trust a recovered parse that may have discarded parameter tokens.
+        if hasattr(parser, "headers"):
+            cls = parser.headers
+        else:
+            try:
+                cls, _ = parser.parse_headers()
+            except Exception:  # noqa: BLE001 - unsupported headers leave the route visible
+                return {}
+        return {
+            re.sub(r"([A-Z])", r"_\1", method.name[:-6]).lower(): [
+                {"name": p.name, "required": p.default is None} for p in method.params
+            ]
+            for method in cls.nodes
+            if isinstance(method, phpast.Method)
+            and method.name.endswith("Action")
+            and not {"abstract", "private", "protected"}.intersection(method.modifiers)
+        }
+
     def optional_probe(method):
         # Firmware status uses a positive POST branch to refresh the data,
         # then returns the status outside it. The docs heuristic sees POST
@@ -210,6 +237,7 @@ def main() -> int:
         ) and isinstance(method.nodes[-1], phpast.Return)
 
     controllers = []
+    signatures = {}
     special = {}
     bad = []
     for filename in _iter_controller_files(args.source, EXCLUDE_CONTROLLERS):
@@ -225,6 +253,7 @@ def main() -> int:
                     special[file] = parser
                 else:
                     controllers.append((file, parser.parse_api_php()))
+                signatures[file] = parameters(parser)
         except Exception as exc:  # noqa: BLE001 - isolate parser failures per controller
             if args.strict or key in CONTRACT_CONTROLLERS:
                 print(f"failed to parse {filename}: {exc}", file=sys.stderr)
@@ -240,7 +269,7 @@ def main() -> int:
 
     out = []
 
-    def emit(file, module, controller, action, methods):
+    def emit(file, module, controller, action, methods, declared_in=None):
         out.append(
             {
                 **_provenance(args.source, file),
@@ -248,6 +277,7 @@ def main() -> int:
                 "controller": controller,
                 "command": action.command,
                 "methods": list(methods),
+                "parameters": signatures[declared_in or file].get(action.command),
                 "path": f"api/{module}/{controller}/{action.command}",
             }
         )
@@ -279,7 +309,14 @@ def main() -> int:
         if not base or not base.is_abstract or base.class_name != parser.base_class:
             continue
         if action := base.api_commands.get("search"):
-            emit(file, parser.module_name, parser.controller, action, action.methods)
+            emit(
+                file,
+                parser.module_name,
+                parser.controller,
+                action,
+                action.methods,
+                file.with_name("LeasesController.php"),
+            )
 
     for file, controller in controllers:
         # Abstract controllers (e.g. filter_base, Kea's Leases base) are non-instantiable
