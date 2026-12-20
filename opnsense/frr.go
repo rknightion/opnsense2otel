@@ -611,6 +611,12 @@ func (c *Client) FetchFRROSPF() (FRROSPF, *APICallError) {
 // the same second the sample was taken) — a plain float64 cannot make that
 // distinction and would silently turn "no data" into "0 seconds down".
 type frrBFDNeighborEntry struct {
+	// FRR 10.6 and 10.7 bfdd/bfdd_vty.c emits positive control timers
+	// as integer milliseconds after truncation. 10.5 lacks both keys.
+	// The desired transmit-interval is not a fallback for the jittered timer.
+	DetectionMS      *float64 `json:"detection-timeout"`
+	ActualTransmitMS *float64 `json:"transmit-interval-actual"`
+	EchoTransmitMS   *float64 `json:"echo-transmit-interval"`
 	Peer             string   `json:"peer"`
 	Local            string   `json:"local"`
 	Interface        string   `json:"interface"`
@@ -626,9 +632,11 @@ type frrBFDNeighborEntry struct {
 
 // frrBFDCounterEntry holds a single BFD peer's counters from bfdcounters.
 type frrBFDCounterEntry struct {
-	Peer       string  `json:"peer"`
-	ControlIn  float64 `json:"control-packet-input"`
-	ControlOut float64 `json:"control-packet-output"`
+	EchoIn     *float64 `json:"echo-packet-input"`
+	EchoOut    *float64 `json:"echo-packet-output"`
+	Peer       string   `json:"peer"`
+	ControlIn  float64  `json:"control-packet-input"`
+	ControlOut float64  `json:"control-packet-output"`
 	// FRR 10.7.1 bfdd/bfdd_vty.c emits this camelCase key from
 	// stats.rx_bad_ctrl_pkt. Older builds omit it; a pointer preserves that
 	// absence separately from a present zero rejected-packet count.
@@ -661,17 +669,19 @@ type frrBFDCountersEnvelope struct {
 // DowntimeSeconds must never be read when HasDowntime is false — that is the
 // INIT/ADM_DOWN "no data" case, not a zero-duration down session.
 type FRRBFDPeer struct {
-	Peer, Interface                    string
-	Up, UptimeSeconds                  float64
-	Diagnostic, RemoteDiagnostic       string
-	RTTMinUsec, RTTAvgUsec, RTTMaxUsec float64
-	HasDowntime                        bool
-	DowntimeSeconds                    float64
-	HasCounters                        bool
-	ControlIn, ControlOut              float64
-	HasControlBadInput                 bool
-	ControlBadInput                    float64
-	SessionUpEvents, SessionDownEvents float64
+	DetectionSeconds, ActualTransmitSeconds *float64
+	EchoIn, EchoOut                         *float64
+	Peer, Interface                         string
+	Up, UptimeSeconds                       float64
+	Diagnostic, RemoteDiagnostic            string
+	RTTMinUsec, RTTAvgUsec, RTTMaxUsec      float64
+	HasDowntime                             bool
+	DowntimeSeconds                         float64
+	HasCounters                             bool
+	ControlIn, ControlOut                   float64
+	HasControlBadInput                      bool
+	ControlBadInput                         float64
+	SessionUpEvents, SessionDownEvents      float64
 }
 
 // FRRBFD holds the aggregated result of FetchFRRBFD.
@@ -748,6 +758,12 @@ func (c *Client) FetchFRRBFD() (FRRBFD, *APICallError) {
 			RTTAvgUsec:       nbr.RTTAvg,
 			RTTMaxUsec:       nbr.RTTMax,
 		}
+		if nbr.DetectionMS != nil {
+			p.DetectionSeconds = new(*nbr.DetectionMS / 1000)
+		}
+		if nbr.ActualTransmitMS != nil {
+			p.ActualTransmitSeconds = new(*nbr.ActualTransmitMS / 1000)
+		}
 		if nbr.Downtime != nil {
 			p.HasDowntime = true
 			p.DowntimeSeconds = *nbr.Downtime
@@ -777,6 +793,13 @@ func (c *Client) FetchFRRBFD() (FRRBFD, *APICallError) {
 	// Merge counters into peers slice.
 	for i := range data.Peers {
 		if ctr, found := ctrsMap[data.Peers[i].Peer]; found {
+			// bfdd always returns echo counters, even after echo is
+			// disabled. Ordinary BFD then has a zero transmit interval.
+			// Seamless BFD uses separate keys and has no such indicator.
+			if interval := nbrsMap[data.Peers[i].Peer].EchoTransmitMS; interval != nil && *interval > 0 {
+				data.Peers[i].EchoIn = ctr.EchoIn
+				data.Peers[i].EchoOut = ctr.EchoOut
+			}
 			data.Peers[i].HasCounters = true
 			data.Peers[i].ControlIn = ctr.ControlIn
 			data.Peers[i].ControlOut = ctr.ControlOut

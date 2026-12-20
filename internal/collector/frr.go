@@ -99,6 +99,10 @@ type frrCollector struct {
 
 	// BFD per-peer diagnostic/RTT/down-duration (#484)
 	bfdPeerDiagnosticInfo *prometheus.Desc
+	bfdPeerDetection      *prometheus.Desc
+	bfdPeerActualTransmit *prometheus.Desc
+	bfdPeerEchoIn         *prometheus.Desc
+	bfdPeerEchoOut        *prometheus.Desc
 	bfdPeerRTTMin         *prometheus.Desc
 	bfdPeerRTTAvg         *prometheus.Desc
 	bfdPeerRTTMax         *prometheus.Desc
@@ -370,6 +374,14 @@ func (c *frrCollector) Register(namespace, instanceLabel string, log *slog.Logge
 			"path down, concatenated path down, administratively down, reverse concatenated "+
 			"path down, unknown.",
 		[]string{"peer", "diagnostic", "remote_diagnostic"})
+	c.bfdPeerDetection = buildPrometheusDesc(c.subsystem, "bfd_peer_detection_timeout_seconds",
+		"BFD control detection timeout reported by FRR in seconds", peerOnlyLabels)
+	c.bfdPeerActualTransmit = buildPrometheusDesc(c.subsystem, "bfd_peer_actual_transmit_interval_seconds",
+		"BFD control packet transmit interval after jitter in seconds", peerOnlyLabels)
+	c.bfdPeerEchoIn = buildPrometheusDesc(c.subsystem, "bfd_peer_echo_packets_received_total",
+		"BFD echo packets received while echo is configured", peerOnlyLabels)
+	c.bfdPeerEchoOut = buildPrometheusDesc(c.subsystem, "bfd_peer_echo_packets_sent_total",
+		"BFD echo packets sent while echo is configured", peerOnlyLabels)
 	c.bfdPeerRTTMin = buildPrometheusDesc(c.subsystem, "bfd_peer_rtt_min_microseconds",
 		"Minimum measured BFD round-trip time for this peer, in microseconds. Reads 0 unless "+
 			"both ends support FRR's BFD RTT extension — a legitimate zero, not a fault.",
@@ -486,6 +498,7 @@ func (c *frrCollector) Describe(ch chan<- *prometheus.Desc) {
 		c.bfdPeerUp, c.bfdPeerUptimeSec,
 		c.bfdPeerCtrlIn, c.bfdPeerCtrlOut, c.bfdPeerCtrlRejected,
 		c.bfdPeerSessionUpEvents, c.bfdPeerSessionDnEvents,
+		c.bfdPeerDetection, c.bfdPeerActualTransmit, c.bfdPeerEchoIn, c.bfdPeerEchoOut,
 		c.bfdPeerDiagnosticInfo, c.bfdPeerRTTMin, c.bfdPeerRTTAvg, c.bfdPeerRTTMax,
 		c.bfdPeerDowntimeSec,
 		c.routeCount, c.routeNexthopCount, c.ospfRouteCount, c.ospfv3RouteCount,
@@ -750,6 +763,22 @@ func (c *frrCollector) Update(ctx context.Context, client *opnsense.Client, ch c
 			if peer.UptimeSeconds > 0 {
 				ch <- prometheus.MustNewConstMetric(c.bfdPeerUptimeSec,
 					prometheus.GaugeValue, peer.UptimeSeconds, peer.Peer, c.instance)
+			}
+			if peer.DetectionSeconds != nil {
+				ch <- prometheus.MustNewConstMetric(c.bfdPeerDetection,
+					prometheus.GaugeValue, *peer.DetectionSeconds, peer.Peer, c.instance)
+			}
+			if peer.ActualTransmitSeconds != nil {
+				ch <- prometheus.MustNewConstMetric(c.bfdPeerActualTransmit,
+					prometheus.GaugeValue, *peer.ActualTransmitSeconds, peer.Peer, c.instance)
+			}
+			if peer.EchoIn != nil {
+				ch <- prometheus.MustNewConstMetric(c.bfdPeerEchoIn,
+					prometheus.CounterValue, *peer.EchoIn, peer.Peer, c.instance)
+			}
+			if peer.EchoOut != nil {
+				ch <- prometheus.MustNewConstMetric(c.bfdPeerEchoOut,
+					prometheus.CounterValue, *peer.EchoOut, peer.Peer, c.instance)
 			}
 			if peer.HasCounters {
 				ch <- prometheus.MustNewConstMetric(c.bfdPeerCtrlIn,

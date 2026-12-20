@@ -7,9 +7,9 @@ The `opnsense_instance` label is applied to all metrics.
 
 ## Summary
 
-- **Total metrics:** 1054
-- **Gauges:** 698
-- **Counters:** 353
+- **Total metrics:** 1058
+- **Gauges:** 700
+- **Counters:** 355
 - **Histograms:** 3
 
 ## General
@@ -315,6 +315,10 @@ The `opnsense_instance` label is applied to all metrics.
 | opnsense_frr_bfd_peer_session_up_events_total | Counter | peer | Cumulative BFD session-up events for this peer | --exporter.disable-frr |
 | opnsense_frr_bfd_peer_session_down_events_total | Counter | peer | Cumulative BFD session-down events for this peer | --exporter.disable-frr |
 | opnsense_frr_bfd_peer_diagnostic_info | Gauge | peer, diagnostic, remote_diagnostic | FRR BFD peer diagnostic reason (value is always 1; use labels). diagnostic/remote_diagnostic are FRR's diag2str() enum: ok, control detection time expired, echo function failed, neighbor signaled session down, forwarding plane reset, path down, concatenated path down, administratively down, reverse concatenated path down, unknown. | --exporter.disable-frr |
+| opnsense_frr_bfd_peer_detection_timeout_seconds | Gauge | peer | BFD control detection timeout reported by FRR in seconds | --exporter.disable-frr |
+| opnsense_frr_bfd_peer_actual_transmit_interval_seconds | Gauge | peer | BFD control packet transmit interval after jitter in seconds | --exporter.disable-frr |
+| opnsense_frr_bfd_peer_echo_packets_received_total | Counter | peer | BFD echo packets received while echo is configured | --exporter.disable-frr |
+| opnsense_frr_bfd_peer_echo_packets_sent_total | Counter | peer | BFD echo packets sent while echo is configured | --exporter.disable-frr |
 | opnsense_frr_bfd_peer_rtt_min_microseconds | Gauge | peer | Minimum measured BFD round-trip time for this peer, in microseconds. Reads 0 unless both ends support FRR's BFD RTT extension — a legitimate zero, not a fault. | --exporter.disable-frr |
 | opnsense_frr_bfd_peer_rtt_avg_microseconds | Gauge | peer | Average measured BFD round-trip time for this peer, in microseconds. Reads 0 unless both ends support FRR's BFD RTT extension — a legitimate zero, not a fault. | --exporter.disable-frr |
 | opnsense_frr_bfd_peer_rtt_max_microseconds | Gauge | peer | Maximum measured BFD round-trip time for this peer, in microseconds. Reads 0 unless both ends support FRR's BFD RTT extension — a legitimate zero, not a fault. | --exporter.disable-frr |

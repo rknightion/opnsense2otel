@@ -1299,3 +1299,77 @@ func TestFRRBFDStaticRouteReplay(t *testing.T) {
 	poll(7, 0, one) // backend error envelope
 	poll(8, 1, nil) // endpoint absent
 }
+
+func TestFRRBFDTimingAndEchoReplay(t *testing.T) {
+	var neighbours, counters atomic.Int32
+	fallback := frrCollectorMux(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/quagga/diagnostics/bfdneighbors":
+			neighbours.Add(1)
+			_, _ = w.Write([]byte(`{"response":{
+				"active":{"status":"up","transmit-interval":300,"transmit-interval-actual":275,"detection-timeout":1250,"echo-transmit-interval":50,"rtt-max":550},
+				"down":{"status":"down","downtime":20,"transmit-interval-actual":900,"echo-transmit-interval":0},
+				"legacy":{"status":"up","transmit-interval":300,"echo-transmit-interval":50},
+				"unknown":{"status":"init"}}}`))
+		case "/api/quagga/diagnostics/bfdcounters":
+			if counters.Add(1) == 1 {
+				_, _ = w.Write([]byte(`{"response":{
+					"down":{"echo-packet-input":99,"echo-packet-output":100},
+					"unknown":{"echo-packet-input":0,"echo-packet-output":0},
+					"active":{"echo-packet-input":42,"echo-packet-output":43}}}`))
+				return
+			}
+			// A counter clear keeps the same peer and interval.
+			_, _ = w.Write([]byte(`{"response":{"active":{"echo-packet-input":0,"echo-packet-output":0}}}`))
+		default:
+			fallback.ServeHTTP(w, r)
+		}
+	}))
+	defer server.Close()
+	frr := &frrCollector{subsystem: FRRSubsystem}
+	frr.Register(namespace, "test", promslog.NewNopLogger())
+	exporter := newScrapeTestCollector(t, newCollectorTestClient(t, server), frr)
+	for i, echo := range [][2]float64{{42, 43}, {0, 0}} {
+		exporter.pollOnce(t.Context(), frr)
+		want := map[string]map[string]float64{
+			"detection_timeout_seconds":        {"active": 1.25},
+			"actual_transmit_interval_seconds": {"active": 0.275, "down": 0.9},
+			"echo_packets_received_total":      {"active": echo[0]},
+			"echo_packets_sent_total":          {"active": echo[1]},
+			"rtt_max_microseconds":             {"active": 550, "down": 0, "legacy": 0, "unknown": 0},
+		}
+		for _, view := range []prometheus.Collector{exporter.ScrapeView(t.Context(), nil), exporter.OTLPBaseView()} {
+			ch := make(chan prometheus.Metric)
+			go func() { view.Collect(ch); close(ch) }()
+			got := make(map[string]map[string]float64)
+			for m := range ch {
+				for name := range want {
+					if !hasFqName(m, "opnsense_frr_bfd_peer_"+name) {
+						continue
+					}
+					labels := getMetricLabels(m)
+					if got[name] == nil {
+						got[name] = make(map[string]float64)
+					}
+					if _, dup := got[name][labels["peer"]]; dup || len(labels) != 2 || labels["opnsense_instance"] != "test" {
+						t.Errorf("duplicate or unexpected %s labels %v", name, labels)
+					}
+					var wire dto.Metric
+					if err := m.Write(&wire); err != nil || (wire.Counter != nil) != strings.HasSuffix(name, "_total") {
+						t.Errorf("wrong type for %s: %v, err=%v", name, &wire, err)
+					}
+					got[name][labels["peer"]] = getMetricValue(m)
+				}
+			}
+			for name, peers := range want {
+				if !maps.Equal(got[name], peers) {
+					t.Errorf("poll %d %T %s got %v, want %v", i, view, name, got[name], peers)
+				}
+			}
+		}
+		if neighbours.Load() != int32(i+1) || counters.Load() != int32(i+1) {
+			t.Fatalf("after poll %d, got %d neighbour and %d counter requests", i+1, neighbours.Load(), counters.Load())
+		}
+	}
+}

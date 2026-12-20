@@ -16,11 +16,19 @@
       "kind": "object"
     },
     {
+      "path": "response.*.detection-timeout",
+      "kind": "number"
+    },
+    {
       "path": "response.*.diagnostic",
       "kind": "string"
     },
     {
       "path": "response.*.downtime",
+      "kind": "number"
+    },
+    {
+      "path": "response.*.echo-transmit-interval",
       "kind": "number"
     },
     {
@@ -54,6 +62,10 @@
     {
       "path": "response.*.status",
       "kind": "string"
+    },
+    {
+      "path": "response.*.transmit-interval-actual",
+      "kind": "number"
     },
     {
       "path": "response.*.uptime",
