@@ -7,8 +7,8 @@ The `opnsense_instance` label is applied to all metrics.
 
 ## Summary
 
-- **Total metrics:** 1057
-- **Gauges:** 701
+- **Total metrics:** 1059
+- **Gauges:** 703
 - **Counters:** 353
 - **Histograms:** 3
 
@@ -393,6 +393,8 @@ The `opnsense_instance` label is applied to all metrics.
 | opnsense_firewall_rule_bytes_total | Counter | uuid, description, action, interface, direction, protocol | Total number of bytes matched per firewall rule | --exporter.disable-firewall-rules |
 | opnsense_firewall_rule_states | Gauge | uuid, description, action, interface, direction, protocol | Current number of active states per firewall rule | --exporter.disable-firewall-rules |
 | opnsense_firewall_rule_pf_rules | Gauge | uuid, description, action, interface, direction, protocol | Number of PF rules generated per firewall rule | --exporter.disable-firewall-rules |
+| opnsense_firewall_rule_rules_with_schedule | Gauge | --- | Number of returned firewall rules with a schedule reference when rule details expose schedules. | --exporter.disable-firewall-rules |
+| opnsense_firewall_rule_referenced_schedules | Gauge | --- | Number of distinct schedule names referenced by returned firewall rules when rule details expose schedules. | --exporter.disable-firewall-rules |
 | opnsense_firewall_rule_configured_rules | Gauge | enabled | Number of configured firewall filter rules by enabled state. Only emitted when --exporter.enable-firewall-rules-details is set. | --exporter.disable-firewall-rules |
 
 ## Firmware
