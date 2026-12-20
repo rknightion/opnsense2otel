@@ -432,6 +432,10 @@ services:
       # The web UI served at /. Reads a passive snapshot of the last scrape; it never
       # gathers on its own.
       # ==========================================================================
+      # Expose sampled PF state counts by IP in the Devices tab and its JSON response.
+      # Requires the web console, the Devices tab and the pfTop collector. Makes no
+      # extra firewall requests.
+      # OPN2OTEL_WEB_UI_DEVICE_PF_STATES: "false"
       # Hide the /config page.
       # OPN2OTEL_WEB_UI_DISABLE_CONFIG: "false"
       # Hide the /devices page (exposes MAC/hostname).

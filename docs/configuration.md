@@ -171,6 +171,7 @@ In containers and orchestrated environments, credentials can be read from files:
 | `--web.disable-exporter-metrics` | `OPN2OTEL_DISABLE_EXPORTER_METRICS` | -- | Exclude metrics about the exporter itself (process_*, go_*). |
 | `--web.listen-address` | -- | `:8080` | Addresses on which to expose metrics and web interface. Repeatable for multiple addresses. Examples: `:9100` or `[::1]:9100` for http, `vsock://:9100` for vsock |
 | `--web.telemetry-path` | `OPN2OTEL_WEB_TELEMETRY_PATH` | `/metrics` | Path under which to expose metrics. |
+| `--web.ui-device-pf-states` | `OPN2OTEL_WEB_UI_DEVICE_PF_STATES` | `false` | Expose sampled PF state counts by IP in the Devices tab and its JSON response. Requires the web console, the Devices tab and the pfTop collector. Makes no extra firewall requests. |
 | `--web.ui-disable-config` | `OPN2OTEL_WEB_UI_DISABLE_CONFIG` | `false` | Hide the /config page. |
 | `--web.ui-disable-devices` | `OPN2OTEL_WEB_UI_DISABLE_DEVICES` | `false` | Hide the /devices page (exposes MAC/hostname). |
 | `--web.ui-enabled` | `OPN2OTEL_WEB_UI_ENABLED` | `false` | Serve the operator console at / (else the minimal landing page). |
@@ -913,6 +914,7 @@ Every flag the exporter accepts, generated from the binary's own flag definition
 | `--web.disable-exporter-metrics` | `OPN2OTEL_DISABLE_EXPORTER_METRICS` | -- | Exclude metrics about the exporter itself (process_*, go_*). |
 | `--web.listen-address` | -- | `:8080` | Addresses on which to expose metrics and web interface. Repeatable for multiple addresses. Examples: `:9100` or `[::1]:9100` for http, `vsock://:9100` for vsock |
 | `--web.telemetry-path` | `OPN2OTEL_WEB_TELEMETRY_PATH` | `/metrics` | Path under which to expose metrics. |
+| `--web.ui-device-pf-states` | `OPN2OTEL_WEB_UI_DEVICE_PF_STATES` | `false` | Expose sampled PF state counts by IP in the Devices tab and its JSON response. Requires the web console, the Devices tab and the pfTop collector. Makes no extra firewall requests. |
 | `--web.ui-disable-config` | `OPN2OTEL_WEB_UI_DISABLE_CONFIG` | `false` | Hide the /config page. |
 | `--web.ui-disable-devices` | `OPN2OTEL_WEB_UI_DISABLE_DEVICES` | `false` | Hide the /devices page (exposes MAC/hostname). |
 | `--web.ui-enabled` | `OPN2OTEL_WEB_UI_ENABLED` | `false` | Serve the operator console at / (else the minimal landing page). |

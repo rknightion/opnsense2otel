@@ -71,6 +71,7 @@ type Deps struct {
 	Cache           func() []opnsense.CacheEntryView
 	EffectiveConfig func() []options.ConfigSection
 	Devices         func(ctx context.Context) (DeviceReport, error)
+	DevicePFStates  func() (time.Time, func(string) (int, bool))
 	// LogThroughput returns the log-shipping pipeline's process-lifetime totals of
 	// records confirmed exported and records lost (logship.Throughput). It is nil
 	// when --logs.enabled is off, which is how the console knows there is no emit
@@ -89,14 +90,16 @@ type Deps struct {
 // The fetch/merge/OUI logic that populates it is owned by the devices lane
 // (Task 8); the types are frozen here because Deps.Devices references them.
 type DeviceReport struct {
-	Devices   []DeviceRow
-	Generated time.Time
+	Devices       []DeviceRow
+	Generated     time.Time
+	PFStateSample *time.Time `json:",omitempty"`
 }
 
 // DeviceRow is one merged ARP/DHCP device entry. Expiry is populated for ARP
 // rows only; Hostname is absent for DHCPv6.
 type DeviceRow struct {
 	IP, MAC, Hostname, Interface, Expiry, Manufacturer, Source string
+	PFStates                                                   *int `json:",omitempty"`
 }
 
 // Server owns the resolved Deps and serves the console's HTTP handlers.
@@ -273,6 +276,7 @@ func (s *Server) pageView() view {
 		Data:           s.snapshot(),
 		DisableConfig:  s.deps.DisableConfig,
 		DisableDevices: s.deps.DisableDevices,
+		ShowDevicePF:   s.deps.DevicePFStates != nil,
 	}
 	if v.RefreshMs <= 0 {
 		v.RefreshMs = 5000
