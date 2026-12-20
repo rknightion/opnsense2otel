@@ -130,6 +130,8 @@ type Deps struct {
 	// --logs.<recv>.debug-capture is on; a nil *capture.Capturer is a safe no-op, so
 	// receivers may hold and call it unconditionally.
 	DebugCapture *capture.Capturer
+	// queueNow overrides the exporter clock for queue admission and observation.
+	queueNow func() time.Time
 }
 
 // SourceFactory builds a Source from shared dependencies, or returns (nil, nil)

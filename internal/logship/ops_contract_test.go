@@ -222,6 +222,7 @@ func logMetricDispositions() map[string]string {
 		"opnsense_exporter_logs_queue_length":                          "dashboard",
 		"opnsense_exporter_logs_queue_capacity":                        "dashboard",
 		"opnsense_exporter_logs_queue_bytes":                           "dashboard",
+		"opnsense_exporter_logs_queue_oldest_age_seconds":              "dashboard",
 		"opnsense_exporter_logs_queue_max_bytes":                       "dashboard",
 		"opnsense_exporter_logs_possible_gap_total":                    "dashboard",
 		"opnsense_exporter_logs_resource_capped_total":                 "dashboard",

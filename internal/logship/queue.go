@@ -1,6 +1,9 @@
 package logship
 
-import "sync"
+import (
+	"sync"
+	"time"
+)
 
 // Record-size accounting (#318).
 //
@@ -14,9 +17,8 @@ import "sync"
 //
 // It is a deliberate ESTIMATE of retained heap, not an exact sizeof:
 //   - the payload bytes are exact (body, source name, attribute keys and values);
-//   - recordEntryOverheadBytes covers the fixed struct cost that travels with every
-//     queued record (Record + Entry headers, the time.Time, the string headers, the
-//     queue slot itself);
+//   - recordEntryOverheadBytes covers the queue slot and its Entry and Record,
+//     including the event and admission timestamps and the string headers;
 //   - recordAttrOverheadBytes covers per-attribute map-bucket and string-header cost.
 //
 // Both constants are round, conservative numbers: the point is that a byte budget
@@ -89,6 +91,7 @@ type boundedQueue struct {
 	bytes    int
 	closed   bool
 	onDrop   func(e Entry)
+	now      func() time.Time
 }
 
 // newBoundedQueue builds a count-bounded queue with no byte budget. Kept for the
@@ -113,30 +116,33 @@ func newBoundedQueueBytes(capacity, maxBytes int, onDrop func(e Entry)) *bounded
 		cap:      capacity,
 		maxBytes: maxBytes,
 		onDrop:   onDrop,
+		now:      time.Now,
 	}
 	q.cond = sync.NewCond(&q.mu)
 	return q
 }
 
 // push appends e, dropping the oldest entries (and counting each via onDrop) until
-// the queue is within BOTH the count cap and the byte budget. Pushing to a closed
-// queue is a no-op.
+// the queue is within BOTH the count cap and the byte budget. It returns the
+// admission time, or false if the queue is already closed.
 //
 // The byte check runs AFTER the append, so an entry that on its own exceeds the
 // whole budget is admitted and then immediately evicted — dropped and counted like
 // any other overflow rather than silently ignored or left to wedge the queue. In
 // production --logs.max-record-bytes rejects such a record at ingest before it ever
 // gets here (see pipeline.enqueue), so this is the backstop for maxRecordBytes=0.
-func (q *boundedQueue) push(e Entry) {
+func (q *boundedQueue) push(e Entry) (time.Time, bool) {
 	size := recordBytes(e.Record)
 	q.mu.Lock()
 	if q.closed {
 		q.mu.Unlock()
-		return
+		return time.Time{}, false
 	}
 	for len(q.buf) >= q.cap {
 		q.evictOldestLocked()
 	}
+	// Stamp inside the queue lock so concurrent producers are timed in FIFO order.
+	e.Received = q.now()
 	q.buf = append(q.buf, queuedEntry{entry: e, size: size})
 	q.bytes += size
 	for q.maxBytes > 0 && q.bytes > q.maxBytes && len(q.buf) > 0 {
@@ -144,6 +150,7 @@ func (q *boundedQueue) push(e Entry) {
 	}
 	q.cond.Signal()
 	q.mu.Unlock()
+	return e.Received, true
 }
 
 // evictOldestLocked removes the head entry, returns its bytes to the budget and
@@ -269,4 +276,16 @@ func (q *boundedQueue) queuedBytes() int {
 	n := q.bytes
 	q.mu.Unlock()
 	return n
+}
+
+// oldestAgeSeconds reports the age of the queue head. Eviction and drain already
+// remove that entry from the buffer. An empty buffer reports zero, including
+// when the emitter still holds records for export or retry.
+func (q *boundedQueue) oldestAgeSeconds() float64 {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.buf) == 0 {
+		return 0
+	}
+	return max(0, q.now().Sub(q.buf[0].entry.Received).Seconds())
 }

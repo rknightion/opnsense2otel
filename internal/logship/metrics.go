@@ -90,6 +90,7 @@ type metrics struct {
 	queueCapacity  prometheus.Gauge       // logs_queue_capacity
 	queueBytes     prometheus.GaugeFunc   // logs_queue_bytes
 	queueMaxBytes  prometheus.Gauge       // logs_queue_max_bytes
+	queueOldestAge prometheus.GaugeFunc   // logs_queue_oldest_age_seconds
 	possibleGap    *prometheus.CounterVec // logs_possible_gap_total{source}
 	resourceCapped prometheus.Counter     // logs_resource_capped_total
 }
@@ -113,20 +114,19 @@ type sourceNames struct {
 	gap []string
 }
 
-// queueBounds carries the queue's two bounds and the two lazy samplers that report
-// its current occupancy against them. It is a struct rather than four positional
-// arguments because the count pair and the byte pair are trivially transposable at a
-// call site, and swapping them would silently publish a capacity as a byte budget.
+// queueBounds carries the queue's two bounds and lazy samplers for current occupancy
+// and age. Named fields keep the record-count and byte-budget values distinct.
 type queueBounds struct {
-	capacity int            // record-count cap (--logs.buffer-size)
-	maxBytes int            // aggregate byte budget (--logs.buffer-max-bytes), 0 = disabled
-	length   func() float64 // current queued record count
-	bytes    func() float64 // current estimated queued bytes
+	capacity  int            // record-count cap (--logs.buffer-size)
+	maxBytes  int            // aggregate byte budget (--logs.buffer-max-bytes), 0 = disabled
+	length    func() float64 // current queued record count
+	bytes     func() float64 // current estimated queued bytes
+	oldestAge func() float64 // seconds since admission of the queue head
 }
 
 // newMetrics constructs and registers the pipeline self-metrics on reg, then
-// pre-initialises the labelled counters named by names to zero. The occupancy
-// samplers on q are read lazily by the queue_length / queue_bytes GaugeFuncs.
+// pre-initialises the labelled counters named by names to zero. GaugeFuncs read
+// queue occupancy and age when the registry gathers them.
 func newMetrics(reg prometheus.Registerer, q queueBounds, names sourceNames) *metrics {
 	const ns = "opnsense_exporter"
 	// A GaugeFunc panics on Gather if its sampler is nil, which would turn a caller
@@ -137,6 +137,9 @@ func newMetrics(reg prometheus.Registerer, q queueBounds, names sourceNames) *me
 	}
 	if q.bytes == nil {
 		q.bytes = func() float64 { return 0 }
+	}
+	if q.oldestAge == nil {
+		q.oldestAge = func() float64 { return 0 }
 	}
 	m := &metrics{
 		shipped: prometheus.NewCounterVec(prometheus.CounterOpts{
@@ -264,13 +267,18 @@ func newMetrics(reg prometheus.Registerer, q queueBounds, names sourceNames) *me
 			"against logs_queue_max_bytes: this can be at its budget while logs_queue_length is " +
 			"nowhere near capacity, which is exactly the case the record count cannot see.",
 	}, q.bytes)
+	m.queueOldestAge = prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+		Namespace: ns, Name: "logs_queue_oldest_age_seconds",
+		Help: "Seconds since local admission of the oldest record still in the log-shipping queue. " +
+			"Zero when the queue is empty. Excludes batches already taken for export or retry.",
+	}, q.oldestAge)
 
 	m.queueCapacity.Set(float64(q.capacity))
 	m.queueMaxBytes.Set(float64(q.maxBytes))
 	reg.MustRegister(
 		m.shipped, m.dropped, m.shipErrors, m.pollErrors,
 		m.lastReceived, m.lastExported, m.queueLength, m.queueCapacity, m.possibleGap,
-		m.resourceCapped, m.queueBytes, m.queueMaxBytes,
+		m.resourceCapped, m.queueBytes, m.queueMaxBytes, m.queueOldestAge,
 	)
 	m.preInit(names)
 	setActivePossibleGapVec(m.possibleGap)
