@@ -7,8 +7,8 @@ The `opnsense_instance` label is applied to all metrics.
 
 ## Summary
 
-- **Total metrics:** 1054
-- **Gauges:** 698
+- **Total metrics:** 1055
+- **Gauges:** 699
 - **Counters:** 353
 - **Histograms:** 3
 
