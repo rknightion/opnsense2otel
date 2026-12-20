@@ -260,11 +260,11 @@ Profiles are tagged with `instance` (the resolved instance label) and `version`.
 
 ## OTLP metrics export
 
-In addition to the `/metrics` pull endpoint, the exporter can **push** the exact
-same metrics to an OpenTelemetry (OTLP) endpoint. A Prometheus-bridge producer reads
-the existing registry on each export tick, so OTLP metric names, labels and values
-are identical to what `/metrics` exposes (no native renaming) - existing dashboards
-keep working against either backend. Export is **disabled by default** and activates
+In addition to the `/metrics` pull endpoint, the exporter can **push** metrics to an
+OpenTelemetry (OTLP) endpoint. A Prometheus-bridge producer reads the existing registry
+on each export tick, preserving metric names, labels and values without native renaming.
+OTLP also includes a synthetic liveness gauge described in [Telemetry](telemetry.md).
+Export is **disabled by default** and activates
 only when `--otlp.enabled` (env `OPN2OTEL_OTLP_ENABLED`) is set. The pull
 endpoint is unaffected whether or not OTLP is enabled.
 
