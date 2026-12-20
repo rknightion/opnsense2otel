@@ -293,3 +293,45 @@ class Leases4Controller extends LeasesController {}
     assert [(row["path"], row["methods"]) for row in rows] == [
         ("api/core/firmware/status", ["POST"])
     ]
+
+
+def test_partial_contract_parse_is_not_a_deletion(tmp_path):
+    firmware = Path(_controller_dir(tmp_path, "Core"), "FirmwareController.php")
+    for declaration in (
+        "private ! function infoAction() {}",
+        "#[Example] public function infoAction() {}",
+    ):
+        firmware.write_text(f"""<?php
+class FirmwareController {{
+    {declaration}
+    public function statusAction() {{}}
+}}
+""")
+        result = _run_extract(tmp_path, check=False)
+        assert result.returncode == 1, declaration
+        assert "failed to parse" in result.stderr and firmware.name in result.stderr
+        assert not result.stdout
+
+
+def test_lease_inheritance_uses_resolved_class(tmp_path):
+    kea = _controller_dir(tmp_path, "Kea")
+    Path(kea, "LeasesController.php").write_text(r"""<?php
+namespace OPNsense\Kea\Api;
+abstract class LeasesController {
+    public function searchAction() { $key = fn($value) => $value; }
+}
+""")
+    child = Path(kea, "Leases4Controller.php")
+    route = ["api/kea/leases4/search"]
+    for imports, parent, expected in (
+        ("use LeasesController;", "LeasesController", []),
+        ("", r"\OPNsense\Kea\Api\LeasesController", route),
+        (r"use OPNsense\Kea\Api\LeasesController as Base;", "Base", route),
+    ):
+        child.write_text(rf"""<?php
+namespace OPNsense\Kea\Api;
+{imports}
+class Leases4Controller extends {parent} {{}}
+""")
+        rows = json.loads(_run_extract(tmp_path).stdout)
+        assert [row["path"] for row in rows] == expected, parent
