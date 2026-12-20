@@ -860,6 +860,12 @@ labels are listed exactly below; `source`, `reason`, `stage`, `table`, `receiver
   record depth and configured record-count capacity; `opnsense_exporter_logs_queue_bytes`
   / `opnsense_exporter_logs_queue_max_bytes` are retained bytes and the aggregate byte
   budget (a max of 0 disables the byte bound).
+- `opnsense_exporter_logs_queue_oldest_age_seconds` - seconds since the oldest
+  waiting record entered the shared queue, measured on the exporter clock. The
+  gauge is zero when the queue is empty and excludes batches already taken for
+  export or retry. You can spot a growing wait even while batches are still
+  being acknowledged. Grafana shows this beside queue depth and bytes in the
+  Log Shipping tab.
 - `opnsense_exporter_logs_parse_errors_total{source,stage}` - lines that failed to
   parse. Its closed stages are syslog `envelope` and Zenarmor `bulk` / `document`.
   These are **not** dropped: they ship with their raw body, so this counts fidelity
