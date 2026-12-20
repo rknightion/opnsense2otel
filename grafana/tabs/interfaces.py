@@ -427,8 +427,20 @@ def build(b: Builder):
     )
 
     # ---- Row 9: Diagnostics (#375) ------------------------------------------
-    # Both panels are diagnostic, not alerting: no default alert rule for either
-    # metric (there is no live non-zero baseline yet to threshold against).
+    ipv6_states = b.ts(
+        "IPv6 Address Flags",
+        [(sel("opnsense_interfaces_ipv6_addresses"), "{{device}} {{state}}")],
+        unit="short",
+        decimals=0,
+        w=24,
+        h=8,
+        desc="Requires --collector.interface-ipv6-states. Shows all devices on the selected "
+        "firewalls, including those missing from the device picker. The device and interface "
+        "pickers do not filter this panel. Counts include link-local addresses. "
+        "Flags can overlap, so do not sum them. "
+        "Deprecated addresses may still work. A missing series means the flag count is "
+        "unknown or the device has no IPv6 addresses.",
+    )
     unknown_protocol_packets = b.ts(
         "Unknown Protocol Packets",
         [
@@ -686,7 +698,7 @@ def build(b: Builder):
                 ],
                 present="has_sfp",
             ),
-            b.row("Diagnostics", [unknown_protocol_packets, attach_or_reset_age]),
+            b.row("Diagnostics", [unknown_protocol_packets, attach_or_reset_age, ipv6_states]),
             b.row(
                 "Address-Family Split & Output Drops",
                 [addr_family_pkts, addr_family_bytes, oqdrops],
