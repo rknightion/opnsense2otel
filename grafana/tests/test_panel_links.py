@@ -33,7 +33,7 @@ ALERTS_DIR = GRAFANA_DIR / "alerts"
 sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
-import build_rules  # noqa: E402
+import build_rules
 
 OPS_FOLDER = "opnsense2otel-alerts"
 HEALTH_FOLDER = "opnsense2otel-health-alerts"
@@ -142,10 +142,10 @@ class PanelLinkTest(unittest.TestCase):
                     break
             if ambiguous:
                 break
-        self.assertIsNotNone(
-            ambiguous,
-            "no duplicate panel title on either dashboard — this test needs one to be meaningful",
-        )
+        if ambiguous is None:
+            self.fail(
+                "no duplicate panel title on either dashboard — this test needs one to be meaningful"
+            )
         with self.assertRaises(ValueError):
             build_rules.panel_ref(ambiguous, False)
 

@@ -40,8 +40,8 @@ just setup
 | `just test` | Run the full Go suite under the race detector |
 | `just fmt` | Rewrite Go, justfile and project Python formatting |
 | `just lint` | Run the pinned Go linter without writing files |
-| `just python-lint` | Run Ruff on the Python helpers in `scripts/` and `tools/` |
-| `just typecheck` | Type-check the Python helpers in `scripts/` and `tools/` |
+| `just python-lint` | Run Ruff on all repository-owned Python (including Grafana, excluding firewall companions) |
+| `just typecheck` | Type-check all repository-owned Python (including Grafana, excluding firewall companions) |
 | `just check` | Run the bare-toolchain pre-commit gate |
 | `just ci` | Add the Docker and cross-compilation CI legs when those prerequisites are available |
 | `just sync-vendor` | `go mod tidy && go mod vendor` |

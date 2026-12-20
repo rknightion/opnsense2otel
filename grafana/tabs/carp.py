@@ -17,9 +17,8 @@ The tab itself is gated on has_carp; the VIP detail row is additionally gated
 on has_carp_vips, and the transition-event row on has_log_events_carp.
 """
 
-from builder import Builder, RATE, sel, YESNO
+from builder import RATE, YESNO, Builder, sel
 from uids import to_tab
-
 
 # Custom mappings for CARP allow and VIP status.
 _CARP_ALLOW = {
@@ -158,8 +157,10 @@ def build(b: Builder):
         "CARP Transition Events",
         [
             (
-                f"sum by (opnsense_instance, event, from, to, interface, vhid) "
-                f"(rate({sel('opnsense_log_events_carp_total')}[{RATE}]))",
+                (
+                    f"sum by (opnsense_instance, event, from, to, interface, vhid) "
+                    f"(rate({sel('opnsense_log_events_carp_total')}[{RATE}]))"
+                ),
                 "{{event}} {{from}}->{{to}} {{interface}} vhid={{vhid}}",
             )
         ],

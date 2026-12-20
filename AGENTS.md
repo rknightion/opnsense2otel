@@ -56,8 +56,8 @@ CI runs `just …` on the PR; run one test or package locally.
 ## Python tooling
 
 Run local Python helpers through `uv run --locked python` from this project. uv selects
-Python 3.15 from `.python-version`. Grafana Python is format-checked on the same interpreter;
-`just python-lint` and `just typecheck` currently gate the helpers in `scripts/` and `tools/`.
+Python 3.15 from `.python-version`. Ruff and ty discover repository-owned Python from the root,
+including Grafana. The ty search path mirrors the alert tests' imports from `grafana/alerts/`.
 
 The files in `deploy/textfile/` are a separate runtime boundary. The deployed companions
 use the firewall's own FreeBSD Python, not the development lockfile or its Python floor.

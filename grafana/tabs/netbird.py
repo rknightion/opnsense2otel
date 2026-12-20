@@ -11,7 +11,7 @@ netbirdio/netbird's client/status/status.go — no enrolled netbird network was
 available to observe them live (#211).
 """
 
-from builder import Builder, sel, grp, epoch_ms, RATE, RUNSTOP, CONNDISC
+from builder import CONNDISC, RATE, RUNSTOP, Builder, epoch_ms, grp, sel
 
 
 def build(b: Builder):

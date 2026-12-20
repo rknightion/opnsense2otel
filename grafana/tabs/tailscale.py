@@ -6,7 +6,7 @@ Complementary to tailscale2otel (fleet/control-plane — including peer
 from local WireGuard handshakes.
 """
 
-from builder import Builder, sel, grp, epoch_ms, RATE, RUNSTOP, YESNO
+from builder import RATE, RUNSTOP, YESNO, Builder, epoch_ms, grp, sel
 
 
 def build(b: Builder):

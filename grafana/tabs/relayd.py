@@ -9,7 +9,7 @@ gauges (instantaneous 0/1 health + an availability percentage); there are no
 _total counters here.
 """
 
-from builder import Builder, sel, UPDOWN
+from builder import UPDOWN, Builder, sel
 
 
 def build(b: Builder):

@@ -26,7 +26,8 @@ Rows:
     9. ISC DHCPv6 details    — gated has_dhcpv6_details: dhcpv6_lease_info table
 """
 
-from builder import Builder, sel, epoch_ms, RUNSTOP
+from builder import RUNSTOP, Builder, epoch_ms, sel
+
 from tabs import log_events
 
 
@@ -110,9 +111,11 @@ def build(b: Builder):
         "Dnsmasq Pool Utilization %",
         [
             (
-                f"100 * {sel('opnsense_dnsmasq_leases_by_interface')} "
-                f"/ on(interface, opnsense_instance) "
-                f"{sel('opnsense_dnsmasq_pool_size')}",
+                (
+                    f"100 * {sel('opnsense_dnsmasq_leases_by_interface')} "
+                    f"/ on(interface, opnsense_instance) "
+                    f"{sel('opnsense_dnsmasq_pool_size')}"
+                ),
                 "{{interface}}",
             )
         ],
@@ -309,15 +312,19 @@ def build(b: Builder):
         "Kea Pool Utilization % by Interface",
         [
             (
-                f"100 * {sel('opnsense_kea_dhcp4_leases_by_interface')} "
-                f"/ on(interface, opnsense_instance) group_left() "
-                f"sum by(interface, opnsense_instance)({sel('opnsense_kea_dhcp4_pool_size')})",
+                (
+                    f"100 * {sel('opnsense_kea_dhcp4_leases_by_interface')} "
+                    f"/ on(interface, opnsense_instance) group_left() "
+                    f"sum by(interface, opnsense_instance)({sel('opnsense_kea_dhcp4_pool_size')})"
+                ),
                 "v4 {{interface}}",
             ),
             (
-                f"100 * {sel('opnsense_kea_dhcp6_leases_by_interface')} "
-                f"/ on(interface, opnsense_instance) group_left() "
-                f"sum by(interface, opnsense_instance)({sel('opnsense_kea_dhcp6_pool_size')})",
+                (
+                    f"100 * {sel('opnsense_kea_dhcp6_leases_by_interface')} "
+                    f"/ on(interface, opnsense_instance) group_left() "
+                    f"sum by(interface, opnsense_instance)({sel('opnsense_kea_dhcp6_pool_size')})"
+                ),
                 "v6 {{interface}}",
             ),
         ],
@@ -354,15 +361,19 @@ def build(b: Builder):
         "Kea Pool Utilization % by Subnet",
         [
             (
-                f"100 * {sel('opnsense_kea_dhcp4_pool_used')} "
-                f"/ on(subnet, opnsense_instance) "
-                f"{sel('opnsense_kea_dhcp4_pool_size')}",
+                (
+                    f"100 * {sel('opnsense_kea_dhcp4_pool_used')} "
+                    f"/ on(subnet, opnsense_instance) "
+                    f"{sel('opnsense_kea_dhcp4_pool_size')}"
+                ),
                 "v4 {{subnet}}",
             ),
             (
-                f"100 * {sel('opnsense_kea_dhcp6_pool_used')} "
-                f"/ on(subnet, opnsense_instance) "
-                f"{sel('opnsense_kea_dhcp6_pool_size')}",
+                (
+                    f"100 * {sel('opnsense_kea_dhcp6_pool_used')} "
+                    f"/ on(subnet, opnsense_instance) "
+                    f"{sel('opnsense_kea_dhcp6_pool_size')}"
+                ),
                 "v6 {{subnet}}",
             ),
         ],
@@ -623,12 +634,18 @@ def build(b: Builder):
     # which detail collector supplied each row. ISC lease_info is deliberately not
     # included: its value is always 1 and carries no expiry timestamp.
     lease_days_by_backend = [
-        f"label_replace(({sel('opnsense_dnsmasq_lease_info')} - time()) / 86400, "
-        '"backend", "dnsmasq", "address", ".*")',
-        f"label_replace(({sel('opnsense_kea_dhcp4_lease_info')} - time()) / 86400, "
-        '"backend", "kea4", "address", ".*")',
-        f"label_replace(({sel('opnsense_kea_dhcp6_lease_info')} - time()) / 86400, "
-        '"backend", "kea6", "address", ".*")',
+        (
+            f"label_replace(({sel('opnsense_dnsmasq_lease_info')} - time()) / 86400, "
+            '"backend", "dnsmasq", "address", ".*")'
+        ),
+        (
+            f"label_replace(({sel('opnsense_kea_dhcp4_lease_info')} - time()) / 86400, "
+            '"backend", "kea4", "address", ".*")'
+        ),
+        (
+            f"label_replace(({sel('opnsense_kea_dhcp6_lease_info')} - time()) / 86400, "
+            '"backend", "kea6", "address", ".*")'
+        ),
     ]
     lease_days = " or ".join(lease_days_by_backend)
     lease_near_expiry_expr = f"(({lease_days}) >= 0) and (({lease_days}) < 1)"

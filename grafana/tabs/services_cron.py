@@ -21,7 +21,7 @@ Covers all metrics across four rows:
     • dyndns_service_running stat (RUNSTOP)
 """
 
-from builder import Builder, sel, epoch_ms, RUNSTOP
+from builder import RUNSTOP, Builder, epoch_ms, sel
 
 
 def build(b: Builder):

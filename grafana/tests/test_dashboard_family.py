@@ -20,12 +20,13 @@ that can be *confidently wrong* after a split:
 import sys
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-import uids  # noqa: E402
+import build_dashboard
+import uids
 
 
 def leaf_titles(builder):
@@ -82,7 +83,7 @@ class FamilyShapeTest(unittest.TestCase):
     # "Overview" is the one title both dashboards carry, and it is deliberate: each
     # answers "what should I look at first" for its own reader. Every other leaf title
     # is unique across the family, which is what stops a tab being built twice.
-    SHARED_LEAF_TITLES = {"Overview"}
+    SHARED_LEAF_TITLES: ClassVar[set[str]] = {"Overview"}
 
     def test_no_leaf_tab_appears_on_both_dashboards(self):
         seen = {}
@@ -108,12 +109,14 @@ class FamilyShapeTest(unittest.TestCase):
         """
         _, main = self.by_uid[uids.MAIN_UID]
         _, health = self.by_uid[uids.HEALTH_UID]
-        overview = [t for t in main.tabs if t["spec"]["title"] == "Overview"][0]
-        row = [
+        overview_tabs = [t for t in main.tabs if t["spec"]["title"] == "Overview"]
+        overview = overview_tabs[0]
+        exporter_health_rows = [
             r
             for r in overview["spec"]["layout"]["spec"]["rows"]
             if r["spec"]["title"] == "Exporter Health"
-        ][0]
+        ]
+        row = exporter_health_rows[0]
         summary = {
             item["spec"]["element"]["name"] for item in row["spec"]["layout"]["spec"]["items"]
         }
@@ -220,12 +223,14 @@ class MainKeepsAHealthSummaryTest(unittest.TestCase):
 
     def test_the_summary_row_is_small(self):
         """A summary, not a second Diagnostics tab."""
-        overview = [t for t in self.main.tabs if t["spec"]["title"] == "Overview"][0]
-        row = [
+        overview_tabs = [t for t in self.main.tabs if t["spec"]["title"] == "Overview"]
+        overview = overview_tabs[0]
+        exporter_health_rows = [
             r
             for r in overview["spec"]["layout"]["spec"]["rows"]
             if r["spec"]["title"] == "Exporter Health"
-        ][0]
+        ]
+        row = exporter_health_rows[0]
         n = len(row["spec"]["layout"]["spec"]["items"])
         self.assertLessEqual(
             n,

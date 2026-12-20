@@ -25,7 +25,7 @@ server_zone_cache_responses_total, so that row hides independently of the
 rest of the tab.
 """
 
-from builder import Builder, sel, epoch_ms, RATE, RUNSTOP, DOWNUP
+from builder import DOWNUP, RATE, RUNSTOP, Builder, epoch_ms, sel
 
 
 def build(b: Builder):
@@ -252,8 +252,10 @@ def build(b: Builder):
         "Upstream Server Avg Request Time",
         [
             (
-                f"rate({sel('opnsense_nginx_upstream_server_request_seconds_total')}[{RATE}])"
-                f" / rate({sel('opnsense_nginx_upstream_server_requests_total')}[{RATE}])",
+                (
+                    f"rate({sel('opnsense_nginx_upstream_server_request_seconds_total')}[{RATE}])"
+                    f" / rate({sel('opnsense_nginx_upstream_server_requests_total')}[{RATE}])"
+                ),
                 "{{upstream}}/{{server}}",
             )
         ],
@@ -268,8 +270,10 @@ def build(b: Builder):
         "Upstream Server Avg Response Time",
         [
             (
-                f"rate({sel('opnsense_nginx_upstream_server_response_seconds_total')}[{RATE}])"
-                f" / rate({sel('opnsense_nginx_upstream_server_requests_total')}[{RATE}])",
+                (
+                    f"rate({sel('opnsense_nginx_upstream_server_response_seconds_total')}[{RATE}])"
+                    f" / rate({sel('opnsense_nginx_upstream_server_requests_total')}[{RATE}])"
+                ),
                 "{{upstream}}/{{server}}",
             )
         ],
@@ -319,8 +323,10 @@ def build(b: Builder):
         "Server Zone Avg Request Time",
         [
             (
-                f"rate({sel('opnsense_nginx_server_zone_request_seconds_total')}[{RATE}])"
-                f" / rate({sel('opnsense_nginx_server_zone_requests_total')}[{RATE}])",
+                (
+                    f"rate({sel('opnsense_nginx_server_zone_request_seconds_total')}[{RATE}])"
+                    f" / rate({sel('opnsense_nginx_server_zone_requests_total')}[{RATE}])"
+                ),
                 "{{zone}}",
             )
         ],

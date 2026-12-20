@@ -24,7 +24,7 @@ Rows:
                          buffer size gauges ts (always visible — core endpoint)
 """
 
-from builder import Builder, sel, grp, RATE
+from builder import RATE, Builder, grp, sel
 
 
 def build(b: Builder):

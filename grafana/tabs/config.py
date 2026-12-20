@@ -2,7 +2,6 @@
 
 from builder import Builder, loki_grp, loki_sel
 
-
 # The selector uses only the two deliberately indexable stream labels. Family,
 # sequence and entity identity remain structured metadata, then the body parser
 # exposes the v1 JSON envelope as table fields.
@@ -60,10 +59,12 @@ def build(b: Builder):
     devices = b.loki_table(
         "Device Inventory Snapshots",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('device')} "
-            f"(last_over_time({DEVICE_SNAPSHOTS} "
-            '| label_format device="{{.entity_hostname}} / {{.entity_mac}} / {{.entity_ips}}" '
-            "| unwrap snapshot_seq [$__range])))"
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('device')} "
+                f"(last_over_time({DEVICE_SNAPSHOTS} "
+                '| label_format device="{{.entity_hostname}} / {{.entity_mac}} / {{.entity_ips}}" '
+                "| unwrap snapshot_seq [$__range])))"
+            )
         ],
         field_title="Hostname / MAC / IPs",
         sort_by="Total",

@@ -23,7 +23,7 @@ Two things a reader has to know, both stated on the panels themselves:
     forbids summing them. Queries here aggregate BY source rather than over it.
 """
 
-from builder import Builder, sel, grp, RATE
+from builder import RATE, Builder, grp, sel
 
 # Aggregating by source rather than over it is the whole point — see the module
 # docstring and tabs/flow.py, which holds the same constant for the same reason.
@@ -52,8 +52,10 @@ def build(b: Builder):
         "__other__ Share of Total Bytes",
         [
             (
-                f"sum {grp(BY_SOURCE)} (rate({other_bytes}[{RATE}])) "
-                f"/ clamp_min(sum {grp(BY_SOURCE)} (rate({all_bytes}[{RATE}])), 1)",
+                (
+                    f"sum {grp(BY_SOURCE)} (rate({other_bytes}[{RATE}])) "
+                    f"/ clamp_min(sum {grp(BY_SOURCE)} (rate({all_bytes}[{RATE}])), 1)"
+                ),
                 "{{source}}",
             )
         ],
@@ -295,8 +297,10 @@ def build(b: Builder):
             # inside it and more is worth recovering; misses spread evenly across every
             # WAN say the remainder is structural and the mechanism is done.
             (
-                f"sum {grp('interface')} (rate("
-                f"{sel('opnsense_flow_policy_route_refused_total', 'reason="no_state"')}[{RATE}]))",
+                (
+                    f"sum {grp('interface')} (rate("
+                    f"{sel('opnsense_flow_policy_route_refused_total', 'reason="no_state"')}[{RATE}]))"
+                ),
                 "no_state by attributed iface: {{interface}}",
             ),
             (f"sum {grp('kind')} ({sel('opnsense_flow_pf_state_entries')})", "pf states: {{kind}}"),
@@ -390,8 +394,10 @@ def build(b: Builder):
         "NAT-Pair Unpaired Share",
         [
             (
-                f"sum {grp()} (rate({nat_unpaired}[{RATE}])) "
-                f"/ clamp_min(sum {grp()} (rate({nat_decided}[{RATE}])), 0.0001)",
+                (
+                    f"sum {grp()} (rate({nat_unpaired}[{RATE}])) "
+                    f"/ clamp_min(sum {grp()} (rate({nat_decided}[{RATE}])), 0.0001)"
+                ),
                 "unpaired share",
             )
         ],
@@ -532,8 +538,10 @@ def build(b: Builder):
         "GeoIP Lookups",
         [
             (
-                f"sum {grp('database', 'result')} "
-                f"(rate({sel('opnsense_flow_geoip_lookups_total')}[{RATE}]))",
+                (
+                    f"sum {grp('database', 'result')} "
+                    f"(rate({sel('opnsense_flow_geoip_lookups_total')}[{RATE}]))"
+                ),
                 "{{database}} {{result}}",
             ),
             (
@@ -564,8 +572,10 @@ def build(b: Builder):
                 "downloads/day {{result}}",
             ),
             (
-                f"sum {grp('database', 'result')} "
-                f"(rate({sel('opnsense_flow_geoip_reloads_total')}[{RATE}])) * 86400",
+                (
+                    f"sum {grp('database', 'result')} "
+                    f"(rate({sel('opnsense_flow_geoip_reloads_total')}[{RATE}])) * 86400"
+                ),
                 "reloads/day {{database}} {{result}}",
             ),
         ],
@@ -585,8 +595,10 @@ def build(b: Builder):
         "GeoIP Country: Ours vs Zenarmor",
         [
             (
-                f"sum {grp('result')} "
-                f"(rate({sel('opnsense_flow_geoip_country_comparisons_total')}[{RATE}]))",
+                (
+                    f"sum {grp('result')} "
+                    f"(rate({sel('opnsense_flow_geoip_country_comparisons_total')}[{RATE}]))"
+                ),
                 "{{result}}/sec",
             )
         ],

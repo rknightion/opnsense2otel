@@ -9,7 +9,7 @@ Rows:
   5. Probe Config       — probe interval/period/timeout table + priority table
 """
 
-from builder import Builder, RATE, sel, GW_STATUS
+from builder import GW_STATUS, RATE, Builder, sel
 from uids import to_tab
 
 
@@ -30,8 +30,10 @@ def build(b: Builder):
         "Gateway Alarm Events",
         [
             (
-                f"sum by (opnsense_instance, gateway, event) "
-                f"(rate({gateway_alarm_events}[{RATE}]))",
+                (
+                    f"sum by (opnsense_instance, gateway, event) "
+                    f"(rate({gateway_alarm_events}[{RATE}]))"
+                ),
                 "{{gateway}} {{event}}",
             )
         ],

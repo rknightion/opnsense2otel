@@ -11,7 +11,7 @@ Rows:
   2. Remote Services   — services_total stat; per-service running statetimeline
 """
 
-from builder import Builder, sel, RUNSTOP, UPDOWN
+from builder import RUNSTOP, UPDOWN, Builder, sel
 
 
 def build(b: Builder):

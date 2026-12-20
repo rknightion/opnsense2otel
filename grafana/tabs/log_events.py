@@ -30,8 +30,7 @@ certificate subjects, IKE identities and free-text rule descriptions are never
 labels here (they stay as log-line metadata).
 """
 
-from builder import Builder, sel, grp, loki_sel, RATE
-
+from builder import RATE, Builder, grp, loki_sel, sel
 
 CONFIGCHANGE_STREAM = loki_sel('opnsense_source="configchange"')
 
@@ -347,8 +346,10 @@ def dhcp6_client_row(b: Builder):
         "WAN DHCPv6 Client Messages (rate)",
         [
             (
-                f"sum {grp('type', 'direction', 'interface')} "
-                f"(rate({sel('opnsense_log_events_dhcp6c_message_total')}[{RATE}]))",
+                (
+                    f"sum {grp('type', 'direction', 'interface')} "
+                    f"(rate({sel('opnsense_log_events_dhcp6c_message_total')}[{RATE}]))"
+                ),
                 "{{type}} {{direction}} / {{interface}}",
             )
         ],
@@ -362,8 +363,10 @@ def dhcp6_client_row(b: Builder):
         "WAN DHCPv6 Client Events (rate)",
         [
             (
-                f"sum {grp('event', 'reason', 'interface')} "
-                f"(rate({sel('opnsense_log_events_dhcp6c_event_total')}[{RATE}]))",
+                (
+                    f"sum {grp('event', 'reason', 'interface')} "
+                    f"(rate({sel('opnsense_log_events_dhcp6c_event_total')}[{RATE}]))"
+                ),
                 "{{event}} {{reason}} / {{interface}}",
             )
         ],

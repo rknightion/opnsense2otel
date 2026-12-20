@@ -21,7 +21,7 @@ Counter (apcupsd):
   transfers_total — cumulative mains-transfer count -> rate()
 """
 
-from builder import Builder, sel, RATE, RUNSTOP
+from builder import RATE, RUNSTOP, Builder, sel
 
 
 def build(b: Builder):

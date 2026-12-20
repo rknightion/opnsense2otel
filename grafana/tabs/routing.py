@@ -57,7 +57,8 @@ Coverage:
   opnsense_network_diag_pfsync_node_info
 """
 
-from builder import Builder, sel, grp, RATE
+from builder import RATE, Builder, grp, sel
+
 from tabs import log_events
 
 

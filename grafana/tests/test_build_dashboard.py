@@ -4,14 +4,12 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-import uids  # noqa: E402
-from builder import Builder  # noqa: E402
-
+import build_dashboard
+import uids
+from builder import Builder
 
 TOP_LEVEL_TITLES = [
     "Overview",
@@ -221,7 +219,7 @@ class GeneratorOrderTest(unittest.TestCase):
             # itself, so the gate cannot silently skip where it matters. This
             # only spares a developer running pytest directly.
             self.skipTest("just is not on PATH")
-        result = subprocess.run(  # noqa: S603 - resolved absolute path, fixed argument vector
+        result = subprocess.run(
             [just, "--dry-run", "gen"],
             cwd=GRAFANA_DIR.parent,
             check=True,
@@ -517,12 +515,18 @@ class IngestPanelUnitSplitTest(unittest.TestCase):
         self.assertIn("not a message count", desc)
 
         for raw in (
-            'rate(opnsense_syslog_dropped_total{opnsense_instance=~"$opnsense_instance"}'
-            "[$__rate_interval])",
-            'rate(opnsense_syslog_truncated_messages_total{opnsense_instance=~"$opnsense_instance"}'
-            "[$__rate_interval])",
-            'rate(opnsense_syslog_truncated_bytes_total{opnsense_instance=~"$opnsense_instance"}'
-            "[$__rate_interval])",
+            (
+                'rate(opnsense_syslog_dropped_total{opnsense_instance=~"$opnsense_instance"}'
+                "[$__rate_interval])"
+            ),
+            (
+                'rate(opnsense_syslog_truncated_messages_total{opnsense_instance=~"$opnsense_instance"}'
+                "[$__rate_interval])"
+            ),
+            (
+                'rate(opnsense_syslog_truncated_bytes_total{opnsense_instance=~"$opnsense_instance"}'
+                "[$__rate_interval])"
+            ),
         ):
             self.assertIn(raw, builder._exprs)
 
@@ -549,10 +553,14 @@ class IngestPanelUnitSplitTest(unittest.TestCase):
         self.assertIn("not a datagram count", desc)
 
         for raw in (
-            "sum by (opnsense_instance, result) (rate(opnsense_flow_netflow_datagrams_total"
-            '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval]))',
-            'rate(opnsense_flow_netflow_bytes_received_total{opnsense_instance=~"$opnsense_instance"}'
-            "[$__rate_interval])",
+            (
+                "sum by (opnsense_instance, result) (rate(opnsense_flow_netflow_datagrams_total"
+                '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval]))'
+            ),
+            (
+                'rate(opnsense_flow_netflow_bytes_received_total{opnsense_instance=~"$opnsense_instance"}'
+                "[$__rate_interval])"
+            ),
         ):
             self.assertIn(raw, builder._exprs)
 
@@ -579,10 +587,14 @@ class IngestPanelUnitSplitTest(unittest.TestCase):
         self.assertIn("not a request count", desc)
 
         for raw in (
-            "rate(opnsense_exporter_logs_zenarmor_bulk_requests_total"
-            '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval])',
-            "rate(opnsense_exporter_logs_zenarmor_bulk_bytes_total"
-            '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval])',
+            (
+                "rate(opnsense_exporter_logs_zenarmor_bulk_requests_total"
+                '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval])'
+            ),
+            (
+                "rate(opnsense_exporter_logs_zenarmor_bulk_bytes_total"
+                '{opnsense_instance=~"$opnsense_instance"}[$__rate_interval])'
+            ),
         ):
             self.assertIn(raw, builder._exprs)
 

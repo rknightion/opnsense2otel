@@ -2,12 +2,11 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-from builder import Builder, loki_grp, loki_sel, sel  # noqa: E402
-from tabs import flow  # noqa: E402
+from builder import Builder, loki_grp, loki_sel, sel
+from tabs import flow
 
 
 def panel(builder, name):

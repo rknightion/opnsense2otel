@@ -19,17 +19,17 @@ import sentinel_contract
 import uids
 from annotations import add_annotations
 from builder import (
+    ENABLED,
+    GW_STATUS,
     INSTANCE_LABEL,
     INSTANCE_SEL,
-    Builder,
-    sel,
-    grp,
-    RATE,
-    ENABLED,
-    UPDOWN,
     OKERR,
+    RATE,
+    UPDOWN,
     YESNO,
-    GW_STATUS,
+    Builder,
+    grp,
+    sel,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -120,122 +120,154 @@ EXCLUDED = "excluded"
 RUNTIME_METRIC_LEDGER: dict[str, tuple[str, str]] = {
     "up": (
         PANELLED,
-        "Exporter Runtime / Liveness. The only signal that says the "
-        "exporter PROCESS is alive; opnsense_up says the firewall is "
-        "reachable, which is a different failure with a different fix, "
-        "and OPNsenseExporterDown alerts on the latter despite its name.",
+        (
+            "Exporter Runtime / Liveness. The only signal that says the "
+            "exporter PROCESS is alive; opnsense_up says the firewall is "
+            "reachable, which is a different failure with a different fix, "
+            "and OPNsenseExporterDown alerts on the latter despite its name."
+        ),
     ),
     "go_goroutines": (
         PANELLED,
-        "Exporter Goroutines. A goroutine count that climbs "
-        "and never falls is the leak signature for the "
-        "long-lived syslog/NetFlow/SSE listeners.",
+        (
+            "Exporter Goroutines. A goroutine count that climbs "
+            "and never falls is the leak signature for the "
+            "long-lived syslog/NetFlow/SSE listeners."
+        ),
     ),
     "go_memstats_heap_inuse_bytes": (
         PANELLED,
-        "Exporter Memory, plotted against RSS "
-        "so runtime arena overhead is visible "
-        "as the gap between the two lines.",
+        (
+            "Exporter Memory, plotted against RSS "
+            "so runtime arena overhead is visible "
+            "as the gap between the two lines."
+        ),
     ),
     "go_gc_duration_seconds*": (
         PANELLED,
-        "Exporter GC Pressure. The `*` covers the "
-        "ConstSummary's quantile series plus its "
-        "_sum and _count children, which are what "
-        "give pause seconds/sec and cycles/sec.",
+        (
+            "Exporter GC Pressure. The `*` covers the "
+            "ConstSummary's quantile series plus its "
+            "_sum and _count children, which are what "
+            "give pause seconds/sec and cycles/sec."
+        ),
     ),
     "process_cpu_seconds_total": (
         PANELLED,
-        "Exporter CPU. Rated to core-seconds per "
-        "second, so 1.0 is one core saturated — "
-        "the number that says whether the exporter "
-        "itself is the bottleneck rather than the "
-        "firewall it is waiting on.",
+        (
+            "Exporter CPU. Rated to core-seconds per "
+            "second, so 1.0 is one core saturated — "
+            "the number that says whether the exporter "
+            "itself is the bottleneck rather than the "
+            "firewall it is waiting on."
+        ),
     ),
     "process_resident_memory_bytes": (
         PANELLED,
-        "Exporter Memory, plotted with Go heap "
-        "in use. RSS is the figure the host and "
-        "any container limit actually enforce, "
-        "and the gap to heap-in-use is runtime "
-        "arena overhead rather than a leak.",
+        (
+            "Exporter Memory, plotted with Go heap "
+            "in use. RSS is the figure the host and "
+            "any container limit actually enforce, "
+            "and the gap to heap-in-use is runtime "
+            "arena overhead rather than a leak."
+        ),
     ),
     "process_open_fds": (
         PANELLED,
-        "FD Utilisation + Open vs Max File Descriptors. "
-        "The shared failure surface of every listener and "
-        "the API pool.",
+        (
+            "FD Utilisation + Open vs Max File Descriptors. "
+            "The shared failure surface of every listener and "
+            "the API pool."
+        ),
     ),
     "process_max_fds": (
         PANELLED,
-        "Denominator of FD Utilisation, and drawn on its "
-        "own because a container or unit file can set it far "
-        "lower than the operator assumes.",
+        (
+            "Denominator of FD Utilisation, and drawn on its "
+            "own because a container or unit file can set it far "
+            "lower than the operator assumes."
+        ),
     ),
     # --- deliberately not charted -----------------------------------------
     "go_info": (
         EXCLUDED,
-        "A constant 1 labelled with the Go version. The build's Go "
-        "version is already a column of the Build Info table, from "
-        "opnsense_exporter_build_info, which is instance-labelled "
-        "and this is not.",
+        (
+            "A constant 1 labelled with the Go version. The build's Go "
+            "version is already a column of the Build Info table, from "
+            "opnsense_exporter_build_info, which is instance-labelled "
+            "and this is not."
+        ),
     ),
     "go_threads": (
         EXCLUDED,
-        "OS threads, which for this workload track goroutines "
-        "and GOMAXPROCS and move for no reason an operator can "
-        "act on. Goroutines is the leak signal; a thread count "
-        "beside it adds a second line and no second question.",
+        (
+            "OS threads, which for this workload track goroutines "
+            "and GOMAXPROCS and move for no reason an operator can "
+            "act on. Goroutines is the leak signal; a thread count "
+            "beside it adds a second line and no second question."
+        ),
     ),
     "go_memstats_*": (
         EXCLUDED,
-        "~25 series describing heap internals (spans, mcache, "
-        "mspan, buckhash, next_gc, lookups). Diagnosing a Go "
-        "memory problem from these is a pprof job, not a "
-        "dashboard one; heap-in-use plus RSS plus GC pressure "
-        "is where a dashboard's usefulness ends. Overridden "
-        "above for heap_inuse_bytes only.",
+        (
+            "~25 series describing heap internals (spans, mcache, "
+            "mspan, buckhash, next_gc, lookups). Diagnosing a Go "
+            "memory problem from these is a pprof job, not a "
+            "dashboard one; heap-in-use plus RSS plus GC pressure "
+            "is where a dashboard's usefulness ends. Overridden "
+            "above for heap_inuse_bytes only."
+        ),
     ),
     "go_sched_*": (
         EXCLUDED,
-        "Not emitted. main.go:700 registers the base "
-        "`NewGoCollector()`; the runtime/metrics-derived "
-        "families need WithGoCollectorRuntimeMetrics, which is "
-        "not enabled. Listed so a future audit does not read "
-        "their absence as an oversight.",
+        (
+            "Not emitted. main.go:700 registers the base "
+            "`NewGoCollector()`; the runtime/metrics-derived "
+            "families need WithGoCollectorRuntimeMetrics, which is "
+            "not enabled. Listed so a future audit does not read "
+            "their absence as an oversight."
+        ),
     ),
     "go_cgo_*": (EXCLUDED, "Not emitted, and CGO_ENABLED=0 for every shipped build."),
     "process_start_time_seconds": (
         EXCLUDED,
-        "Process start time. Restart detection is "
-        "already an annotation layer, which puts "
-        "it on every panel's time axis instead of "
-        "on one tile nobody would open.",
+        (
+            "Process start time. Restart detection is "
+            "already an annotation layer, which puts "
+            "it on every panel's time axis instead of "
+            "on one tile nobody would open."
+        ),
     ),
     "process_virtual_memory_*": (
         EXCLUDED,
-        "Virtual address space, which on a Go "
-        "process is a large number bearing almost "
-        "no relation to memory actually consumed. "
-        "Charting it invites the wrong alarm; RSS "
-        "is the honest figure and is charted.",
+        (
+            "Virtual address space, which on a Go "
+            "process is a large number bearing almost "
+            "no relation to memory actually consumed. "
+            "Charting it invites the wrong alarm; RSS "
+            "is the honest figure and is charted."
+        ),
     ),
     "process_network_*": (
         EXCLUDED,
-        "Linux-only, and it counts bytes on the EXPORTER "
-        "host's interfaces. On a firewall dashboard that "
-        "is a near-guaranteed misread — the interface "
-        "traffic anyone wants is the FIREWALL's, and that "
-        "is the whole Interfaces tab.",
+        (
+            "Linux-only, and it counts bytes on the EXPORTER "
+            "host's interfaces. On a firewall dashboard that "
+            "is a near-guaranteed misread — the interface "
+            "traffic anyone wants is the FIREWALL's, and that "
+            "is the whole Interfaces tab."
+        ),
     ),
     "promhttp_*": (
         EXCLUDED,
-        "Not registered. internal/server/metrics.go:320 uses "
-        "promhttp.HandlerFor, never InstrumentMetricHandler, so "
-        "no promhttp_* series exists. The equivalent numbers are "
-        "hand-rolled and instance-labelled "
-        "(opnsense_exporter_server_metrics_*, charted on Metrics "
-        "& OTLP), which promhttp's could not have been.",
+        (
+            "Not registered. internal/server/metrics.go:320 uses "
+            "promhttp.HandlerFor, never InstrumentMetricHandler, so "
+            "no promhttp_* series exists. The equivalent numbers are "
+            "hand-rolled and instance-labelled "
+            "(opnsense_exporter_server_metrics_*, charted on Metrics "
+            "& OTLP), which promhttp's could not have been."
+        ),
     ),
 }
 
@@ -642,8 +674,10 @@ SIBLING_LINK = {
     uids.MAIN_UID: (
         uids.HEALTH_UID,
         "Exporter health",
-        "Is the exporter feeding this dashboard healthy? Scrape and poll "
-        "health, OTLP delivery, log shipping",
+        (
+            "Is the exporter feeding this dashboard healthy? Scrape and poll "
+            "health, OTLP delivery, log shipping"
+        ),
     ),
     uids.HEALTH_UID: (
         uids.MAIN_UID,
@@ -1125,8 +1159,10 @@ def build_diagnostics(b: Builder):
         "Tolerated Secondary Fetch Failures (rate)",
         [
             (
-                f"sum {grp('collector')} "
-                f"(rate({sel('opnsense_exporter_partial_fetch_failures_total')}[{RATE}]))",
+                (
+                    f"sum {grp('collector')} "
+                    f"(rate({sel('opnsense_exporter_partial_fetch_failures_total')}[{RATE}]))"
+                ),
                 "{{collector}}",
             )
         ],
@@ -1689,10 +1725,12 @@ def build_diagnostics(b: Builder):
         "API Request p95 Latency (by endpoint)",
         [
             (
-                f"histogram_quantile(0.95, sum {grp('le', 'endpoint')} "
-                f"(rate({api_p95_buckets}[{RATE}]))) or "
-                f"histogram_quantile(0.95, sum {grp('endpoint')} "
-                f"(rate({api_p95_native}[{RATE}])))",
+                (
+                    f"histogram_quantile(0.95, sum {grp('le', 'endpoint')} "
+                    f"(rate({api_p95_buckets}[{RATE}]))) or "
+                    f"histogram_quantile(0.95, sum {grp('endpoint')} "
+                    f"(rate({api_p95_native}[{RATE}])))"
+                ),
                 "{{endpoint}}",
             )
         ],
@@ -1938,10 +1976,12 @@ def build_diagnostics(b: Builder):
         "Metrics Handler Request p95 Latency (by status)",
         [
             (
-                f"histogram_quantile(0.95, sum {grp('le', 'status')} "
-                f"(rate({server_p95_buckets}[{RATE}]))) or "
-                f"histogram_quantile(0.95, sum {grp('status')} "
-                f"(rate({server_p95_native}[{RATE}])))",
+                (
+                    f"histogram_quantile(0.95, sum {grp('le', 'status')} "
+                    f"(rate({server_p95_buckets}[{RATE}]))) or "
+                    f"histogram_quantile(0.95, sum {grp('status')} "
+                    f"(rate({server_p95_native}[{RATE}])))"
+                ),
                 "{{status}}",
             )
         ],
@@ -2404,7 +2444,7 @@ def _ledger_entry(token: str):
     """
     best = None
     for key, entry in RUNTIME_METRIC_LEDGER.items():
-        name = key[:-1] if key.endswith("*") else key
+        name = key.removesuffix("*")
         matched = token.startswith(name) if key.endswith("*") else token == key
         if matched and (best is None or len(name) > len(best[0])):
             best = (name, entry)
@@ -2451,7 +2491,7 @@ def runtime_ledger_gaps(*builders: Builder) -> dict:
     for key, (verdict, _) in RUNTIME_METRIC_LEDGER.items():
         if verdict != PANELLED:
             continue
-        name = key[:-1] if key.endswith("*") else key
+        name = key.removesuffix("*")
         # Right boundary only for an exact key: a `*` key is a prefix by definition,
         # so requiring "not followed by a name character" would reject the very
         # children (`_sum`, `_count`, `{quantile=...}`) it exists to cover.

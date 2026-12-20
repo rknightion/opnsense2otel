@@ -24,10 +24,9 @@ from pathlib import Path
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-import uids  # noqa: E402
-from tabs import zenarmor  # noqa: E402
-
+import build_dashboard
+import uids
+from tabs import zenarmor
 
 # panel title -> the structured-metadata field it is the only home for.
 MERGED_FROM_COMPANION = {

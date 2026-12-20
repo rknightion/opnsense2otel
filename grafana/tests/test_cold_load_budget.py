@@ -45,8 +45,7 @@ from pathlib import Path
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-
+import build_dashboard
 
 # Ceilings, measured 2026-07-27 (see module docstring). Raise only with a fresh
 # measurement, and say in the commit what it showed.

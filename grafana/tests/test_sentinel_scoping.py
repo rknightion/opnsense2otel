@@ -28,13 +28,11 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-from builder import INSTANCE_SEL, Builder  # noqa: E402
-
+import build_dashboard
+from builder import INSTANCE_SEL, Builder
 
 # Sentinels that are deliberately NOT scoped to $opnsense_instance, each with the
 # reason it cannot be. EMPTY BY DESIGN: `target_join` exists precisely so that a

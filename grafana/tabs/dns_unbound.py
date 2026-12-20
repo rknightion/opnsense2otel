@@ -50,7 +50,7 @@ over the dashboard's window, complete, and carry the CLIENT — which is the fie
 qstats has no equivalent for and the reason this row exists.
 """
 
-from builder import Builder, sel, grp, loki_sel, loki_grp, RATE, RUNSTOP, ENABLED
+from builder import ENABLED, RATE, RUNSTOP, Builder, grp, loki_grp, loki_sel, sel
 
 # One record per DNS query, so this is the highest-volume poll lane the exporter has.
 # Hoisted to module constants so the row's panels cannot drift apart (AUTHORING.md).
@@ -218,8 +218,10 @@ def build(b: Builder):
         "Recursion Time Distribution",
         [
             (
-                f"histogram_quantile({q}, sum {grp('le')} "
-                f"(rate({sel('opnsense_unbound_dns_recursion_time_seconds_bucket')}[{RATE}])))",
+                (
+                    f"histogram_quantile({q}, sum {grp('le')} "
+                    f"(rate({sel('opnsense_unbound_dns_recursion_time_seconds_bucket')}[{RATE}])))"
+                ),
                 label,
             )
             for q, label in ((0.5, "p50"), (0.9, "p90"), (0.99, "p99"))
@@ -723,8 +725,10 @@ def build(b: Builder):
     unbound_blocked_clients = b.loki_table(
         "Top Blocked Clients",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('dns_client_label')} "
-            f'(count_over_time({UNBOUND_BLOCKED} | dns_client_label!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('dns_client_label')} "
+                f'(count_over_time({UNBOUND_BLOCKED} | dns_client_label!="" [$__range])))'
+            )
         ],
         field_title="Client",
         desc="Which LAN clients had the most DNS queries blocked by policy, over the selected "
@@ -742,8 +746,10 @@ def build(b: Builder):
     unbound_blocklists = b.loki_table(
         "Top Blocklists",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('blocklist')} (count_over_time({UNBOUND_BLOCKED} "
-            '| blocklist!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('blocklist')} (count_over_time({UNBOUND_BLOCKED} "
+                '| blocklist!="" [$__range])))'
+            )
         ],
         field_title="Blocklist",
         desc="Which configured DNSBL list matched, counted over blocked query records. Together "
@@ -755,8 +761,10 @@ def build(b: Builder):
     unbound_blocked_names = b.loki_table(
         "Top Blocked Query Names",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('domain')} (count_over_time({UNBOUND_BLOCKED} "
-            '| domain!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('domain')} (count_over_time({UNBOUND_BLOCKED} "
+                '| domain!="" [$__range])))'
+            )
         ],
         field_title="Query Name",
         desc="The domains policy blocked most, over this panel's own 1h window rather than the "
@@ -851,8 +859,10 @@ def build(b: Builder):
     unbound_syslog_clients = b.loki_table(
         "Top Clients by Query Volume (syslog route)",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('src_ip')} "
-            f'(count_over_time({UNBOUND_SYSLOG_Q} | src_ip!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('src_ip')} "
+                f'(count_over_time({UNBOUND_SYSLOG_Q} | src_ip!="" [$__range])))'
+            )
         ],
         field_title="Client IP",
         desc="Busiest clients by raw IP. This is the panel the poll lane cannot produce: OPNsense "

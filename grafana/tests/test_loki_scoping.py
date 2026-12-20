@@ -25,12 +25,10 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-
+import build_dashboard
 
 # LogQL targets deliberately left fleet-wide, each with the reason. Empty by
 # design: every shipped log stream carries service_instance_id, so there is no
@@ -288,7 +286,7 @@ class LokiScopingTest(unittest.TestCase):
         self.assertEqual(
             [],
             sorted(offbrand),
-            f"LogQL target(s) not built through loki_sel():\n  " + "\n  ".join(sorted(offbrand)),
+            "LogQL target(s) not built through loki_sel():\n  " + "\n  ".join(sorted(offbrand)),
         )
 
     def test_stale_exception_entries_are_removed(self):

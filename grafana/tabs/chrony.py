@@ -18,8 +18,7 @@ Rows:
   4. Source Statistics   — source_offset_stddev, source_samples table
 """
 
-from builder import Builder, sel, RUNSTOP
-
+from builder import RUNSTOP, Builder, sel
 
 # Leap status mapping: 0=Normal, 1=Insert, 2=Delete, 3=Not synchronised
 _LEAP = {

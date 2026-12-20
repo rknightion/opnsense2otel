@@ -31,7 +31,7 @@ ended there, even though the exporter already ships src.ip, dst.ip, app.name and
 flow.community_id on one record per connection-window.
 """
 
-from builder import Builder, sel, grp, loki_sel, loki_grp, RATE
+from builder import RATE, Builder, grp, loki_grp, loki_sel, sel
 from uids import focus_interface, to_tab
 
 # Aggregating by source rather than over it is the whole point — see the module
@@ -120,8 +120,10 @@ def build(b: Builder):
         "Application Categories by Throughput",
         [
             (
-                f"topk {grp()} (20, sum {grp(BY_SOURCE, 'category')} "
-                f"(rate({sel('opnsense_flow_bytes_total')}[{RATE}])) * 8)",
+                (
+                    f"topk {grp()} (20, sum {grp(BY_SOURCE, 'category')} "
+                    f"(rate({sel('opnsense_flow_bytes_total')}[{RATE}])) * 8)"
+                ),
                 "{{category}} ({{source}})",
             )
         ],
@@ -266,18 +268,24 @@ def build(b: Builder):
         "Source Byte-Delta Ratio (NetFlow / Zenarmor)",
         [
             (
-                f"histogram_quantile(0.5, sum {grp('le', 'interface')} "
-                f"(rate({sel('opnsense_flow_source_byte_delta_ratio_bucket')}[{RATE}])))",
+                (
+                    f"histogram_quantile(0.5, sum {grp('le', 'interface')} "
+                    f"(rate({sel('opnsense_flow_source_byte_delta_ratio_bucket')}[{RATE}])))"
+                ),
                 "p50 {{interface}}",
             ),
             (
-                f"histogram_quantile(0.9, sum {grp('le', 'interface')} "
-                f"(rate({sel('opnsense_flow_source_byte_delta_ratio_bucket')}[{RATE}])))",
+                (
+                    f"histogram_quantile(0.9, sum {grp('le', 'interface')} "
+                    f"(rate({sel('opnsense_flow_source_byte_delta_ratio_bucket')}[{RATE}])))"
+                ),
                 "p90 {{interface}}",
             ),
             (
-                f"histogram_quantile(0.99, sum {grp('le', 'interface')} "
-                f"(rate({sel('opnsense_flow_source_byte_delta_ratio_bucket')}[{RATE}])))",
+                (
+                    f"histogram_quantile(0.99, sum {grp('le', 'interface')} "
+                    f"(rate({sel('opnsense_flow_source_byte_delta_ratio_bucket')}[{RATE}])))"
+                ),
                 "p99 {{interface}}",
             ),
             (
@@ -347,8 +355,10 @@ def build(b: Builder):
         "Traffic by Country (bits/sec)",
         [
             (
-                f"topk {grp()} (15, sum {grp(BY_SOURCE, 'country')} "
-                f"(rate({sel('opnsense_flow_bytes_total')}[{RATE}]))) * 8",
+                (
+                    f"topk {grp()} (15, sum {grp(BY_SOURCE, 'country')} "
+                    f"(rate({sel('opnsense_flow_bytes_total')}[{RATE}]))) * 8"
+                ),
                 "{{country}} ({{source}})",
             )
         ],
@@ -422,8 +432,10 @@ def build(b: Builder):
     flow_top_dst = b.loki_table(
         "Top Flow Destinations by Bytes",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('dst_ip')} (sum_over_time({FLOW_LOG_STREAM} "
-            f'| dst_ip!="" | unwrap {NF_BYTES} [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('dst_ip')} (sum_over_time({FLOW_LOG_STREAM} "
+                f'| dst_ip!="" | unwrap {NF_BYTES} [$__range])))'
+            )
         ],
         field_title="Destination",
         value_unit="bytes",
@@ -444,8 +456,10 @@ def build(b: Builder):
     flow_top_apps = b.loki_table(
         "Top Flow Applications by Bytes",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('app_name')} (sum_over_time({FLOW_LOG_STREAM} "
-            f'| app_name!="" | unwrap {NF_BYTES} [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('app_name')} (sum_over_time({FLOW_LOG_STREAM} "
+                f'| app_name!="" | unwrap {NF_BYTES} [$__range])))'
+            )
         ],
         field_title="Application",
         value_unit="bytes",
