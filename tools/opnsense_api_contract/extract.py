@@ -21,6 +21,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -46,6 +47,55 @@ def _iter_controller_files(source, exclude):
                 and root.endswith("Api")
             ):
                 yield filename
+
+
+def _declarations(source, scanner):
+    """Keep declarations for strict parsing, omitting method implementations.
+
+    The docs grammar recovers from modern expressions such as exponentiation
+    and arrow functions. Its lexer still provides balanced block boundaries.
+    """
+    scanner.input(source)
+    depth = 0
+    start = 0
+    parts = []
+    while token := scanner.next_lexer_token():
+        if token.type == "COMMENT" and token.value.startswith("#["):
+            # This lexer treats attributes and the rest of their line as a
+            # comment. Never mistake a hidden declaration for a deletion.
+            raise ValueError("PHP attributes unsupported by the docs lexer")
+        if token.type in {"LBRACE", "CURLY_OPEN", "DOLLAR_OPEN_CURLY_BRACES"}:
+            depth += 1
+            if depth == 2:
+                # The grammar predates PHP return types. Firmware uses : array.
+                header = source[start : token.lexpos]
+                parts.append(re.sub(r"\)\s*:\s*array\s*$", ")", header) + "{")
+        elif token.type == "RBRACE":
+            if depth == 2:
+                start = token.lexpos
+            depth -= 1
+    if depth:
+        raise ValueError("unbalanced controller braces")
+    parts.append(source[start:])
+    return "".join(parts)
+
+
+def _class_name(name, namespace, imports):
+    """Resolve a class reference against the PHP namespace and use aliases."""
+    if not name or name.startswith("\\"):
+        return (name or "").lstrip("\\").casefold()
+    first, sep, rest = name.partition("\\")
+    prefix = imports.get(first.casefold())
+    if first.casefold() == "namespace" and sep:
+        name = rest
+    elif prefix:
+        return (prefix + sep + rest).casefold()
+    return f"{namespace}\\{name}".lstrip("\\").casefold()
+
+
+def _reject_recovery(token):
+    where = f"line {token.lineno}" if token else "end of file"
+    raise ValueError(f"unsupported controller declaration at {where}")
 
 
 def main() -> int:
@@ -82,8 +132,9 @@ def main() -> int:
             # Keep the class identity and declarations. The docs parser normally
             # discards both and adds default actions based on the parent name.
             self.parser = make_parser()
-            self.parser.errorfunc = self._p_error
-            roots = self.parser.parse(self._data, lexer=lexer.clone(), tracking=True)
+            self.parser.errorfunc = _reject_recovery
+            headers = _declarations(self._data, lexer.clone())
+            roots = self.parser.parse(headers, lexer=lexer.clone(), tracking=True)
             classes = [node for node in roots if isinstance(node, phpast.Class)]
             if len(classes) != 1 or classes[0].name != Path(self.base_filename).stem:
                 raise ValueError("expected one matching controller class")
@@ -91,16 +142,34 @@ def main() -> int:
             self.is_abstract = cls.type == "abstract"
             # A same-named parent imported from another namespace is not
             # evidence of inheritance from the neighbouring Kea controller.
-            self.namespace = next((n.name for n in roots if isinstance(n, phpast.Namespace)), "")
+            namespaces = [n.name for n in roots if isinstance(n, phpast.Namespace)]
+            if len(namespaces) > 1:
+                raise ValueError("multiple controller namespaces")
+            namespace = namespaces[0] if namespaces else ""
             imports = {
-                item.alias or item.name.split("\\")[-1]: item.name
+                (item.alias or item.name.split("\\")[-1]).casefold(): item.name.lstrip("\\")
                 for node in roots
                 if isinstance(node, phpast.UseDeclarations)
                 for item in node.nodes
             }
-            self.base_class = imports.get(cls.extends, cls.extends)
+            self.class_name = _class_name(cls.name, namespace, {})
+            self.base_class = _class_name(cls.extends, namespace, imports)
+
+            # Recoveries inside bodies may inform verb hints only when the
+            # complete method inventory agrees with the strict parse.
+            self.parser.errorfunc = self._p_error
+            full = self.parser.parse(self._data, lexer=lexer.clone(), tracking=True)
+            (body,) = [node for node in full if isinstance(node, phpast.Class)]
+
+            def signatures(controller):
+                return [
+                    (n.name, n.modifiers) for n in controller.nodes if isinstance(n, phpast.Method)
+                ]
+
+            if body.name != cls.name or signatures(body) != signatures(cls):
+                raise ValueError("incomplete controller parse")
             self.declarations = {
-                node.name: node for node in cls.nodes if isinstance(node, phpast.Method)
+                node.name: node for node in body.nodes if isinstance(node, phpast.Method)
             }
             for node in self.declarations.values():
                 if "abstract" not in node.modifiers:
@@ -183,10 +252,10 @@ def main() -> int:
         # Even a non-public declaration shadows the inherited search.
         for action in actions.values():
             emit(parser.module_name, parser.controller, action, action.methods)
-        if "searchAction" in parser.declarations or parser.base_class != "LeasesController":
+        if "searchAction" in parser.declarations:
             continue
         base = special.get(file.with_name("LeasesController.php"))
-        if not base or not base.is_abstract or base.namespace != parser.namespace:
+        if not base or not base.is_abstract or base.class_name != parser.base_class:
             continue
         if action := base.api_commands.get("search"):
             emit(parser.module_name, parser.controller, action, action.methods)
