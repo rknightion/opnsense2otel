@@ -930,7 +930,7 @@ var endpointACL = map[EndpointName]aclEntry{
 		},
 	},
 	"interfaceConfig": {
-		Consumer:  "(log shipping)",
+		Consumer:  "interfaces",
 		Component: "core",
 		Status:    ACLStatusUnknown,
 		Note:      "no core ACL pattern covers api/diagnostics/interface/get_interface_config at all in either supported release; only page-all reaches it.",

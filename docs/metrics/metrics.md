@@ -7,8 +7,8 @@ The `opnsense_instance` label is applied to all metrics.
 
 ## Summary
 
-- **Total metrics:** 1053
-- **Gauges:** 697
+- **Total metrics:** 1054
+- **Gauges:** 698
 - **Counters:** 353
 - **Histograms:** 3
 
@@ -687,6 +687,7 @@ The `opnsense_instance` label is applied to all metrics.
 
 | Metric Name | Type | Labels | Description | Disable Flag |
 |-------------|------|--------|-------------|--------------|
+| opnsense_interfaces_ipv6_addresses | Gauge | device, state | IPv6 addresses per device with each reported flag (tentative, detached, deprecated), including link-local addresses. Flags can overlap. Deprecated addresses may still be usable. A flag is omitted when no IPv6 addresses are present or any address lacks that flag reading. | --exporter.disable-interfaces |
 | opnsense_interfaces_mtu_bytes | Gauge | interface, device, type | The MTU value of the interface | --exporter.disable-interfaces |
 | opnsense_interfaces_received_bytes_total | Counter | interface, device, type | Bytes received on this interface by interface name and device. | --exporter.disable-interfaces |
 | opnsense_interfaces_transmitted_bytes_total | Counter | interface, device, type | Bytes transmitted on this interface by interface name and device. | --exporter.disable-interfaces |

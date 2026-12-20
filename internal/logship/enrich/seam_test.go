@@ -307,8 +307,39 @@ func seamKeyValue(ident string) string {
 		"KeyDHCPv4Leases":       fetchshare.KeyDHCPv4Leases,
 		"KeyDHCPv6Leases":       fetchshare.KeyDHCPv6Leases,
 		"KeyInterfacesOverview": fetchshare.KeyInterfacesOverview,
+		"KeyInterfaceConfig":    fetchshare.KeyInterfaceConfig,
 		"KeyInterfaces":         fetchshare.KeyInterfaces,
 		"KeyIPsecPhase1":        fetchshare.KeyIPsecPhase1,
 		"KeyOpenVPNInstances":   fetchshare.KeyOpenVPNInstances,
 	}[ident])
+}
+
+func TestInterfaceIPv6StatesSharedFlowOrder(t *testing.T) {
+	r := newRoutedRefresher(t, map[string]string{
+		"get_interface_config":     bouncedConfigFixture,
+		"traffic/interface":        bouncedTrafficFixture,
+		"get_interface_statistics": statsFixture(liveKernelIndexes()),
+	})
+	store := fetchshare.New()
+	r.WithResultSeam(store)
+	r.client.SetResultSeam(store)
+	reg := prometheus.NewRegistry()
+	r.m = NewMetrics(reg)
+	if _, err := r.client.FetchInterfaceIPv6States(); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.doRefreshIfaceOrder(); err != nil {
+		t.Fatal(err)
+	}
+	if got := seamCounter(t, reg, "interfaceConfig", "hit"); got != 1 {
+		t.Errorf("interface config reuse = %v, want one hit", got)
+	}
+	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "shared enumeration")
+
+	// A shared count must guard the mapping just as a live count does.
+	store.Publish(fetchshare.KeyInterfaceConfig, []string{"onlyOne"})
+	if err := r.doRefreshIfaceOrder(); err == nil {
+		t.Fatal("accepted inconsistent shared device count")
+	}
+	sameOrder(t, r.cache.Load().IfaceOrder, ifinfoTruth(), "retained enumeration")
 }

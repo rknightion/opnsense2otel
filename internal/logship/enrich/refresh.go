@@ -447,7 +447,8 @@ func (r *Refresher) doRefreshIfaceOrder() error {
 	// independent sources agreeing on how many interfaces exist is a cheap check
 	// that neither is missing one, and a missing device shifts every rank above it.
 	count := 0
-	if devices, cerr := r.client.FetchInterfaceEnumeration(); cerr == nil {
+	// Limit reuse to one default interfaces poll, even on the hourly refresh.
+	if devices, cerr := seamOr(r, fetchshare.KeyInterfaceConfig, 15*time.Second, r.client.FetchInterfaceEnumeration); cerr == nil {
 		count = len(devices)
 	}
 

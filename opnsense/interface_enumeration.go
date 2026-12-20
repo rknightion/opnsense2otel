@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+
+	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
 )
 
 // interfaceConfigEntry is one device's entry in
@@ -12,11 +14,10 @@ import (
 // the response type.
 //
 // It exists for the schema registry and the live-box canary only: the
-// enumeration fetch below deliberately never decodes into it (see
-// FetchInterfaceEnumeration for why). The field set mirrors
+// ordered walk decodes just the IPv6 block, so a change in another
+// field cannot break the device count. The field set mirrors
 // legacy_interfaces_details() in OPNsense core's src/etc/inc/interfaces.lib.inc,
-// which is the same producer that feeds interfaces_info — hence the shared
-// interfaceAddressRaw address element type.
+// before interfaces_info projects away the IPv6 flags.
 type interfaceConfigEntry struct {
 	Device string `json:"device"`
 
@@ -35,11 +36,9 @@ type interfaceConfigEntry struct {
 	MACAddr   string `json:"macaddr"`
 	MACAddrHW string `json:"macaddr_hw"`
 
-	// Configured addresses, in the same CIDR-carrying shape interfaces_info
-	// uses ("ipaddr": "10.0.0.114/24"); an interface with no address of a
-	// family omits the key entirely.
-	IPv4 []interfaceAddressRaw `json:"ipv4"`
-	IPv6 []interfaceAddressRaw `json:"ipv6"`
+	// Raw addresses carry the prefix length separately from ipaddr.
+	IPv4 []interfaceAddressRaw  `json:"ipv4"`
+	IPv6 []interfaceIPv6Address `json:"ipv6"`
 
 	SupportedMedia []string `json:"supported_media"`
 	Media          string   `json:"media"`
@@ -69,36 +68,38 @@ type interfaceND6 struct {
 // interfaceConfigResponse is the top-level shape of get_interface_config: an
 // object keyed by device name. It describes SHAPE for the schema registry and
 // the live canary. It is NOT how the fetch decodes the payload — a Go map
-// cannot carry key order, and key order is the entire point of this endpoint.
+// cannot carry key order, which FetchInterfaceEnumeration preserves.
 type interfaceConfigResponse map[string]interfaceConfigEntry
 
-// FetchInterfaceEnumeration returns the box's interface devices in ifinfo
-// order: element i is ifIndex i+1.
-//
-// Why this endpoint, and why the order is load-bearing (#361): OPNsense's
-// NetFlow ifIndex is not an identifier the kernel stores anywhere. It is a
-// 1-based POSITION over the device list printed by /usr/local/sbin/ifinfo, and
-// two independent upstream implementations agree on that — the netgraph hook
-// names in /usr/local/etc/rc.d/netflow come from a shell counter over that
-// list, and /usr/local/opnsense/scripts/netflow/lib/parse.py resolves an index
-// with enumerate(re.findall(r"Interface ([^ ]+)", out), start=1). So the only
-// way to translate a flow record's ifIndex back to a device is to reproduce
-// that list, in that order.
-//
-// api/interfaces/overview/interfaces_info is the wrong source and was the
-// original bug: it omits pfsync0 (15 rows where the kernel has 16 on the
-// reference box), which shifts every index from 10 upward by one and mislabels
-// the large majority of flow volume. get_interface_config returns all 16
-// devices in exactly ifinfo/`ifconfig -l` order, pfsync0 included.
-//
-// THE DECODE IS DELIBERATELY HAND-ROLLED. json.Unmarshal into a
-// map[string]interfaceConfigEntry destroys the ordering: Go maps are unordered
-// and range order is deliberately randomised, so a map-based version compiles,
-// returns every device, and produces a different wrong answer on every process
-// start — a silent, non-deterministic mislabelling with no error anywhere. The
-// body is therefore read as raw JSON and walked with a json.Decoder, taking
-// keys in wire order and discarding each value wholesale.
+// Both supported releases initialise each flag to false in
+// legacy_interfaces_details(). Pointers distinguish that from missing data.
+type interfaceIPv6Address struct {
+	IPAddr     string `json:"ipaddr"`
+	Tentative  *bool  `json:"tentative"`
+	Detached   *bool  `json:"detached"`
+	Deprecated *bool  `json:"deprecated"`
+}
+
+// FetchInterfaceEnumeration returns device names in wire (attach) order.
+// NetFlow uses the count as a cross-check and ranks kernel indexes separately.
 func (c *Client) FetchInterfaceEnumeration() ([]string, *APICallError) {
+	return c.fetchInterfaceConfig(nil)
+}
+
+// FetchInterfaceIPv6States returns counts by device and flag, including
+// link-local addresses. A flag is absent if any address lacks that reading.
+// Only the ordered device names are shared with the flow refresher.
+func (c *Client) FetchInterfaceIPv6States() (map[string]map[string]int, *APICallError) {
+	states := make(map[string]map[string]int)
+	devices, err := c.fetchInterfaceConfig(states)
+	if err != nil {
+		return nil, err
+	}
+	c.publishResult(fetchshare.KeyInterfaceConfig, devices)
+	return states, nil
+}
+
+func (c *Client) fetchInterfaceConfig(states map[string]map[string]int) ([]string, *APICallError) {
 	url, ok := c.endpoints["interfaceConfig"]
 	if !ok {
 		return nil, &APICallError{
@@ -113,7 +114,7 @@ func (c *Client) FetchInterfaceEnumeration() ([]string, *APICallError) {
 		return nil, err
 	}
 
-	devices, perr := parseInterfaceEnumeration(raw)
+	devices, perr := parseInterfaceEnumeration(raw, states)
 	if perr != nil {
 		return nil, &APICallError{
 			Endpoint:   string(url),
@@ -132,7 +133,7 @@ func (c *Client) FetchInterfaceEnumeration() ([]string, *APICallError) {
 // it looks like a perfectly plausible device list that labels flow records with
 // the wrong interface. An absent enumeration is recoverable (the collector
 // emits nothing); a confidently wrong one is not.
-func parseInterfaceEnumeration(raw json.RawMessage) ([]string, error) {
+func parseInterfaceEnumeration(raw json.RawMessage, states map[string]map[string]int) ([]string, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 
 	tok, err := dec.Token()
@@ -159,13 +160,9 @@ func parseInterfaceEnumeration(raw json.RawMessage) ([]string, error) {
 			return nil, fmt.Errorf("interface config key is not a string (got %v)", keyTok)
 		}
 
-		// The value is read and thrown away — but it MUST be read, or the
-		// decoder's next Token() would return a token from inside the value
-		// instead of the next device key. Decoding into json.RawMessage
-		// consumes an arbitrarily nested value in one step without caring what
-		// shape it is (object, null, anything a future release adds).
-		var skip json.RawMessage
-		if err := dec.Decode(&skip); err != nil {
+		// Preserve every slot even if its value is null or changes shape.
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
 			return nil, fmt.Errorf("failed to read interface config value for %q: %w", key, err)
 		}
 
@@ -186,6 +183,11 @@ func parseInterfaceEnumeration(raw json.RawMessage) ([]string, error) {
 		}
 		seen[key] = struct{}{}
 		devices = append(devices, key)
+		if states != nil {
+			if counts := ipv6StateCounts(value); len(counts) > 0 {
+				states[key] = counts
+			}
+		}
 	}
 
 	// Consume the closing brace so a truncated body (which leaves the stream
@@ -195,4 +197,31 @@ func parseInterfaceEnumeration(raw json.RawMessage) ([]string, error) {
 	}
 
 	return devices, nil
+}
+
+// Decode only the IPv6 block. A malformed device must not discard its
+// neighbours or change the independent device count used by NetFlow.
+func ipv6StateCounts(value json.RawMessage) map[string]int {
+	var row struct {
+		IPv6 []interfaceIPv6Address `json:"ipv6"`
+	}
+	if err := json.Unmarshal(value, &row); err != nil || len(row.IPv6) == 0 {
+		return nil
+	}
+	counts := map[string]int{"tentative": 0, "detached": 0, "deprecated": 0}
+	for _, addr := range row.IPv6 {
+		if addr.IPAddr == "" {
+			return nil
+		}
+		for state, flag := range map[string]*bool{
+			"tentative": addr.Tentative, "detached": addr.Detached, "deprecated": addr.Deprecated,
+		} {
+			if flag == nil {
+				delete(counts, state)
+			} else if _, known := counts[state]; known && *flag {
+				counts[state]++
+			}
+		}
+	}
+	return counts
 }
