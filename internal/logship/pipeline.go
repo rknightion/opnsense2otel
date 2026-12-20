@@ -192,15 +192,19 @@ func Start(
 		limiter:             NewLogLimiter(errorLogInterval, errorLogMaxKeys),
 	}
 	p.queue = newBoundedQueueBytes(cfg.BufferSize, cfg.BufferMaxBytes, p.noteOverflow)
+	if deps.queueNow != nil {
+		p.queue.now = deps.queueNow
+	}
 	sourceLabels := collectSourceNames(sources, pushSources)
 	if selfLog != nil {
 		sourceLabels.all = append(sourceLabels.all, SelfLogSource)
 	}
 	p.metrics = newMetrics(reg, queueBounds{
-		capacity: cfg.BufferSize,
-		maxBytes: cfg.BufferMaxBytes,
-		length:   func() float64 { return float64(p.queue.length()) },
-		bytes:    func() float64 { return float64(p.queue.queuedBytes()) },
+		capacity:  cfg.BufferSize,
+		maxBytes:  cfg.BufferMaxBytes,
+		length:    func() float64 { return float64(p.queue.length()) },
+		bytes:     func() float64 { return float64(p.queue.queuedBytes()) },
+		oldestAge: p.queue.oldestAgeSeconds,
 	}, sourceLabels)
 	if selfLog != nil {
 		selfLog.Bind(func(e Entry) bool {
@@ -307,12 +311,9 @@ func (p *pipeline) noteOverflow(e Entry) {
 // oversized record that reaches the queue both displaces other records under the
 // byte budget AND can become a batch the sink permanently refuses, which before
 // the attempt cap wedged the single emitter goroutine outright.
-// It is also where the exporter-clock receive time is stamped (#394). Being the single
-// gate is what makes that stamp trustworthy: it is taken exactly once per record, after
-// the size check (so a rejected record carries none and cannot advance receive
-// freshness) and before the record can be retried, so it stays byte-identical across
-// every export attempt. The caller gets the stamp back so it can advance its own
-// pre-hoisted per-source gauge without a second clock read.
+// The queue stamps its exporter-clock receive time once at admission (#394), after
+// the size check and before delivery. The caller gets the stamp back for the source's
+// receive-freshness gauge. Retries keep the original stamp.
 func (p *pipeline) enqueue(e Entry) (time.Time, bool) {
 	if maxBytes := p.cfg.MaxRecordBytes; maxBytes > 0 && recordBytes(e.Record) > maxBytes {
 		p.metrics.dropped.WithLabelValues(e.Source, dropReasonRecordTooLarge).Inc()
@@ -323,9 +324,7 @@ func (p *pipeline) enqueue(e Entry) (time.Time, bool) {
 		}
 		return time.Time{}, false
 	}
-	e.Received = time.Now()
-	p.queue.push(e)
-	return e.Received, true
+	return p.queue.push(e)
 }
 
 // unixSeconds renders t for a *_timestamp_seconds gauge, keeping sub-second precision.
