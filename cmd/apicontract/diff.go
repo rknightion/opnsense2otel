@@ -145,7 +145,7 @@ func Diff(ours []Endpoint, ups []UpstreamEndpoint, exempt map[string]bool) Repor
 				for i, param := range e.Parameters {
 					if param.Required && i >= supplied {
 						rep.Warnings = append(rep.Warnings, Finding{Endpoint: o.Name, OurPath: o.Path, OurMethod: o.Method, Kind: KindArguments,
-							Detail: fmt.Sprintf("`%s` - exporter supplies %d positional arguments, missing required `%s` at position %d", e.provider(), supplied, param.Name, i+1)})
+							Detail: fmt.Sprintf("`%s` - missing required `%s` at position %d (%d supplied)", e.provider(), param.Name, i+1, supplied)})
 						break
 					}
 				}
