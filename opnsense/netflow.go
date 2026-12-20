@@ -73,8 +73,50 @@ func (m *netflowCacheEntryMap) UnmarshalJSON(data []byte) error {
 // key is the interface IDENT (opt7, lan); value is the descriptive name (AAISP),
 // which is what every flow metric carries as its interface label.
 type netflowSelectOption struct {
-	Value    string  `json:"value"`
-	Selected flexInt `json:"selected"`
+	Value    string           `json:"value"`
+	Selected netflowSelection `json:"selected"`
+}
+
+// netflowSelection preserves the legacy flexible capture selection and records
+// whether a new setting explicitly supplied the model's 0 or 1 flag.
+type netflowSelection struct {
+	value flexInt
+	known bool
+}
+
+func (s *netflowSelection) UnmarshalJSON(raw []byte) error {
+	switch string(bytes.TrimSpace(raw)) {
+	case `0`, `"0"`, `1`, `"1"`:
+		s.known = true
+	default:
+		s.known = false
+	}
+	return s.value.UnmarshalJSON(raw)
+}
+
+// netflowExportVersion uses the option key, independent of the display value.
+func netflowExportVersion(options map[string]netflowSelectOption) int {
+	var version int
+	for key, option := range options {
+		if !option.Selected.known {
+			return 0
+		}
+		if option.Selected.value.Int() != 1 {
+			continue
+		}
+		if version != 0 {
+			return 0
+		}
+		switch key {
+		case "v5":
+			version = 5
+		case "v9":
+			version = 9
+		default:
+			return 0
+		}
+	}
+	return version
 }
 
 // netflowGetConfigResponse decodes api/diagnostics/netflow/getconfig, which is
@@ -88,12 +130,13 @@ type netflowSelectOption struct {
 // timeouts are strings rather than JSON numbers. Verified against a live
 // OPNsense 26.7.1 on 2026-07-24.
 //
-// egress_only, version, targets and collect are deliberately not modelled: only
-// the capture set and the timeouts are consumed.
+// Targets and local collection settings are outside this capture configuration.
 type netflowGetConfigResponse struct {
 	Netflow struct {
 		Capture struct {
 			Interfaces map[string]netflowSelectOption `json:"interfaces"`
+			EgressOnly map[string]netflowSelectOption `json:"egress_only"`
+			Version    map[string]netflowSelectOption `json:"version"`
 		} `json:"capture"`
 		ActiveTimeout   flexInt `json:"activeTimeout"`
 		InactiveTimeout flexInt `json:"inactiveTimeout"`
@@ -114,6 +157,11 @@ type NetflowCaptureConfig struct {
 	// the descriptive name is the interface label on every flow metric, so this is
 	// the only key the two can be joined on.
 	Interfaces map[string]bool
+	// EgressOnly maps selected display names with a known direction to whether
+	// ingress is disabled. Missing entries have unknown direction.
+	EgressOnly map[string]bool
+	// ExportVersion is the configured export format (5 or 9), or zero when unknown.
+	ExportVersion int
 	// ActiveTimeout is how long a long-running flow may sit in the cache before
 	// ng_netflow exports it anyway; InactiveTimeout is how long an idle flow waits.
 	// Both are the box's own configured values, exported so an operator derives a
@@ -236,7 +284,7 @@ func (c *Client) FetchNetflowCacheStats() ([]NetflowCacheStats, *APICallError) {
 // as an error or as an absent feature.
 func (c *Client) FetchNetflowCaptureConfig() (NetflowCaptureConfig, *APICallError) {
 	var resp netflowGetConfigResponse
-	data := NetflowCaptureConfig{Interfaces: map[string]bool{}}
+	data := NetflowCaptureConfig{Interfaces: map[string]bool{}, EgressOnly: map[string]bool{}}
 
 	url, ok := c.endpoints["netflowGetConfig"]
 	if !ok {
@@ -251,14 +299,28 @@ func (c *Client) FetchNetflowCaptureConfig() (NetflowCaptureConfig, *APICallErro
 		return data, err
 	}
 
-	for _, opt := range resp.Netflow.Capture.Interfaces {
+	capture := resp.Netflow.Capture
+	for ident, opt := range capture.Interfaces {
 		// An entry with no descriptive name cannot be joined to anything, so it is
 		// skipped rather than emitted under an empty label.
 		if opt.Value == "" {
 			continue
 		}
-		data.Interfaces[opt.Value] = opt.Selected.Int() == 1
+		selected := opt.Selected.value.Int() == 1
+		previouslySelected, duplicate := data.Interfaces[opt.Value]
+		data.Interfaces[opt.Value] = previouslySelected || selected
+		if duplicate {
+			// The display label names more than one interface. Its selection
+			// still denotes at least one hook, but it has no unique direction.
+			delete(data.EgressOnly, opt.Value)
+			continue
+		}
+		// Join by ident before projecting to the metric's display label.
+		if egress := capture.EgressOnly[ident].Selected; selected && egress.known {
+			data.EgressOnly[opt.Value] = egress.value.Int() == 1
+		}
 	}
+	data.ExportVersion = netflowExportVersion(capture.Version)
 	data.ActiveTimeout = time.Duration(resp.Netflow.ActiveTimeout.Int()) * time.Second
 	data.InactiveTimeout = time.Duration(resp.Netflow.InactiveTimeout.Int()) * time.Second
 

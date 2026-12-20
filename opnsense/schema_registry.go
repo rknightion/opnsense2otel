@@ -561,6 +561,7 @@ var schemaRegistry = map[EndpointName]any{
 		},
 	},
 	"quaggaServiceStatus":           serviceStatusResponse{},
+	"staticRoutes":                  staticRouteResponse{},
 	"routingTable":                  []routeEntry{},
 	"services":                      servicesSearchResponse{},
 	"smartInfo":                     smartInfoResponse{},

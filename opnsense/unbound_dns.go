@@ -371,6 +371,7 @@ type UnboundDNSOverview struct {
 	ExtendedPresent bool
 
 	UptimeSeconds float64
+	Workers       UnboundWorkers
 
 	// Query totals (from data.total.num)
 	QueriesTotal         int64
@@ -470,7 +471,7 @@ type UnboundDNSOverview struct {
 
 func (c *Client) FetchUnboundOverview() (UnboundDNSOverview, *APICallError) {
 	var (
-		response unboundDNSStatusResponse
+		response unboundStats
 		data     UnboundDNSOverview
 	)
 
@@ -498,6 +499,7 @@ func (c *Client) FetchUnboundOverview() (UnboundDNSOverview, *APICallError) {
 
 	// Uptime — use tolerant helper so empty/invalid values (e.g. during restart) return 0
 	data.UptimeSeconds = safeParseFloat(response.Data.Time.Up)
+	data.Workers = response.workers
 
 	// Query totals
 	data.QueriesTotal = safeAtoi(response.Data.Total.Num.Queries)

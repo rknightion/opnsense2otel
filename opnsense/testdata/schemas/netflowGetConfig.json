@@ -20,6 +20,22 @@
       "kind": "object"
     },
     {
+      "path": "netflow.capture.egress_only",
+      "kind": "object"
+    },
+    {
+      "path": "netflow.capture.egress_only.*",
+      "kind": "object"
+    },
+    {
+      "path": "netflow.capture.egress_only.*.selected",
+      "kind": "any"
+    },
+    {
+      "path": "netflow.capture.egress_only.*.value",
+      "kind": "string"
+    },
+    {
       "path": "netflow.capture.interfaces",
       "kind": "object"
     },
@@ -33,6 +49,22 @@
     },
     {
       "path": "netflow.capture.interfaces.*.value",
+      "kind": "string"
+    },
+    {
+      "path": "netflow.capture.version",
+      "kind": "object"
+    },
+    {
+      "path": "netflow.capture.version.*",
+      "kind": "object"
+    },
+    {
+      "path": "netflow.capture.version.*.selected",
+      "kind": "any"
+    },
+    {
+      "path": "netflow.capture.version.*.value",
       "kind": "string"
     },
     {

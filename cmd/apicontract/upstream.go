@@ -6,14 +6,39 @@ import (
 	"os"
 )
 
+type Parameter struct {
+	Name     string `json:"name"`
+	Required bool   `json:"required"`
+}
+
 // UpstreamEndpoint is one API endpoint as extracted from OPNsense source by
 // tools/opnsense_api_contract/extract.py.
 type UpstreamEndpoint struct {
-	Module     string   `json:"module"`
-	Controller string   `json:"controller"`
-	Command    string   `json:"command"`
-	Methods    []string `json:"methods"`
-	Path       string   `json:"path"`
+	Repository     string      `json:"repository,omitempty"`
+	Plugin         string      `json:"plugin,omitempty"`
+	ControllerPath string      `json:"controller_path,omitempty"`
+	Module         string      `json:"module"`
+	Controller     string      `json:"controller"`
+	Command        string      `json:"command"`
+	Methods        []string    `json:"methods"`
+	Path           string      `json:"path"`
+	Parameters     []Parameter `json:"parameters"` // nil means unknown, [] means declared without arguments
+}
+
+// Older manifests have no provenance. Keep their verb evidence without
+// guessing which plugin supplied it.
+func (e UpstreamEndpoint) provider() string {
+	source := e.ControllerPath
+	if source == "" {
+		source = e.Plugin
+	}
+	if source == "" && e.Repository == "" {
+		return "unknown"
+	}
+	if e.Repository == "" || source == "" {
+		return e.Repository + source
+	}
+	return e.Repository + "/" + source
 }
 
 // loadUpstream reads a JSON array produced by extract.py.

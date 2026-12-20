@@ -128,11 +128,21 @@ func ParseReport(report string) (Findings, error) {
 			kind = "missing"
 		case strings.HasPrefix(line, "**Verb drift"):
 			kind = "verb"
+		case line == "**Positional argument drift (warning)**":
+			kind = "arguments"
+		case line == "**Shared routes by provider**":
+			kind = "shared"
+		case strings.HasPrefix(line, "**"):
+			kind = ""
 		case strings.HasPrefix(line, "| Endpoint |"), strings.HasPrefix(line, "|---"):
 		case strings.HasPrefix(line, "|"):
 			match := findingRE.FindStringSubmatch(line)
 			if match == nil || ref == "" || kind == "" {
 				return Findings{}, fmt.Errorf("malformed report row %q", line)
+			}
+			// Shared-provider rows are evidence only, never a drift finding.
+			if kind == "shared" {
+				continue
 			}
 			if !seenRefs[ref] {
 				seenRefs[ref] = true

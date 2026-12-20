@@ -254,3 +254,50 @@ func TestFetchDynDNSAccounts_InvalidMtime(t *testing.T) {
 		t.Errorf("expected HasLastUpdate=false for unparseable current_mtime")
 	}
 }
+
+// UIModelGrid searches selected fields but returns all model fields, including
+// zone. Both plugins expose the raw service alongside its display label.
+func TestFetchDynDNSAccounts_Providers(t *testing.T) {
+	for _, tc := range []struct {
+		plugin, row string
+		want        DynDNSAccount
+	}{
+		{
+			plugin: "ddclient",
+			row: `{
+				"uuid":"one","enabled":"1","service":"cloudflare","%service":"Cloudflare",
+				"description":"primary","username":"","hostnames":"node.first.example","zone":"first.example",
+				"use_interface":"1","interface":"wan","current_ip":"","current_mtime":"2026-01-01T00:00:00+00:00"
+			}`,
+			want: DynDNSAccount{
+				UUID: "one", Enabled: true, Service: "cloudflare", Description: "primary",
+				Hostnames: "node.first.example", Zone: "first.example", Interface: "wan",
+				HasLastUpdate: true, LastUpdateSeconds: 1767225600,
+			},
+		},
+		{
+			plugin: "dyndns",
+			row: `{
+				"uuid":"two","enabled":"0","service":"custom","%service":"Custom",
+				"description":"secondary","username":"","hostnames":"node.second.example","zone":"second.example",
+				"use_interface":"0","interface":"","current_ip":"","current_mtime":""
+			}`,
+			want: DynDNSAccount{
+				UUID: "two", Service: "custom", Description: "secondary",
+				Hostnames: "node.second.example", Zone: "second.example",
+			},
+		},
+	} {
+		t.Run(tc.plugin, func(t *testing.T) {
+			server, mux, client := newTestClientWithMux(t)
+			defer server.Close()
+			mux.HandleFunc("GET /api/dyndns/accounts/searchItem", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"total":1,"rowCount":1,"current":1,"rows":[` + tc.row + `]}`))
+			})
+			got, err := client.FetchDynDNSAccounts()
+			if err != nil || !got.Present || got.Total != 1 || len(got.Accounts) != 1 || got.Accounts[0] != tc.want {
+				t.Fatalf("accounts = %+v, error = %v", got, err)
+			}
+		})
+	}
+}

@@ -29,7 +29,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | Firewall | firewall | 26 | Enabled | --exporter.disable-firewall | OPN2OTEL_DISABLE_FIREWALL |
 | Firewall Aliases | alias | 8 | Enabled | --exporter.disable-alias | OPN2OTEL_DISABLE_ALIAS |
 | Firewall Migration Debt | firewall_migration | 2 | Enabled | --exporter.disable-firewall-migration | OPN2OTEL_DISABLE_FIREWALL_MIGRATION |
-| Firewall Rules | firewall_rule | 7 | Enabled | --exporter.disable-firewall-rules | OPN2OTEL_DISABLE_FIREWALL_RULES |
+| Firewall Rules | firewall_rule | 9 | Enabled | --exporter.disable-firewall-rules | OPN2OTEL_DISABLE_FIREWALL_RULES |
 | Firmware | firmware | 20 | Enabled | --exporter.disable-firmware | OPN2OTEL_DISABLE_FIRMWARE |
 | Flow Volume | flow | 68 | Enabled | --exporter.disable-flow | OPN2OTEL_DISABLE_FLOW |
 | Gateway Groups | gateway_groups | 1 | Enabled | --exporter.disable-gateway-groups | OPN2OTEL_DISABLE_GATEWAY_GROUPS |
@@ -57,9 +57,9 @@ This page provides a summary of all collectors in opnsense2otel.
 | NUT UPS | nut | 15 | Enabled | --exporter.disable-nut | OPN2OTEL_DISABLE_NUT |
 | Net-SNMP | net_snmp | 1 | Enabled | --exporter.disable-net-snmp | OPN2OTEL_DISABLE_NET_SNMP |
 | NetBird | netbird | 15 | Enabled | --exporter.disable-netbird | OPN2OTEL_DISABLE_NETBIRD |
-| NetFlow | netflow | 11 | Disabled | --exporter.enable-netflow | OPN2OTEL_ENABLE_NETFLOW |
+| NetFlow | netflow | 14 | Disabled | --exporter.enable-netflow | OPN2OTEL_ENABLE_NETFLOW |
 | Netdata | netdata | 1 | Enabled | --exporter.disable-netdata | OPN2OTEL_DISABLE_NETDATA |
-| Network Diagnostics | network_diag | 29 | Disabled | --exporter.enable-network-diagnostics | OPN2OTEL_ENABLE_NETWORK_DIAGNOSTICS |
+| Network Diagnostics | network_diag | 30 | Disabled | --exporter.enable-network-diagnostics | OPN2OTEL_ENABLE_NETWORK_DIAGNOSTICS |
 | Nginx | nginx | 35 | Enabled | --exporter.disable-nginx | OPN2OTEL_DISABLE_NGINX |
 | Node Exporter | node_exporter | 1 | Enabled | --exporter.disable-node-exporter | OPN2OTEL_DISABLE_NODE_EXPORTER |
 | OpenVPN | openvpn | 10 | Enabled | --exporter.disable-openvpn | OPN2OTEL_DISABLE_OPENVPN |
@@ -79,7 +79,7 @@ This page provides a summary of all collectors in opnsense2otel.
 | Temperature | temperature | 1 | Enabled | --exporter.disable-temperature | OPN2OTEL_DISABLE_TEMPERATURE |
 | Tor | tor | 6 | Disabled | --exporter.enable-tor | OPN2OTEL_ENABLE_TOR |
 | Traffic Shaper | trafficshaper | 22 | Enabled | --exporter.disable-trafficshaper | OPN2OTEL_DISABLE_TRAFFICSHAPER |
-| Unbound DNS | unbound_dns | 51 | Enabled | --exporter.disable-unbound | OPN2OTEL_DISABLE_UNBOUND |
+| Unbound DNS | unbound_dns | 53 | Enabled | --exporter.disable-unbound | OPN2OTEL_DISABLE_UNBOUND |
 | Vnstat Traffic Accounting | vnstat | 3 | Disabled | --exporter.enable-vnstat | OPN2OTEL_ENABLE_VNSTAT |
 | Wazuh Agent | wazuh_agent | 1 | Enabled | --exporter.disable-wazuh-agent | OPN2OTEL_DISABLE_WAZUH_AGENT |
 | Wireguard | wireguard | 7 | Enabled | --exporter.disable-wireguard | OPN2OTEL_DISABLE_WIREGUARD |
