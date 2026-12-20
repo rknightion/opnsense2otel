@@ -24,7 +24,7 @@ SENSITIVITY (tracker #227): the voucher code itself (the API's "username" field)
 never modeled by the exporter and therefore never appears in any label here.
 """
 
-from builder import Builder, sel, RUNSTOP
+from builder import RUNSTOP, Builder, sel
 
 
 def build(b: Builder):

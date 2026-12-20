@@ -28,7 +28,8 @@ is expected in that case):
 - stick_table_size / stick_table_used: gauges, table occupancy.
 """
 
-from builder import Builder, sel, RATE, RUNSTOP, UPDOWN
+from builder import RATE, RUNSTOP, UPDOWN, Builder, sel
+
 from tabs import log_events
 
 

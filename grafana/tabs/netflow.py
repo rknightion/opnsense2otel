@@ -27,8 +27,7 @@ Coverage:
   opnsense_flow_interface_info   (owned by the Flow tab's family, joined here)
 """
 
-from builder import Builder, sel, RATE, ENABLED
-
+from builder import ENABLED, RATE, Builder, sel
 
 # Custom mapping for netflow_active: 0=Inactive/red, 1=Active/green
 _ACTIVE = {"0": ("Inactive", "red"), "1": ("Active", "green")}
@@ -247,35 +246,37 @@ def build(b: Builder):
     nf_dead_hooks = b.table(
         "Dead Capture Hooks (configured, own node frozen)",
         [
-            "max by (opnsense_instance, interface, device) ("
-            f"({sel('opnsense_netflow_capture_expected', desc_iface)} == 1)"
-            " * on (opnsense_instance, interface) group_left (device) "
-            f"{sel('opnsense_flow_interface_info')}"
-            ")"
-            # label_join, not label_replace: the cache and pf metrics both put a
-            # DEVICE in their `interface` label, so it has to be copied into a
-            # `device` label to join on. label_replace would need a "$1" capture
-            # reference, and Grafana interpolates anything matching $\w+ before the
-            # query is sent.
-            " and on (opnsense_instance, device) max by (opnsense_instance, device) ("
-            f"label_join(increase({sel('opnsense_netflow_cache_packets_total')}[45m]),"
-            ' "device", "", "interface") == 0'
-            ")"
-            " and on (opnsense_instance, device) max by (opnsense_instance, device) ("
-            f"label_join(increase({sel('opnsense_firewall_in_ipv4_pass_bytes_total')}[45m]),"
-            ' "device", "", "interface") > 0'
-            ")"
-            " and on (opnsense_instance) ("
-            f"{sel('opnsense_netflow_capture_active_timeout_seconds')} < 2700"
-            ")"
-            # A device that can NEVER capture is not a dead hook, it is a
-            # selection that was never possible. Reporting it here would make the
-            # table permanently non-empty on every PPPoE WAN, which trains the
-            # reader to ignore a table whose whole contract is "a row here is a
-            # fault" (#521).
-            " unless on (opnsense_instance, interface) ("
-            f"{sel('opnsense_flow_interface_capture_unsupported')} == 1"
-            ")"
+            (
+                "max by (opnsense_instance, interface, device) ("
+                f"({sel('opnsense_netflow_capture_expected', desc_iface)} == 1)"
+                " * on (opnsense_instance, interface) group_left (device) "
+                f"{sel('opnsense_flow_interface_info')}"
+                ")"
+                # label_join, not label_replace: the cache and pf metrics both put a
+                # DEVICE in their `interface` label, so it has to be copied into a
+                # `device` label to join on. label_replace would need a "$1" capture
+                # reference, and Grafana interpolates anything matching $\w+ before the
+                # query is sent.
+                " and on (opnsense_instance, device) max by (opnsense_instance, device) ("
+                f"label_join(increase({sel('opnsense_netflow_cache_packets_total')}[45m]),"
+                ' "device", "", "interface") == 0'
+                ")"
+                " and on (opnsense_instance, device) max by (opnsense_instance, device) ("
+                f"label_join(increase({sel('opnsense_firewall_in_ipv4_pass_bytes_total')}[45m]),"
+                ' "device", "", "interface") > 0'
+                ")"
+                " and on (opnsense_instance) ("
+                f"{sel('opnsense_netflow_capture_active_timeout_seconds')} < 2700"
+                ")"
+                # A device that can NEVER capture is not a dead hook, it is a
+                # selection that was never possible. Reporting it here would make the
+                # table permanently non-empty on every PPPoE WAN, which trains the
+                # reader to ignore a table whose whole contract is "a row here is a
+                # fault" (#521).
+                " unless on (opnsense_instance, interface) ("
+                f"{sel('opnsense_flow_interface_capture_unsupported')} == 1"
+                ")"
+            )
         ],
         w=14,
         h=8,

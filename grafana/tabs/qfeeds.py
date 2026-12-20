@@ -5,7 +5,7 @@ Blocked packets/bytes counters -> rate(). Entry/address counts, timestamps,
 license -> RAW/instant.
 """
 
-from builder import Builder, sel, epoch_ms, RATE
+from builder import RATE, Builder, epoch_ms, sel
 
 
 def build(b: Builder):

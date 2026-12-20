@@ -35,7 +35,7 @@ Coverage:
   opnsense_kernel_memory_malloc_requests_total
 """
 
-from builder import Builder, sel, grp, RATE
+from builder import RATE, Builder, sel
 
 # Zones whose failures are ordinary allocator behaviour rather than a fault. UMA's
 # per-CPU bucket allocator is EXPECTED to fail and fall back to the slow path, and
@@ -72,8 +72,10 @@ def build(b: Builder):
         "Allocation Failures — zones that matter (rate)",
         [
             (
-                f"rate({sel('opnsense_kernel_memory_zone_failures_total', f'zone=~"{CRITICAL_ZONES}"')}"
-                f"[{RATE}])",
+                (
+                    f"rate({sel('opnsense_kernel_memory_zone_failures_total', f'zone=~"{CRITICAL_ZONES}"')}"
+                    f"[{RATE}])"
+                ),
                 "{{zone}}",
             )
         ],
@@ -90,8 +92,10 @@ def build(b: Builder):
         "Allocation Failures — benign allocator fallback (rate)",
         [
             (
-                f"rate({sel('opnsense_kernel_memory_zone_failures_total', f'zone=~"{BENIGN_FAIL}"')}"
-                f"[{RATE}])",
+                (
+                    f"rate({sel('opnsense_kernel_memory_zone_failures_total', f'zone=~"{BENIGN_FAIL}"')}"
+                    f"[{RATE}])"
+                ),
                 "{{zone}}",
             )
         ],
@@ -126,8 +130,10 @@ def build(b: Builder):
         "Zone Saturation (used / limit)",
         [
             (
-                f"topk by (opnsense_instance) (15, {sel('opnsense_kernel_memory_zone_used')} / "
-                f"({sel('opnsense_kernel_memory_zone_limit')} > 0))",
+                (
+                    f"topk by (opnsense_instance) (15, {sel('opnsense_kernel_memory_zone_used')} / "
+                    f"({sel('opnsense_kernel_memory_zone_limit')} > 0))"
+                ),
                 "{{zone}}",
             )
         ],

@@ -4,15 +4,13 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 ALERTS_DIR = GRAFANA_DIR / "alerts"
 sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
-from alerts.build_rules import RECORDING  # noqa: E402
-from builder import INSTANCE_SEL, Builder, sel  # noqa: E402
-
+from build_rules import RECORDING
+from builder import INSTANCE_SEL, Builder, sel
 
 METRIC_NAME = re.compile(r"instance:opnsense_[a-z0-9_:]+")
 
@@ -25,6 +23,8 @@ class RecordingRulesTabTest(unittest.TestCase):
             raise AssertionError("the Recording rules leaf has not been implemented")
 
         spec = importlib.util.spec_from_file_location("recording_rules", module_path)
+        if spec is None:
+            raise AssertionError(f"cannot load recording rules leaf: {module_path}")
         module = importlib.util.module_from_spec(spec)
         assert spec.loader is not None
         spec.loader.exec_module(module)

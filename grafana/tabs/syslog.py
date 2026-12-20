@@ -5,7 +5,7 @@ Counters (processed/dropped/written/truncated) are cumulative -> rate().
 queued / memory_usage / eps / message_size are instantaneous -> RAW.
 """
 
-from builder import Builder, sel, grp, loki_sel, loki_grp, RATE, RUNSTOP
+from builder import RATE, RUNSTOP, Builder, grp, loki_grp, loki_sel, sel
 
 SYSLOG_STREAM = loki_sel('opnsense_source="syslog"')
 

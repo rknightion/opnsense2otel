@@ -21,7 +21,7 @@ Covers all 10 opnsense_certificate_* and opnsense_acme_certificate* metrics:
   ca_valid_from and ca_references (#583) tables.
 """
 
-from builder import Builder, sel, epoch_ms
+from builder import Builder, epoch_ms, sel
 
 
 def build(b: Builder):

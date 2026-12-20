@@ -16,12 +16,10 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-
+import build_dashboard
 
 # Panel titles that legitimately carry no description. Grouped by why, because the
 # reason is the reviewable part — "it's obvious" is not a reason on its own.

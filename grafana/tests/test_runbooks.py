@@ -16,7 +16,6 @@ trusting the checked-in copy is fresh - `just grafana-check` is what enforces th
 checked-in copy is not stale (same pattern as dashboard.json).
 """
 
-import importlib.util
 import re
 import sys
 import unittest
@@ -28,9 +27,9 @@ ALERTS_DIR = GRAFANA_DIR / "alerts"
 sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
-import build_rules  # noqa: E402
-import validate_manifests as vm  # noqa: E402
-from uids import runbook_url  # noqa: E402
+import build_rules
+import validate_manifests as vm
+from uids import runbook_url
 
 RUNBOOK_KEYS = ("measures", "threshold", "absent", "checks", "causes", "verify")
 

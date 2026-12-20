@@ -21,7 +21,7 @@ GRAFANA_DIR = Path(__file__).resolve().parents[1]
 REPO = GRAFANA_DIR.parent
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
+import build_dashboard
 
 SELF_METRICS_MD = REPO / "docs" / "metrics" / "self-metrics.md"
 

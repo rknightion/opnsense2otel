@@ -37,9 +37,8 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-import uids  # noqa: E402
-
+import build_dashboard
+import uids
 
 # The five panel families #419 requires drilldowns on, spelled out panel by panel
 # rather than matched by substring: a family satisfied by "some panel somewhere"
@@ -129,11 +128,11 @@ class LinkRegistryTest(unittest.TestCase):
                 continue
             uid = urlsplit(url).path.split("/")[2]
             dest = uids.DESTINATIONS.get(uid)
-            self.assertIsNotNone(
-                dest,
-                f"{where} link {link['title']!r} on {title!r} targets "
-                f"unregistered uid {uid!r} — add it to uids.DESTINATIONS",
-            )
+            if dest is None:
+                self.fail(
+                    f"{where} link {link['title']!r} on {title!r} targets "
+                    f"unregistered uid {uid!r} — add it to uids.DESTINATIONS"
+                )
             self.assertTrue(
                 dest.exists,
                 f"{where} link {link['title']!r} on {title!r} targets {uid!r}, which is "

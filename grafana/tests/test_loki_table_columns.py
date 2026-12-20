@@ -31,14 +31,13 @@ import re
 import sys
 import unittest
 from pathlib import Path
-
+from typing import ClassVar
 
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-from builder import Builder  # noqa: E402
-
+import build_dashboard
+from builder import Builder
 
 # Spelled out, not imported: this is the contract the dashboard owes Grafana, and
 # a test that reads the constant it is meant to pin cannot fail when it changes.
@@ -308,7 +307,7 @@ class UnboundedLabelTablesPinTheirOwnWindowTest(unittest.TestCase):
     "No data" with a query error rather than as a partial result.
     """
 
-    UNBOUNDED = {
+    UNBOUNDED: ClassVar[set[str]] = {
         "Top DNS Queries",  # DNS names
         "Top TLS Server Names (SNI)",  # SNI values
         "Top JA3 Fingerprints",  # JA3 hashes

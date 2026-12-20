@@ -41,8 +41,8 @@ MANIFEST_DIR = ALERTS_DIR / "grafana-managed"
 sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
-import ruleeval  # noqa: E402
-from ruleeval import ALERTING  # noqa: E402
+import ruleeval
+from ruleeval import ALERTING
 
 # Range selectors on the rate-like functions. `[$__rate_interval]` and friends are not
 # used by build_rules.py; a literal duration is the only shape emitted, and an
@@ -194,7 +194,7 @@ class SustainedRulesTest(unittest.TestCase):
     def test_a_genuinely_sustained_failure_still_fires(self):
         """The other half. A rule that cannot fire at all is not a fix."""
         for title in sorted(SUSTAINED):
-            rule, window = WINDOWED[title]
+            rule, _window = WINDOWED[title]
             breaching = rule.params[0] + 10
             self.assertTrue(rule.breaches(breaching))
             ticks = rule.for_seconds // rule.interval_seconds + 2

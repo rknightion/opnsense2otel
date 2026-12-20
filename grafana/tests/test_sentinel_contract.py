@@ -22,14 +22,12 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-import sentinel_contract  # noqa: E402
-from builder import SENTINEL_SCOPES  # noqa: E402
-
+import build_dashboard
+import sentinel_contract
+from builder import SENTINEL_SCOPES
 
 CONTRACT_PATH = GRAFANA_DIR / "sentinel-contract.json"
 AUTHORING_PATH = GRAFANA_DIR / "tabs" / "AUTHORING.md"

@@ -5,13 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 ALERTS_DIR = Path(__file__).resolve().parents[1] / "alerts"
 REPO_ROOT = ALERTS_DIR.parent.parent
 sys.path.insert(0, str(ALERTS_DIR))
 
-import build_rules  # noqa: E402
-
+import build_rules
 
 # The four poll tiers from internal/collector/interval_tiers.go, in seconds.
 POLL_TIERS = {"fast": 15, "medium": 60, "slow": 300, "cold": 900}
@@ -49,7 +47,8 @@ class TierAwareStalenessToleranceTest(unittest.TestCase):
         self.rule = rule_by_title("OPNsenseCollectorDataStale")
         self.threshold = self.rule["params"][0]
         slack = re.search(r"- (\d+)\)\s*/", self.rule["A"])
-        self.assertIsNotNone(slack, "data-stale rule lost its scrape-lag allowance")
+        if slack is None:
+            self.fail("data-stale rule lost its scrape-lag allowance")
         self.slack = int(slack.group(1))
 
     def test_expression_divides_by_the_collectors_own_poll_interval(self):
@@ -634,9 +633,11 @@ class ExporterDisappearanceTest(unittest.TestCase):
         lookback = re.search(
             r"present_over_time\(opnsense_up\[(\w+)\]",
             rule_by_title("OPNsenseExporterInstanceMissing")["A"],
-        ).group(1)
+        )
+        if lookback is None:
+            self.fail("missing present_over_time lookback")
         self.assertIn(
-            lookback,
+            lookback.group(1),
             desc,
             "the description must name the same lookback the expression uses, "
             "so the decommission behaviour is discoverable without reading PromQL",
@@ -751,6 +752,8 @@ class StackRebootToleranceTest(unittest.TestCase):
     @staticmethod
     def _minutes(value):
         match = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", value)
+        if match is None:
+            raise AssertionError(f"invalid Grafana duration: {value!r}")
         hours, minutes, seconds = (int(g or 0) for g in match.groups())
         return hours * 60 + minutes + seconds / 60
 

@@ -27,7 +27,7 @@ Label rules (verified live against the real Zenarmor stream, 2026-07-18):
   unscoped selector would rank another firewall's servers and devices.
 """
 
-from builder import Builder, sel, grp, loki_sel, loki_grp, RATE
+from builder import RATE, Builder, grp, loki_grp, loki_sel, sel
 from uids import CONTROLS_MENU
 
 ZEN_STREAM = loki_sel('opnsense_source="zenarmor"')
@@ -216,8 +216,10 @@ def build(b: Builder):
         "Block Ratio",
         [
             (
-                f"sum by (opnsense_instance)(rate({sel('opnsense_log_events_zenarmor_total', 'action="block"')}[{RATE}])) / "
-                f"sum by (opnsense_instance)(rate({sel('opnsense_log_events_zenarmor_total')}[{RATE}]))",
+                (
+                    f"sum by (opnsense_instance)(rate({sel('opnsense_log_events_zenarmor_total', 'action="block"')}[{RATE}])) / "
+                    f"sum by (opnsense_instance)(rate({sel('opnsense_log_events_zenarmor_total')}[{RATE}]))"
+                ),
                 "{{opnsense_instance}}",
             )
         ],
@@ -309,8 +311,10 @@ def build(b: Builder):
     zen_top_blocked_servers = b.loki_table(
         "Top Blocked Servers",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('server_name')} (count_over_time({ZEN_BLOCKED} "
-            '| server_name!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('server_name')} (count_over_time({ZEN_BLOCKED} "
+                '| server_name!="" [$__range])))'
+            )
         ],
         field_title="Server Name",
         desc="Top 200 server names (TLS SNI / DNS query name) appearing in blocked Zenarmor "
@@ -320,8 +324,10 @@ def build(b: Builder):
     zen_top_talkers = b.loki_table(
         "Top Talkers by Bytes",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('device_name')} (sum_over_time({ZEN_FLOW} "
-            '| device_name!="" | unwrap dst_nbytes [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('device_name')} (sum_over_time({ZEN_FLOW} "
+                '| device_name!="" | unwrap dst_nbytes [$__range])))'
+            )
         ],
         field_title="Device",
         value_unit="bytes",
@@ -331,8 +337,10 @@ def build(b: Builder):
     zen_blocked_by_country = b.loki_table(
         "Blocked by Country",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('dst_geoip_country_name')} (count_over_time({ZEN_BLOCKED} "
-            '| dst_geoip_country_name!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('dst_geoip_country_name')} (count_over_time({ZEN_BLOCKED} "
+                '| dst_geoip_country_name!="" [$__range])))'
+            )
         ],
         field_title="Country",
         desc="Top 200 destination countries (GeoIP) for blocked Zenarmor records.",
@@ -340,8 +348,10 @@ def build(b: Builder):
     zen_top_ja3 = b.loki_table(
         "Top JA3 Fingerprints",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('ja3')} (count_over_time({ZEN_TLS} "
-            '| ja3!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('ja3')} (count_over_time({ZEN_TLS} "
+                '| ja3!="" [$__range])))'
+            )
         ],
         field_title="JA3 Fingerprint",
         desc="Top 200 TLS client fingerprints (JA3) seen over this panel's own 1h window, tls "
@@ -363,8 +373,10 @@ def build(b: Builder):
     zen_dns_queries = b.loki_table(
         "Top DNS Queries",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('query')} (count_over_time({ZEN_DNS} "
-            f'{CLIENT_FILTER} | query!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('query')} (count_over_time({ZEN_DNS} "
+                f'{CLIENT_FILTER} | query!="" [$__range])))'
+            )
         ],
         field_title="Query",
         desc="Top 200 DNS query names Zenarmor saw, over this panel's own 1h window. `query` is "
@@ -384,8 +396,10 @@ def build(b: Builder):
     zen_dns_categories = b.loki_table(
         "Top DNS Domain Categories",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('domain_category')} (count_over_time({ZEN_DNS} "
-            f'{CLIENT_FILTER} | domain_category!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('domain_category')} (count_over_time({ZEN_DNS} "
+                f'{CLIENT_FILTER} | domain_category!="" [$__range])))'
+            )
         ],
         field_title="Category",
         desc="Top 200 domain categories for DNS records, Zenarmor's own classification. "
@@ -398,8 +412,10 @@ def build(b: Builder):
     zen_web_hosts = b.loki_table(
         "Top HTTP Hosts",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('host')} (count_over_time({ZEN_WEB} "
-            f'{CLIENT_FILTER} {NOT_SELF} | host!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('host')} (count_over_time({ZEN_WEB} "
+                f'{CLIENT_FILTER} {NOT_SELF} | host!="" [$__range])))'
+            )
         ],
         field_title="Host",
         desc="Top 200 plaintext-HTTP hosts. Zenarmor's own bulk-ingest requests to the "
@@ -410,8 +426,10 @@ def build(b: Builder):
     zen_web_uris = b.loki_table(
         "Top URIs",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('uri')} (count_over_time({ZEN_WEB} "
-            f'{CLIENT_FILTER} {NOT_SELF} | uri!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('uri')} (count_over_time({ZEN_WEB} "
+                f'{CLIENT_FILTER} {NOT_SELF} | uri!="" [$__range])))'
+            )
         ],
         field_title="URI",
         desc="Top 200 request URIs on plaintext HTTP over this panel's own 1h window, "
@@ -422,8 +440,10 @@ def build(b: Builder):
     zen_web_agents = b.loki_table(
         "Top User Agents",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('user_agent')} (count_over_time({ZEN_WEB} "
-            f'{CLIENT_FILTER} {NOT_SELF} | user_agent!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('user_agent')} (count_over_time({ZEN_WEB} "
+                f'{CLIENT_FILTER} {NOT_SELF} | user_agent!="" [$__range])))'
+            )
         ],
         field_title="User Agent",
         desc="Top 200 user agents on plaintext HTTP. Useful for spotting an unexpected "
@@ -434,8 +454,10 @@ def build(b: Builder):
         "HTTP Status Codes",
         [
             (
-                f"sum {loki_grp('http_status_code')} (rate({ZEN_WEB} {CLIENT_FILTER} "
-                f"{NOT_SELF} [$__auto]))",
+                (
+                    f"sum {loki_grp('http_status_code')} (rate({ZEN_WEB} {CLIENT_FILTER} "
+                    f"{NOT_SELF} [$__auto]))"
+                ),
                 "{{http_status_code}}",
             )
         ],
@@ -453,8 +475,10 @@ def build(b: Builder):
     zen_apps = b.loki_table(
         "Top Applications",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('app_name')} (count_over_time({ZEN_FLOW} "
-            f'{CLIENT_FILTER} | app_name!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('app_name')} (count_over_time({ZEN_FLOW} "
+                f'{CLIENT_FILTER} | app_name!="" [$__range])))'
+            )
         ],
         field_title="Application",
         desc="Top 200 applications Zenarmor identified on flow records, all verdicts. "
@@ -465,8 +489,10 @@ def build(b: Builder):
     zen_server_names = b.loki_table(
         "Top TLS Server Names (SNI)",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('server_name')} (count_over_time({ZEN_TLS} "
-            f'{CLIENT_FILTER} | server_name!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('server_name')} (count_over_time({ZEN_TLS} "
+                f'{CLIENT_FILTER} | server_name!="" [$__range])))'
+            )
         ],
         field_title="Server Name",
         desc="Top 200 TLS server names (SNI) across ALL verdicts, over this panel's own 1h "
@@ -478,9 +504,11 @@ def build(b: Builder):
     zen_dst_countries = b.loki_table(
         "Destination Countries",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('dst_geoip_country_name')} "
-            f'(count_over_time({ZEN_TLS} {CLIENT_FILTER} | dst_geoip_country_name!="" '
-            "[$__range])))"
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('dst_geoip_country_name')} "
+                f'(count_over_time({ZEN_TLS} {CLIENT_FILTER} | dst_geoip_country_name!="" '
+                "[$__range])))"
+            )
         ],
         field_title="Country",
         desc="Top 200 destination countries (GeoIP) for TLS records, all verdicts. Blocked "

@@ -46,13 +46,11 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-from builder import Builder  # noqa: E402
-
+import build_dashboard
+from builder import Builder
 
 # The ONLY bar-gauge panels allowed to carry a caller-supplied severity boundary
 # (more than one threshold step). Each entry is a deliberate decision that the

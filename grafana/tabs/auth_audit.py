@@ -18,6 +18,7 @@ a box shipping no syslog at all never renders it.
 """
 
 from builder import Builder
+
 from tabs.log_events import audit_row, configchange_row, radius_row, sshd_row
 
 

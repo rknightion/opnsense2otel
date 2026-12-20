@@ -31,7 +31,8 @@ refuses both), so a box running the syslog receiver has this row's sentinel abse
 and the row hidden, which is correct rather than a gap.
 """
 
-from builder import Builder, sel, loki_sel, loki_grp, ENABLED, YESNO
+from builder import ENABLED, YESNO, Builder, loki_grp, loki_sel, sel
+
 from tabs import log_events
 
 IDS_STATUS = {"-1": ("Disabled", "text"), "0": ("Stopped", "red"), "1": ("Running", "green")}
@@ -212,8 +213,10 @@ def build(b: Builder):
     ids_signatures = b.loki_table(
         "Top Alert Signatures",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('signature')} (count_over_time({IDS_STREAM} "
-            '| signature!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('signature')} (count_over_time({IDS_STREAM} "
+                '| signature!="" [$__range])))'
+            )
         ],
         field_title="Signature",
         desc="Which Suricata rules actually fired, ranked over the selected range. The signature "

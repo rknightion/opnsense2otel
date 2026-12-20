@@ -41,13 +41,11 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-from builder import TRANSPORT_LABELS  # noqa: E402
-
+import build_dashboard
+from builder import TRANSPORT_LABELS
 
 # Spelled out rather than imported: this is the contract, and a test that imports
 # the constant it checks cannot fail when that constant changes.
@@ -405,7 +403,7 @@ class InstanceIdentityTest(unittest.TestCase):
         broken, and a recording rule bakes the merge into stored data.
         """
         sys.path.insert(0, str(GRAFANA_DIR / "alerts"))
-        from alerts.build_rules import RECORDING, RULES  # noqa: PLC0415
+        from build_rules import RECORDING, RULES
 
         # An alert rule's PromQL lives under "A" (its Grafana query refId), NOT
         # "expr" — a first cut of this test looked for "expr" on both and silently

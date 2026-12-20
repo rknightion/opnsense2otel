@@ -32,14 +32,14 @@ MANIFEST_DIR = ALERTS_DIR / "grafana-managed"
 sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
-import ruleeval  # noqa: E402
+import ruleeval
 from ruleeval import (
     ALERTING,
     EVAL_ERROR,
     NO_DATA,
     NODATA,
     NORMAL,
-    PENDING,  # noqa: E402
+    PENDING,
     REASON_MISSING_SERIES,
 )
 
@@ -330,18 +330,18 @@ class EvaluationErrorTest(unittest.TestCase):
 class ModelSelfCheckTest(unittest.TestCase):
     """The model is only useful if it can be wrong. These break it on purpose."""
 
-    def _rule(self, **kw):
-        base = dict(
+    def _rule(
+        self, *, evaluator: str = "gt", params: list[int] | None = None, for_seconds: int = 300
+    ) -> ruleeval.Rule:
+        return ruleeval.Rule(
             title="t",
-            evaluator="gt",
-            params=[0, 0],
-            for_seconds=300,
+            evaluator=evaluator,
+            params=[0, 0] if params is None else params,
+            for_seconds=for_seconds,
             interval_seconds=60,
             no_data_state="NoData",
             exec_err_state="Error",
         )
-        base.update(kw)
-        return ruleeval.Rule(**base)
 
     def test_zero_pending_period_fires_on_the_first_breach(self):
         states = ruleeval.evaluate(self._rule(for_seconds=0), steady(1, 1))

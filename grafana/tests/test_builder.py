@@ -3,14 +3,12 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-import builder as builder_mod  # noqa: E402
-from builder import Builder, sel  # noqa: E402
-
+import build_dashboard
+import builder as builder_mod
+from builder import Builder, sel
 
 STABLE_PREFIX = "max without (job, service_instance_id, service_name, service_version) ("
 
@@ -394,9 +392,8 @@ class PercentGaugeBoundTest(unittest.TestCase):
 
     def test_percent_gauge_without_a_max_fails_the_build(self):
         for unit in ("percent", "percentunit"):
-            with self.subTest(unit=unit):
-                with self.assertRaises(ValueError):
-                    Builder().gauge("Utilization", "m", unit=unit)
+            with self.subTest(unit=unit), self.assertRaises(ValueError):
+                Builder().gauge("Utilization", "m", unit=unit)
 
     def test_an_explicit_max_is_honoured_including_deliberate_overshoot(self):
         for unit, mx in (("percent", 100), ("percent", 120), ("percentunit", 1)):

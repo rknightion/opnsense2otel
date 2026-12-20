@@ -69,7 +69,7 @@ entry in annotations.py per AUTHORING.md rule 9 — not added here, see the
 #582 implementation report.
 """
 
-from builder import Builder, sel, RATE, RUNSTOP, UPDOWN
+from builder import RATE, RUNSTOP, UPDOWN, Builder, sel
 
 
 def build(b: Builder):

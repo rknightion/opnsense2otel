@@ -60,12 +60,10 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-
+import build_dashboard
 
 # Spelled out rather than imported from builder: this is the contract the
 # dashboards owe the datasource, and a test that imports the constant it checks

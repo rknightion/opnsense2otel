@@ -31,15 +31,13 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import annotations as ann  # noqa: E402
-import uids  # noqa: E402
-import build_dashboard  # noqa: E402
-from builder import INSTANCE_SEL, LOKI_INSTANCE_SEL  # noqa: E402
-
+import annotations as ann
+import build_dashboard
+import uids
+from builder import INSTANCE_SEL, LOKI_INSTANCE_SEL
 
 # Structured-metadata / label keys that must never become annotation tags. Tags are
 # indexed and queryable across dashboards, so a tag is a far wider exposure than
@@ -110,7 +108,7 @@ def go_watch_defaults() -> dict:
     block = source.split("var Watches = []Watch{", 1)
     assert len(block) == 2, "Watches catalogue not found in internal/annotations/catalog.go"
     out = {}
-    for literal in re.findall(r"\n\t\{(.*?)\n\t\},", block[1], re.S):
+    for literal in re.findall(r"\n\t\{(.*?)\n\t\},", block[1], re.DOTALL):
         metric = re.search(r'Metric:\s*"(opnsense_[a-z0-9_]+)"', literal)
         # The reboot watch names its metric through the BootMetric constant.
         name = (

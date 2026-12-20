@@ -41,8 +41,8 @@ GRAFANA_DIR = Path(__file__).resolve().parents[1]
 REPO = GRAFANA_DIR.parent
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-from builder import Builder  # noqa: E402
+import build_dashboard
+from builder import Builder
 
 LOG_SHIPPING_DOC = REPO / "docs" / "log-shipping.md"
 

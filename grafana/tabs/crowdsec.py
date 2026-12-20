@@ -30,7 +30,7 @@ subsystem `ids` (internal/logship/syslog/registry.go), which is a different stre
 carrying different records. `tests/test_loki_scoping.py` pins both ends.
 """
 
-from builder import Builder, sel, loki_sel, loki_grp, RUNSTOP
+from builder import RUNSTOP, Builder, loki_grp, loki_sel, sel
 
 CROWDSEC_STREAM = loki_sel('opnsense_source="crowdsec"')
 
@@ -261,8 +261,10 @@ def build(b: Builder):
     cs_scenarios = b.loki_table(
         "Top Scenarios",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('scenario')} (count_over_time({CROWDSEC_STREAM} "
-            '| scenario!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('scenario')} (count_over_time({CROWDSEC_STREAM} "
+                '| scenario!="" [$__range])))'
+            )
         ],
         field_title="Scenario",
         desc="Which CrowdSec scenarios fired, over the selected range. The scenario name is "
@@ -274,8 +276,10 @@ def build(b: Builder):
     cs_values = b.loki_table(
         "Top Flagged Addresses",
         [
-            f"topk {loki_grp()} (200, sum {loki_grp('value')} (count_over_time({CROWDSEC_STREAM} "
-            '| value!="" [$__range])))'
+            (
+                f"topk {loki_grp()} (200, sum {loki_grp('value')} (count_over_time({CROWDSEC_STREAM} "
+                '| value!="" [$__range])))'
+            )
         ],
         field_title="Flagged Value",
         # Deliberately NOT window-pinned, unlike the unbounded-label tables on the

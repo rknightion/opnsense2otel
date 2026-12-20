@@ -30,13 +30,11 @@ import sys
 import unittest
 from pathlib import Path
 
-
 GRAFANA_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GRAFANA_DIR))
 
-import build_dashboard  # noqa: E402
-from builder import INSTANCE_SEL  # noqa: E402
-
+import build_dashboard
+from builder import INSTANCE_SEL
 
 # The five device-bearing sources, split by the label each one ACTUALLY carries,
 # verified against the collectors:
@@ -435,10 +433,10 @@ class DeviceVariableShapeTest(unittest.TestCase):
         self.assertTrue(regex.startswith("/"), regex)
         pattern = re.compile(_js_regex_body(regex))
         self.assertEqual(pattern.groups, 1)
-        self.assertEqual(
-            pattern.search('{device="igb0",opnsense_instance="fw1"} 1 1753600000000').group(1),
-            "igb0",
-        )
+        match = pattern.search('{device="igb0",opnsense_instance="fw1"} 1 1753600000000')
+        if match is None:
+            self.fail("device regex did not match a row with a device")
+        self.assertEqual(match.group(1), "igb0")
         self.assertIsNone(pattern.search('{opnsense_instance="fw1"} 1 1753600000000'))
 
     def test_multi_select_and_all_regex_behaviour_is_unchanged(self):

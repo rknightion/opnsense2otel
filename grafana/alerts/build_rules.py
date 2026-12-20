@@ -29,6 +29,8 @@ import json
 import os
 import re
 import sys
+from collections.abc import Mapping
+from typing import NotRequired, TypedDict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GRAFANA_DIR = os.path.dirname(HERE)
@@ -37,7 +39,7 @@ RUNBOOKS_MD_PATH = os.path.join(GRAFANA_DIR, "runbooks.md")
 # one registry, so an alert notification and the dashboard can never point at two
 # different pages. `runbook_url()` builds the PER-RULE anchor into runbooks.md (#430).
 sys.path.insert(0, os.path.dirname(HERE))
-from uids import RUNBOOK_URL, runbook_url  # noqa: E402
+from uids import RUNBOOK_URL, runbook_url
 
 # ---- panel links (#530) ---------------------------------------------------
 # An alert notification says WHAT crossed a threshold. `panel=` says WHERE to look,
@@ -65,7 +67,7 @@ _panel_index_cache = None
 # summary. #466 fixed the registration rather than the summary, so the exemption
 # became false and was removed. Keep the mechanism: the next family that genuinely
 # cannot carry the label needs somewhere to say so with a reason.
-SUMMARY_INSTANCE_EXEMPT: dict = {}
+SUMMARY_INSTANCE_EXEMPT: dict[str, str] = {}
 
 # ---- reboot tolerance ------------------------------------------------------
 # A firewall reboot used to page once per stopped service, per down gateway and per
@@ -102,17 +104,45 @@ def fresh_collector(collector: str) -> str:
     )
 
 
-def reboot_tolerant(expr: str, collector: "str | None" = None) -> str:
+def reboot_tolerant(expr: str, collector: str | None = None) -> str:
     out = f"({expr})"
     if collector:
         out += f" and {GATE_ON} ({fresh_collector(collector)})"
     return f"{out} unless {GATE_ON} {API_DOWN} unless on(opnsense_instance) {RECENT_BOOT}"
 
 
-# Each alert: name(slug), title, A (value query), cond (op, params), for_min, severity,
-# summary, description. op in {gt, lt, within_range, outside_range}.
-RULES = [
-    dict(
+class RunbookSpec(TypedDict):
+    measures: str
+    threshold: str
+    absent: str
+    checks: list[str]
+    causes: list[str]
+    verify: list[str]
+    note: NotRequired[str]
+
+
+class AlertRuleSpec(TypedDict):
+    name: str
+    title: str
+    A: str  # Value query
+    op: str  # gt, lt, within_range or outside_range
+    params: list[float]
+    for_min: int
+    severity: str
+    summary: str
+    description: str
+    runbook: RunbookSpec
+    selfhealth: NotRequired[bool]
+    nodata: NotRequired[str]
+
+
+class RecordingRuleSpec(TypedDict):
+    metric: str
+    expr: str
+
+
+RULES: list[AlertRuleSpec] = [
+    AlertRuleSpec(
         name="opnsense2otel-down",
         title="OPNsenseExporterDown",
         selfhealth=True,
@@ -129,7 +159,7 @@ RULES = [
         "covered by the lower-severity OPNsenseCrashReports / OPNsenseFirewallUnhealthy alerts, "
         "so this critical/page fires on genuine unreachability only. The 15m window tolerates a "
         "router reboot (typically <10m) without paging.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_up: whether the exporter's most recent poll of the OPNsense system-status API succeeded at all. It is reachability-only - a reachable box self-reporting a degraded subsystem stays at 1.",
             threshold="lt 1 for 15m. The 15m window is sized to ride out a normal reboot (typically <10m) without paging.",
             absent="noDataState is Alerting - a totally-missing series (the whole fleet gone) pages immediately here. A SINGLE instance disappearing while others keep reporting is Grafana's MissingSeries case instead, which this rule structurally cannot see; OPNsenseExporterInstanceMissing exists to catch that.",
@@ -189,7 +219,7 @@ RULES = [
     # repeatedly for one event. Verified live 2026-07-27: the raw form returned two
     # series for the one real instance, differing only by a service_version label that
     # had been removed earlier that day (#472).
-    dict(
+    AlertRuleSpec(
         name="opnsense2otel-instance-missing",
         title="OPNsenseExporterInstanceMissing",
         selfhealth=True,
@@ -210,7 +240,7 @@ RULES = [
         "reporting opnsense_up=0. Check the scrape target's health first, then the "
         "exporter process. If the instance was decommissioned deliberately, this "
         "self-resolves once it has been absent for 1h; silence it until then.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Compares a 1h present_over_time baseline of opnsense_up against what is reporting right now, `unless`-subtracting instances still present - what survives is exactly the set that has vanished while at least one other instance keeps reporting.",
             threshold="gt 0 for 10m. The 1h lookback is a historical baseline, not a configured inventory: self-protecting for a new exporter once it has been up an hour, at the cost of alerting for up to that hour after a deliberate decommission.",
             absent="noDataState is Ok on purpose: if the WHOLE fleet disappears this query also returns nothing, and OPNsenseExporterDown already pages for that case - alerting here too would double-page one event.",
@@ -230,7 +260,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-firewall-unhealthy",
         title="OPNsenseFirewallUnhealthy",
         A="opnsense_firewall_status",
@@ -240,7 +270,7 @@ RULES = [
         severity="warning",
         summary="OPNsense firewall health check failing ({{ $labels.opnsense_instance }})",
         description="opnsense_firewall_status has reported 0 (errors) for 10m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_firewall_status, the firewall subsystem's own entry in OPNsense's combined system-status payload (the same API call opnsense_up is derived from).",
             threshold="lt 1 (0 = errors reported) sustained for 10m.",
             absent="Default noDataState (Ok). Because this comes from the same status call as opnsense_up, a total absence here usually means the whole status API is unreachable - which OPNsenseExporterDown already covers - rather than an independent signal to alert on.",
@@ -260,7 +290,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-crash-reports",
         title="OPNsenseCrashReports",
         A="opnsense_crash_reporter_status",
@@ -270,7 +300,7 @@ RULES = [
         severity="warning",
         summary="OPNsense crash reports present ({{ $labels.opnsense_instance }})",
         description="opnsense_crash_reporter_status is 0 — one or more crash reports are present.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_crash_reporter_status: whether OPNsense's own crash-report collector has one or more unreviewed crash reports on disk.",
             threshold="lt 1 (0 = reports present) sustained for 5m.",
             absent="Default noDataState (Ok) - absence means the status API itself is down, covered by OPNsenseExporterDown, not that crash reports are clear.",
@@ -294,7 +324,7 @@ RULES = [
     # omits a healthy subsystem from the payload entirely, so the series is ABSENT (not 0/OK)
     # on a healthy box — noDataState is deliberately left at the default "Ok" (see nodata=
     # default below) rather than "Alerting", unlike opnsense2otel-down.
-    dict(
+    AlertRuleSpec(
         name="opnsense-disk-space-low",
         title="OPNsenseDiskSpaceLow",
         A='opnsense_system_subsystem_status_code{subsystem="diskspace"}',
@@ -306,7 +336,7 @@ RULES = [
         description='opnsense_system_subsystem_status_code{subsystem="diskspace"} has reported below OK '
         "(2 = OK, 1 = NOTICE, 0 = WARNING nearly full, -1 = ERROR critically full) for 10m. "
         "Absent means healthy — OPNsense omits an OK subsystem from the health-check payload.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='opnsense_system_subsystem_status_code{subsystem="diskspace"}, OPNsense\'s own root filesystem health-check subsystem (2=OK, 1=NOTICE, 0=WARNING nearly full, -1=ERROR critically full).',
             threshold="lt 2 (below OK) sustained for 10m.",
             absent="Absent means healthy on purpose - OPNsense omits an OK subsystem from the health-check payload entirely rather than emitting a 2, so noDataState is deliberately left at the default Ok.",
@@ -331,7 +361,7 @@ RULES = [
     # ~15m AFTER recovery (#94). With a 2m window, an 8m error burst keeps the condition true only
     # ~t=0..10m (<15m) → for:15m never elapses → no false page; genuinely sustained errors keep every
     # rolling 2m window non-empty, so the condition stays true past 15m and the alert fires.
-    dict(
+    AlertRuleSpec(
         name="opnsense-endpoint-errors",
         title="OPNsenseEndpointErrors",
         selfhealth=True,
@@ -353,7 +383,7 @@ RULES = [
         "window after recovery), so the window is deliberately left at 2m and every tier is "
         "covered instead by OPNsenseCollectorDataStale, which is driven by the data clock and "
         "scales its tolerance with each collector's own interval.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Per-endpoint count of opnsense_exporter_endpoint_errors_total increases in rolling 2m windows, summed by opnsense_instance and endpoint - a FAST/MEDIUM-tier signal that names which API call is failing.",
             threshold="gt 0 for 15m, with a deliberately short 2m inner window: a burst under ~10m clears the 2m window before the 15m pending period elapses, so a router reboot doesn't false-page (#94), while genuinely sustained errors keep every rolling 2m window non-empty.",
             absent="Default noDataState (Ok) - no errors means no series, which is the healthy state, not an outage signal.",
@@ -409,7 +439,7 @@ RULES = [
     # peaks at ~2 missed intervals on every tier and never reaches the threshold.
     # Unlike an increase()-window rule this expression is monotone while the fault
     # persists, so the pending clock never resets between two once-per-tier attempts.
-    dict(
+    AlertRuleSpec(
         name="opnsense-collector-data-stale",
         title="OPNsenseCollectorDataStale",
         selfhealth=True,
@@ -436,7 +466,7 @@ RULES = [
         "cause. NOTE the last-poll clock is useless here: it advances on every failed attempt "
         "too (#382). Silent while opnsense_up is 0 (OPNsenseExporterDown covers that outage) "
         "and for 10m after the firewall boots.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="How many of a collector's own poll intervals have elapsed since its stored metric buffer was last replaced (time() minus the snapshot timestamp, minus a 120s scrape-lag allowance, divided by the collector's own poll interval) - staleness expressed in MISSED INTERVALS so one rule covers every tier.",
             threshold="gt 3 missed intervals for 5m, which works out to roughly 8m on the fast (15s) tier and 52m on the cold (15m) tier; one failed poll followed by recovery peaks at ~2 missed intervals on any tier and cannot fire. Suppressed while opnsense_up is 0, so an unreachable box pages once through OPNsenseExporterDown instead of once per collector, and for 10m after opnsense_system_boot_timestamp_seconds moves.",
             absent="Both feeding gauges are absent until first successfully stored, so a collector that has NEVER stored data produces no series here and cannot alert on staleness - that gap is what OPNsenseCollectorNeverStoredData exists to close.",
@@ -466,7 +496,7 @@ RULES = [
     # (opnsense_instance, collector) since both sides are arithmetic results.
     # Tolerance is looser (6 missed intervals) and severity lower: data IS still
     # refreshing, so this is a degradation, not a freeze.
-    dict(
+    AlertRuleSpec(
         name="opnsense-collector-degraded",
         title="OPNsenseCollectorDegraded",
         selfhealth=True,
@@ -490,7 +520,7 @@ RULES = [
         "collectors already covered by OPNsenseCollectorDataStale (fully frozen data), which "
         "would otherwise fire both. Severity is info, not warning: data is still flowing, and "
         "the endpoint-error panels name the failing endpoint (#382).",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The same missed-interval-age expression as OPNsenseCollectorDataStale, but built from opnsense_exporter_collector_last_success_timestamp_seconds (last fully CLEAN poll) rather than the snapshot timestamp, with an `unless` clause suppressing anything already covered by that fully-stale rule.",
             threshold="gt 6 missed intervals for 10m - looser than the 3-interval stale threshold, because the collector IS still refreshing partial data; this is degradation, not a freeze.",
             absent="No dedicated nodata handling (default Ok) - same absent-until-first-store gap as OPNsenseCollectorDataStale.",
@@ -518,7 +548,7 @@ RULES = [
     # broken-endpoint-from-boot case. The scheduler polls each collector immediately at
     # startup (after up to 5s jitter), so last_poll appears within seconds on every
     # tier, making a fixed 30m pending period safe here rather than tier-scaled.
-    dict(
+    AlertRuleSpec(
         name="opnsense-collector-never-stored",
         title="OPNsenseCollectorNeverStoredData",
         selfhealth=True,
@@ -539,7 +569,7 @@ RULES = [
         "epoch), leaving no series to measure staleness against. Usual causes are a missing "
         "plugin, an API key without permission for that endpoint, or a collector enabled "
         "against a firewall that does not run the subsystem (#382).",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_exporter_collector_last_poll_timestamp_seconds present (the scheduler has attempted this collector) `unless` opnsense_exporter_collector_snapshot_timestamp_seconds present (it has ever stored a buffer) - what survives is a collector that has attempted every poll since startup and succeeded at none of them.",
             threshold="gt 0 for 30m. The scheduler polls every collector within seconds of startup (up to 5s jitter), so 30m is a fixed pending period safe on every tier, not one scaled to the collector's own interval.",
             absent="No dedicated nodata handling - a collector that has never even attempted a poll (the left-hand gauge itself absent) produces no series here, which is expected during the first seconds after startup.",
@@ -563,7 +593,7 @@ RULES = [
     # keeps a tight for=5m + critical/page. A secondary/failover WAN can take ~7-10m to re-establish
     # (DHCP + dpinger convergence) after a reboot, so it gets for=15m + warning (no page) to avoid
     # false pages during reboots. Requires the default_gateway label (opnsense2otel >=0.x).
-    dict(
+    AlertRuleSpec(
         name="opnsense-gateway-down",
         title="OPNsenseGatewayDown",
         A=reboot_tolerant('opnsense_gateways_status{default_gateway="true"}', "gateways"),
@@ -573,7 +603,7 @@ RULES = [
         severity="critical",
         summary="OPNsense PRIMARY gateway {{ $labels.name }} is offline ({{ $labels.opnsense_instance }})",
         description="Primary WAN gateway {{ $labels.name }} ({{ $labels.address }}) offline (status 0) for 5m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='opnsense_gateways_status{default_gateway="true"}: the API-reported up/down state of the box\'s PRIMARY WAN gateway.',
             threshold="lt 1 (down) for 5m - tight, because the primary WAN typically reconverges in under a minute after a reboot. Only counted while the gateways collector is fresh (snapshot replaced within 2 poll intervals), opnsense_up is 1 and the box booted more than 10m ago, so a reboot or retained data cannot page.",
             absent="Default noDataState (Ok) - a totally-absent series means the exporter itself is down (OPNsenseExporterDown already pages for that); it does not fire for gateways with OPNsense-side monitoring disabled, which legitimately have no status series.",
@@ -593,7 +623,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-gw-down-failover",
         title="OPNsenseGatewayDownFailover",
         A=reboot_tolerant('opnsense_gateways_status{default_gateway="false"}', "gateways"),
@@ -604,7 +634,7 @@ RULES = [
         summary="OPNsense FAILOVER gateway {{ $labels.name }} is offline ({{ $labels.opnsense_instance }})",
         description="Failover/secondary WAN gateway {{ $labels.name }} ({{ $labels.address }}) offline (status 0) for 15m. "
         "Lower urgency — primary WAN unaffected. The 15m window tolerates a router reboot / slow secondary-WAN re-establish.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='opnsense_gateways_status{default_gateway="false"}: the same up/down state, for a failover/secondary WAN gateway rather than the primary.',
             threshold="lt 1 (down) for 15m - looser than the primary's 5m, because a secondary WAN can legitimately take ~7-10m to re-establish (DHCP + dpinger convergence) after a reboot. Same gates as OPNsenseGatewayDown: fresh gateways collector, opnsense_up 1, booted more than 10m ago.",
             absent="Default noDataState (Ok), same reasoning as OPNsenseGatewayDown: absence is the gateway lacking OPNsense-side monitoring, not a fault.",
@@ -626,7 +656,7 @@ RULES = [
     # #405: a dpinger alarm is a transition event, not a replacement for the
     # current-state gateway collector. Count the starts per gateway; a strict >2
     # threshold is three or more starts in this fixed 15-minute observation window.
-    dict(
+    AlertRuleSpec(
         name="opnsense-gateway-alarm-flapping",
         title="OPNsenseGatewayAlarmFlapping",
         A="sum by (opnsense_instance, gateway) "
@@ -638,7 +668,7 @@ RULES = [
         summary="OPNsense gateway {{ $labels.gateway }} alarm is flapping ({{ $labels.opnsense_instance }})",
         description="dpinger emitted three or more alarm_started transitions for gateway {{ $labels.gateway }} in 15m, sustained for 15m. "
         "This is transition evidence from syslog, not an assertion that the gateway is currently down; check OPNsenseGatewayDown and the Gateway Status panel for current state.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Count of dpinger alarm_started transitions for one gateway in a 15m window, from shipped syslog events - a TRANSITION signal, not a current-state assertion.",
             threshold="gt 2 (three or more starts) in the fixed 15m observation window, sustained for a 15m pending period. #658: this ran at for_min=0 until a WAN gateway whose mean RTT sat exactly on its 200ms latencylow flipped none/delay every ~45s for 17h. OPNsense evaluates latencylow itself once a second on a bare > with no hysteresis, so a link parked on the boundary emits transitions indefinitely - and at for_min=0 every 15m window paged. The pending period means a single wobble no longer alerts and only sustained instability does.",
             absent="Default noDataState (Ok) - no alarm_started events in the window is the normal, quiet state.",
@@ -659,7 +689,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-gateway-high-loss",
         title="OPNsenseGatewayHighLoss",
         A="opnsense_gateways_loss_percentage",
@@ -669,7 +699,7 @@ RULES = [
         severity="warning",
         summary="OPNsense gateway {{ $labels.name }} high packet loss ({{ $labels.opnsense_instance }})",
         description='Gateway {{ $labels.name }} packet loss > 20% for 10m (current {{ $values.A.Value | printf "%.1f" }}%).',
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_gateways_loss_percentage: dpinger's measured packet loss to the gateway's monitor target.",
             threshold="gt 20% sustained for 10m.",
             absent="Default noDataState (Ok) - absence means the gateway has no dpinger loss data (e.g. monitoring disabled), not that loss is zero.",
@@ -688,7 +718,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-gateway-high-rtt",
         title="OPNsenseGatewayHighRTT",
         A="opnsense_gateways_rtt_milliseconds / (opnsense_gateways_rtt_high_milliseconds > 0)",
@@ -698,7 +728,7 @@ RULES = [
         severity="warning",
         summary="OPNsense gateway {{ $labels.name }} RTT over its high threshold ({{ $labels.opnsense_instance }})",
         description="Gateway {{ $labels.name }} mean RTT has exceeded its configured high-latency threshold for 10m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_gateways_rtt_milliseconds divided by the gateway's own configured high-latency threshold (opnsense_gateways_rtt_high_milliseconds) - a ratio over 1 means the gateway has crossed ITS OWN configured threshold, not a fixed global one.",
             threshold="gt 1 (over its own configured high-RTT threshold) sustained for 10m.",
             absent="Default noDataState (Ok) - the division guard (`> 0`) means a gateway with no configured high threshold produces no series, deliberately, rather than firing on a meaningless comparison.",
@@ -721,7 +751,7 @@ RULES = [
     # stayed up, and 205ms is nowhere near a 1000ms latencyhigh. This watches a link against its
     # OWN history instead, so a step change is caught without the operator having to predict the
     # right absolute number in advance.
-    dict(
+    AlertRuleSpec(
         name="opnsense-gateway-rtt-baseline-deviation",
         title="OPNsenseGatewayRTTBaselineDeviation",
         A="avg_over_time(opnsense_gateways_rtt_milliseconds[30m]) "
@@ -733,7 +763,7 @@ RULES = [
         summary="OPNsense gateway {{ $labels.name }} RTT far above its own baseline ({{ $labels.opnsense_instance }})",
         description="Gateway {{ $labels.name }} mean RTT over the last 30m is more than 4x its trailing 7-day baseline, sustained for 30m. "
         "The link is still up and may be under its configured latencyhigh, so no other gateway rule will fire on this.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The gateway's 30m mean RTT divided by its own trailing 7-day mean (offset 30m so the current window is excluded from its own baseline) - a relative regression against the link's history, NOT against any configured or global threshold.",
             threshold='gt 4 (four times baseline) sustained for 30m. The denominator carries a `> 10` guard so gateways whose baseline is under 10ms produce no series at all: on a 2ms link a 4x ratio is 8ms, which is noise, and without the guard every LAN-adjacent gateway would page on jitter. STEP-CHANGE DETECTOR, by design and not a defect: once the degraded level has persisted long enough to dominate the trailing 7-day baseline the ratio falls back under 4 and the alert RESOLVES WHILE THE LINK IS STILL SLOW. Do not "fix" that by widening the baseline window indefinitely - a new sustained normal is the operator threshold\'s job, so retune latencyhigh and let OPNsenseGatewayHighRTT own it from there.',
             absent="Default noDataState (Ok). A series is legitimately absent when the gateway has under 7 days of history, when monitoring is disabled, or when the baseline is below the 10ms guard - none of those mean the link is healthy, they mean this rule has nothing to say about it. The metric also carries an `address` label, so a WAN address change starts a fresh baseline and the two windows stop matching until the new address has 30m of history; the stale pre-change baseline series is dropped by the join rather than producing a bogus ratio. Verified on prod, where a DHCP lease change left two baseline series for the same gateway and the expression still returned exactly one result.",
@@ -753,7 +783,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-kernel-zone-alloc-failure",
         title="OPNsenseKernelZoneAllocationFailure",
         A="sum by (zone, opnsense_instance) (rate(opnsense_kernel_memory_zone_failures_total"
@@ -767,7 +797,7 @@ RULES = [
         "{{ $labels.zone }} zone for 5m. This is silent, consequential loss: no new pf "
         "state means a dropped connection, no socket means a refused one, and neither "
         "produces a log line.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="rate of UMA allocation failures in the zones whose exhaustion has a direct operational consequence.",
             threshold="gt 0 for 5m, SCOPED to pf states, pf state keys, pf source nodes, socket, tcp_inpcb, udp_inpcb and tcpreass. The scoping is essential and must not be widened to all zones: UMA bucket zones, vm pgcache and vmem btag fail BY DESIGN and fall back to a slower path, and they account for all 158,488 failures on a healthy prod box. An unscoped rule would page continuously and immediately.",
             absent="Default noDataState (Ok). The zone set follows loaded kernel modules, so a zone can legitimately be absent on a box that does not use the feature.",
@@ -788,7 +818,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-kernel-zone-near-limit",
         title="OPNsenseKernelZoneNearLimit",
         A="opnsense_kernel_memory_zone_used / (opnsense_kernel_memory_zone_limit > 0)",
@@ -800,7 +830,7 @@ RULES = [
         description="A UMA zone has been above 80% of its configured ceiling for 15m. This is the "
         "leading indicator for OPNsenseKernelZoneAllocationFailure - it fires while "
         "allocations still succeed.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="zone occupancy as a fraction of its configured ceiling, across every zone that HAS a ceiling.",
             threshold="gt 0.8 sustained for 15m. The `> 0` division guard is load-bearing: limit=0 means no ceiling configured rather than a ceiling of zero, and 113 of 242 zones on a real box report limit=0 with non-zero use, so an unguarded division would evaluate +Inf on half of them and fire permanently.",
             absent="Default noDataState (Ok). A zone with no configured limit produces no series here at all, by design.",
@@ -819,7 +849,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-default-route-missing",
         title="OPNsenseDefaultRouteMissing",
         A="opnsense_network_diag_default_route_present",
@@ -831,7 +861,7 @@ RULES = [
         description="The routing table carries no default route for {{ $labels.proto }}. For a "
         "firewall that is a total outage for that address family - nothing off-subnet "
         "is reachable. There was no signal for this condition before #544.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="whether a default route exists per address family: 1 present, 0 absent.",
             threshold="lt 1 for 5m. The metric is emitted for a FIXED ipv4/ipv6 set every scrape rather than only when a route exists, precisely so the absent case is a 0 that can be alerted on rather than a missing series that cannot.",
             absent="Default noDataState (Ok). No series at all means the network diagnostics collector is off (it is opt-in), not that the route is fine.",
@@ -859,7 +889,7 @@ RULES = [
     # line to 2/s and a saturated ring therefore keeps every window non-empty by construction. 5m rather
     # than endpoint-errors' 2m: this series is fed by the push-based syslog receiver and read at the
     # scrape interval, so a 2m window can hold as few as two samples.
-    dict(
+    AlertRuleSpec(
         name="opnsense-netmap-ring-full",
         title="OPNsenseNetmapRingFull",
         A="sum by (device, opnsense_instance) (rate(opnsense_log_events_netmap_ring_full_events_total[5m]))",
@@ -875,7 +905,7 @@ RULES = [
         "counts OCCURRENCES, not packets: the kernel rate-limits the underlying log line "
         "to 2 per second, so the metric saturates under sustained load and the true drop "
         "volume is unbounded above whatever this shows.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="rate(opnsense_log_events_netmap_ring_full_events_total[5m]) - how often the kernel reported a full netmap host ring, derived from syslog rather than polled.",
             threshold='gt 0 for 30m, where the 5m window is deliberately SHORTER than the pending period so that "for 30m" means persistence rather than one burst: at least one occurrence in every rolling 5m window for the full 30m. Two occurrences 15m apart during a traffic spike are normal and do not fire (#675). A genuinely saturated ring does fire, because the kernel rate-limits the log line to 2/s and so keeps every window non-empty.',
             absent="Default noDataState (Ok). Absence means no report, NOT no drops - a box with the syslog receiver disabled, or with Zenarmor not running, produces no series at all.",
@@ -894,7 +924,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp-client-lease-overdue",
         title="OPNsenseDHCPClientLeaseRenewalOverdue",
         A="opnsense_log_events_dhcp_client_lease_renewal_timestamp_seconds - time()",
@@ -907,7 +937,7 @@ RULES = [
         "new lease being bound. The WAN address is on borrowed time: once the full "
         "lease expires the box loses the address entirely. This fires hours before "
         "that happens, which is the entire point of it.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The renewal (T1) deadline dhclient last reported, minus now. Negative means the deadline has passed and nothing has rebound since.",
             threshold="lt 0 sustained for 15m. Note this is the RENEWAL deadline, not absolute lease expiry - dhclient never logs the latter, so there is more headroom than this alert implies, not less.",
             absent="Default noDataState (Ok). No series means no bound-lease line has been seen since the exporter started - expected on a static or PPPoE WAN, which never runs dhclient at all.",
@@ -927,7 +957,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp-client-nak",
         title="OPNsenseDHCPClientNak",
         A='sum by (interface, opnsense_instance) (rate(opnsense_log_events_dhcp_client_total{type="nak"}[15m]))',
@@ -939,7 +969,7 @@ RULES = [
         description="The upstream DHCP server is refusing the address this box is currently "
         "using on {{ $labels.interface }}. A NAK forces dhclient back to DISCOVER, "
         "so the WAN address is about to change or be lost.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="rate of DHCPNAK messages received by the WAN dhclient.",
             threshold="gt 0 for 5m. Any NAK at all is abnormal on a stable WAN.",
             absent="Default noDataState (Ok). No dhclient on this box means no series.",
@@ -957,7 +987,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp-client-storm",
         title="OPNsenseDHCPClientRequestStorm",
         A='sum by (interface, opnsense_instance) (rate(opnsense_log_events_dhcp_client_total{type="request"}[15m]))',
@@ -970,7 +1000,7 @@ RULES = [
         "for 30m. A healthy WAN renews on the order of once per lease period; a "
         "sustained retransmit rate means renewals are not being answered, and is a "
         "leading indicator of losing the address hours before it happens.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="rate of DHCPREQUEST messages sent by the WAN dhclient.",
             threshold="gt 0.1/s (360/hour) sustained for 30m. Calibrated against a real incident: the box that motivated this alert ran a ~42/hour baseline and sustained ~4,500/hour for 11-12 hours, so this threshold sits roughly 8x above normal and 12x below the observed storm.",
             absent="Default noDataState (Ok). No dhclient on this box means no series.",
@@ -989,7 +1019,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp-client-script-failure",
         title="OPNsenseDHCPClientScriptFailure",
         A="sum by (interface, reason, opnsense_instance) "
@@ -1004,7 +1034,7 @@ RULES = [
         "has lost its address; fail and timeout mean dhclient gave up trying to "
         "obtain or renew one. Unlike the renewal-overdue alert, this is the box "
         "reporting the outcome rather than us inferring it.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="rate of dhclient-script invocations whose reason indicates lease loss or failure.",
             threshold="gt 0 for 5m on reason expire, fail or timeout. The healthy reasons (bound, renew, rebind, reboot) are deliberately excluded.",
             absent="Default noDataState (Ok). No dhclient on this box means no series.",
@@ -1034,7 +1064,7 @@ RULES = [
     # exporter exports absolute deadlines and the alert does the arithmetic, because
     # a countdown computed at parse time keeps counting down from a stale value and a
     # dead dhcp6c would look exactly like a healthy one.
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp6-prefix-expiring",
         title="OPNsenseDHCP6PrefixExpiring",
         A="opnsense_log_events_dhcp6c_prefix_valid_expiry_timestamp_seconds - time()",
@@ -1047,7 +1077,7 @@ RULES = [
         "{{ $labels.interface }} has run out with no refresh. This is not just the "
         "WAN losing its own address: every downstream address derived from this "
         "prefix is removed, so IPv6 goes away on every LAN it was delegated to.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The valid-lifetime deadline dhcp6c last reported for the delegated prefix, minus now. Negative means it has passed with nothing refreshing it.",
             threshold="lt 0 sustained for 10m. The prefix is already gone at 0 - the for_min is there so a renewal landing a moment late does not page, not to add headroom.",
             absent="Default noDataState (Ok). No series means no prefix-delegation line has been seen since the exporter started, which is the normal state on a WAN with no PD or no IPv6 at all.",
@@ -1067,7 +1097,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp6-prefix-not-refreshing",
         title="OPNsenseDHCP6PrefixNotRefreshing",
         A="time() - opnsense_log_events_dhcp6c_prefix_updated_timestamp_seconds",
@@ -1080,7 +1110,7 @@ RULES = [
         "{{ $labels.interface }} for over two hours. The prefix is still valid, so "
         "nothing has broken yet - this is the leading indicator that fires while "
         "there is still time to act, ahead of OPNsenseDHCP6PrefixExpiring.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Time since the last prefix create/update line from dhcp6c for this interface.",
             threshold="gt 7200s (2h), for_min=15. Sized as roughly 2x the observed refresh interval - the reference box renews hourly (pltime=3600), so two missed refreshes. Retune if your ISP hands out a longer lifetime; the honest threshold is 2x whatever pltime the prefix actually carries.",
             absent="Default noDataState (Ok). No series means no prefix delegation on this box, which is normal on a WAN without PD.",
@@ -1101,7 +1131,7 @@ RULES = [
     # that takes its own WAN address directly by DHCPv6 rather than only a delegated
     # prefix. Same reasoning throughout: absolute deadlines exported, countdown done
     # in the alert expression, only the VALID deadline pages.
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp6-address-expiring",
         title="OPNsenseDHCP6AddressExpiring",
         A="opnsense_log_events_dhcp6c_address_valid_expiry_timestamp_seconds - time()",
@@ -1113,7 +1143,7 @@ RULES = [
         description="The valid lifetime of the IA_NA address lease on {{ $labels.interface }} "
         "has run out with no refresh. dhcp6c has lost this firewall's own WAN IPv6 "
         "address.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The valid-lifetime deadline dhcp6c last reported for the WAN address lease, minus now. Negative means it has passed with nothing refreshing it.",
             threshold="lt 0 sustained for 10m, same shape as OPNsenseDHCP6PrefixExpiring - the for_min exists so a renewal landing a moment late does not page.",
             absent="Default noDataState (Ok). No series means either no address-lease line has been seen since the exporter started (normal on a PD-only WAN), or the address was explicitly removed - ClearDHCP6CAddress deletes the series rather than freezing it, so absence here can mean a clean removal rather than an unreported expiry.",
@@ -1132,7 +1162,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp6-address-not-refreshing",
         title="OPNsenseDHCP6AddressNotRefreshing",
         A="time() - opnsense_log_events_dhcp6c_address_updated_timestamp_seconds",
@@ -1145,7 +1175,7 @@ RULES = [
         "{{ $labels.interface }} for over two hours. The lease is still valid, so "
         "nothing has broken yet - this is the leading indicator that fires while "
         "there is still time to act, ahead of OPNsenseDHCP6AddressExpiring.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Time since the last address-lease create/update line from dhcp6c for this interface.",
             threshold="gt 7200s (2h), for_min=15 - same 2x-observed-refresh-interval sizing as OPNsenseDHCP6PrefixNotRefreshing (pltime=1125 observed on the captured box). Retune to 2x whatever pltime your ISP actually hands out.",
             absent="Default noDataState (Ok). No series means either no IA_NA address lease on this box (normal on a PD-only WAN) or the lease was cleanly removed.",
@@ -1184,7 +1214,7 @@ RULES = [
     # rule flapping between Pending and Normal all day. The exporter now remembers
     # (DUID, tid, reason) and counts each once, so a refused border router contributes one
     # increment per device restart and nothing in between.
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp6-alloc-failures",
         title="OPNsenseDHCP6AllocationFailures",
         A='sum by (reason, opnsense_instance) (rate(opnsense_log_events_dhcp6_alloc_fail_total{reason!="no_pools"}[5m]))',
@@ -1209,7 +1239,7 @@ RULES = [
         "router that is refused on purpose (no pd-pools configured) adds one count "
         "per device restart. Confirm which before treating this as a client-facing "
         "outage.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Rate of failed DHCPv6 transactions reported by kea-dhcp6, by reason. Counted once per transaction (one DUID and tid): kea emits up to three lines per failure sharing a tid and only the cause line is counted, and a client that retransmits the same refused SOLICIT is not counted again. The exporter remembers each counted transaction for 2h after its last sighting (4096 at most). A device restart picks a new tid and counts once.",
             threshold="gt 0 on a 5m window, sustained for 30m, on every reason except no_pools (excluded: this firewall deliberately has no pd-pools, so Thread border router prefix requests always produce it; see the opnsense AGENTS notes). The pending period deliberately EXCEEDS the window (#594): a lone refusal keeps a rate window non-empty for the width of that window, so a pending period shorter than the window fires on a single event. Requiring every rolling 5m window to be non-empty for 30m straight means a real stuck pool fires while an occasional refusal does not. Since #1202 the counter does not tick on retransmissions either, so a refused client retrying the same transaction for hours (a Thread border router with no pd-pools to be given) adds one count when it first asks and one per device restart, and leaves the rule in Normal the rest of the time. Only a steady stream of DIFFERENT failed transactions holds the window non-empty for the full 30m.",
             absent="Default noDataState (Ok). No series means kea-dhcp6 has refused nothing, which is the normal state.",
@@ -1244,7 +1274,7 @@ RULES = [
     # RENEW since. It is a plain gauge (no rate window), so it is not in the windowed
     # sensitivity classification; `DHCP6ClientsStuckInSolicitTest` in
     # grafana/tests/test_single_event_sensitivity.py pins the same lone-event property.
-    dict(
+    AlertRuleSpec(
         name="opnsense-dhcp6-clients-stuck-in-solicit",
         title="OPNsenseDHCP6ClientsStuckInSolicit",
         A="max by (opnsense_instance) (opnsense_log_events_dhcp6_solicit_stuck_clients)",
@@ -1261,7 +1291,7 @@ RULES = [
         "the router cannot resolve the client's new link-local address by "
         "neighbour discovery, so the unicast ADVERTISE is dropped and the client "
         "sits with no IPv6 address.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The number of distinct DHCPv6 clients (by DUID) kea-dhcp6 has advertised an address to under one transaction id, advertised again under the same id at least 10 minutes after the first advertisement, and has not allocated or renewed a lease for since. The gauge is evaluated at scrape time: a client leaves the count on its next ALLOC, RENEW or REUSE, or 2h after its last such sighting (a client that stays stuck retransmits roughly hourly, so it keeps refreshing it). A normal exchange (milliseconds) and a quick retransmission (seconds) never count. The DUID is never a label.",
             threshold="gt 2 sustained for 2h, severity info. One to two stuck clients are routinely Apple or private-MAC Wi-Fi devices whose IPv4 works and which recover by themselves (the old gt 0 for 30m fired on 5 of 7 days for them), so only a cluster of three or more for two hours is worth a look; a lone stuck client still shows in the gauge and the DHCPv6 dashboard panel. The 10 minute advertisement gap is already in the metric. A gauge, not a rate: it needs no window shorter than the pending period.",
             absent="Default noDataState (Ok). The exporter emits the series (0 when nothing is stuck) whenever the log-events collector is on; no series means the collector is disabled or kea-dhcp6 syslog is not being received, in which case this rule cannot see anything.",
@@ -1283,7 +1313,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-netisr-queue-drops",
         title="OPNsenseNetisrQueueDrops",
         A="sum by (protocol, opnsense_instance) (rate(opnsense_network_diag_netisr_queue_drops_total[5m]))",
@@ -1297,7 +1327,7 @@ RULES = [
         "from the OPNsense UI and degrades the affected protocol without any other symptom. "
         "Must be a rate: the counter is cumulative since boot, so an absolute threshold would "
         "keep alerting forever on a box that dropped packets once a year ago.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="rate(opnsense_network_diag_netisr_queue_drops_total[5m]) - packets per second discarded by netisr because a workstream queue was full.",
             threshold="gt 0 (any sustained drop rate) for 10m.",
             absent="Default noDataState (Ok). The network diagnostics collector is opt-in (--exporter.enable-network-diagnostics), so no series at all usually means the collector is off rather than that the box is healthy.",
@@ -1320,7 +1350,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-netisr-queue-near-limit",
         title="OPNsenseNetisrQueueNearLimit",
         A="(opnsense_network_diag_netisr_queue_watermark / (opnsense_network_diag_netisr_queue_limit > 0)) "
@@ -1332,7 +1362,7 @@ RULES = [
         summary="OPNsense netisr {{ $labels.protocol }} queue approaching its limit ({{ $labels.opnsense_instance }})",
         description="A netisr queue watermark is above 90% of its configured limit AND is still rising. "
         "This is the leading indicator - it fires before drops start.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="netisr_queue_watermark divided by netisr_queue_limit - how close the deepest queue occupancy since boot has come to the configured ceiling, evaluated only while the watermark is still climbing.",
             threshold="gt 0.9 sustained for 10m, and only while the watermark rose within the last hour. The rising-edge guard (delta over 1h) is deliberate and must not be removed: the watermark is a since-boot HIGH-WATER MARK that never decays, so a bare ratio > 0.9 would latch on the first burst and alert continuously until the next reboot whether or not anything was still wrong. This is a deviation from the rule as originally proposed in #538, made because the metric it reads does not behave like a gauge.",
             absent="Default noDataState (Ok). The division guard means a protocol reporting limit=0 produces no series rather than a divide-by-zero artifact.",
@@ -1353,7 +1383,7 @@ RULES = [
             note="The rising-edge guard (delta over 1h) is deliberate and must not be removed. The watermark is a since-boot HIGH-WATER MARK that never decays, so a bare ratio > 0.9 would latch on the first burst and alert continuously until the next reboot, whether or not anything was still wrong. That is exactly the alert nobody reads. Deviation from the rule as originally proposed in #538, made because the metric it reads does not behave like a gauge.",
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-pf-states-near-limit",
         title="OPNsensePFStateTableNearLimit",
         A="opnsense_firewall_pf_states_current / (opnsense_firewall_pf_states_limit > 0)",
@@ -1363,7 +1393,7 @@ RULES = [
         severity="warning",
         summary="OPNsense PF state table near its limit ({{ $labels.opnsense_instance }})",
         description="PF state table is over 90% of its configured limit for 10m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_firewall_pf_states_current divided by opnsense_firewall_pf_states_limit - how full the pf state table is relative to its configured ceiling.",
             threshold="gt 0.9 (over 90% full) sustained for 10m.",
             absent="Default noDataState (Ok) - the division guard means a box with no configured limit produces no series rather than a divide-by-zero artifact.",
@@ -1387,7 +1417,7 @@ RULES = [
     # stopped, so the socket looks perfectly healthy while the stream is dead.
     # stream_up would still read 1 through exactly that. Frame age is the only signal
     # that separates them.
-    dict(
+    AlertRuleSpec(
         name="opnsense-cpu-stream-stalled",
         title="OPNsenseCPUStreamStalled",
         A="opnsense_cpu_stream_last_frame_age_seconds",
@@ -1403,7 +1433,7 @@ RULES = [
         "unreachable, rebooting, or refusing the stream. cpu_seconds_total has already been "
         "withdrawn (opnsense_cpu_stream_counters_published=0), so CPU panels read absent "
         "rather than a misleading flat zero.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_cpu_stream_last_frame_age_seconds: seconds since the last CPU sample arrived over the SSE stream.",
             threshold="gt 120 for 5m. Two minutes is well past the 10s stall watchdog and one full re-dial cycle, so an ordinary reconnect never fires this.",
             absent="Default noDataState (Ok) - the series is absent before the first frame ever arrives and on a box with --exporter.disable-cpu set.",
@@ -1425,7 +1455,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-memory-high",
         title="OPNsenseMemoryHigh",
         A="opnsense_system_memory_used_bytes / (opnsense_system_memory_total_bytes > 0)",
@@ -1435,7 +1465,7 @@ RULES = [
         severity="warning",
         summary="OPNsense memory usage high ({{ $labels.opnsense_instance }})",
         description="Physical memory usage has been above 90% for 15m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_system_memory_used_bytes divided by opnsense_system_memory_total_bytes - physical memory utilisation.",
             threshold="gt 0.9 (over 90%) sustained for 15m.",
             absent="Default noDataState (Ok) - the division guard suppresses the series if total memory is unreported, rather than alerting on a meaningless ratio.",
@@ -1452,7 +1482,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-disk-usage-high",
         title="OPNsenseDiskUsageHigh",
         A="opnsense_system_disk_usage_ratio",
@@ -1462,7 +1492,7 @@ RULES = [
         severity="warning",
         summary="OPNsense disk {{ $labels.mountpoint }} almost full ({{ $labels.opnsense_instance }})",
         description="Filesystem {{ $labels.mountpoint }} ({{ $labels.device }}) usage above 90% for 15m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_system_disk_usage_ratio for one mounted filesystem/device.",
             threshold="gt 0.9 (over 90% full) sustained for 15m.",
             absent="Default noDataState (Ok) - absence means that mountpoint isn't reported (e.g. not present on this box), not that it's empty.",
@@ -1480,7 +1510,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-high-temperature",
         title="OPNsenseHighTemperature",
         A="opnsense_temperature_celsius",
@@ -1490,7 +1520,7 @@ RULES = [
         severity="warning",
         summary="OPNsense sensor {{ $labels.device }} hot ({{ $labels.opnsense_instance }})",
         description="Temperature sensor {{ $labels.device }} above 85°C for 10m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_temperature_celsius for one hardware sensor (CPU, chassis, drive bay, etc).",
             threshold="gt 85°C sustained for 10m.",
             absent="Default noDataState (Ok) - absence means that sensor isn't present/reported on this hardware, not that it has cooled.",
@@ -1508,7 +1538,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-smart-failed",
         title="OPNsenseSmartHealthFailed",
         A="opnsense_smart_device_health",
@@ -1518,7 +1548,7 @@ RULES = [
         severity="critical",
         summary="OPNsense SMART health failed on {{ $labels.device }} ({{ $labels.opnsense_instance }})",
         description="SMART overall-health for {{ $labels.device }} ({{ $labels.model }}) reports FAILED.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_smart_device_health: the disk's own SMART overall-health self-assessment.",
             threshold="lt 1 (FAILED) - any occurrence for 5m, since a SMART FAILED verdict is never transient noise worth waiting out.",
             absent="Default noDataState (Ok) - absence means SMART data isn't available for that device (e.g. a virtual disk), not that it passed.",
@@ -1535,7 +1565,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-firmware-needs-reboot",
         title="OPNsenseFirmwareNeedsReboot",
         A="opnsense_firmware_needs_reboot",
@@ -1545,7 +1575,7 @@ RULES = [
         severity="warning",
         summary="OPNsense needs a reboot ({{ $labels.opnsense_instance }})",
         description="A firmware update flagged that OPNsense needs a reboot.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_firmware_needs_reboot: whether a previously-applied firmware/package update is waiting on a reboot to take effect.",
             threshold="gt 0 sustained for 30m (a deliberately long grace period, since this is rarely urgent).",
             absent="Default noDataState (Ok) - absence means no update is pending a reboot.",
@@ -1566,7 +1596,7 @@ RULES = [
     # exists only once a check has been stored, so a box that has never checked
     # produces NoData and stays at the default "Ok" state instead of firing —
     # that presence gate is the guard, exactly like opnsense-disk-space-low.
-    dict(
+    AlertRuleSpec(
         name="opnsense-update-check-failing",
         title="OPNsenseUpdateCheckFailing",
         A="opnsense_firmware_update_check_success",
@@ -1586,7 +1616,7 @@ RULES = [
         "as long to clear after it is fixed. The value is therefore constant across "
         "that window, so the 1h pending period filters scrape gaps and restarts, "
         "not mirror flapping.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_firmware_update_check_success: whether OPNsense's own STORED update check ran and succeeded (not a real-time mirror probe). opnsense_firmware_update_check_state says which half broke: connection (DNS/proxy/credentials) or repository (fingerprint/subscription/release train).",
             threshold="lt 1 for 60m. This value is read through the exporter's firmware response cache (default 12h TTL), so a failure can take up to that long to appear and just as long to clear - the value stays constant across that window, so the 1h pending period filters scrape gaps and restarts rather than genuine mirror flapping.",
             absent="The series exists only once a check has been stored; a box that has never checked produces NoData and stays at the default Ok state instead of firing.",
@@ -1604,7 +1634,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-cert-expiring",
         title="OPNsenseCertificateExpiringSoon",
         A="(opnsense_certificate_valid_to_timestamp_seconds - time()) / 86400",
@@ -1614,7 +1644,7 @@ RULES = [
         severity="warning",
         summary="OPNsense certificate expiring soon: {{ $labels.commonname }} ({{ $labels.opnsense_instance }})",
         description="Certificate {{ $labels.commonname }} ({{ $labels.description }}) expires within 14 days.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Days until a certificate's notAfter time ((opnsense_certificate_valid_to_timestamp_seconds - time()) / 86400).",
             threshold="within_range [0, 14] - the certificate expires within the next 14 days (and has not already expired, which is covered by the critical rule below).",
             absent="Default noDataState (Ok) - absence means that certificate is no longer tracked (removed/replaced), not that it's safely far from expiry.",
@@ -1631,7 +1661,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-cert-expiring-critical",
         title="OPNsenseCertificateExpiringCritical",
         A="(opnsense_certificate_valid_to_timestamp_seconds - time()) / 86400",
@@ -1641,7 +1671,7 @@ RULES = [
         severity="critical",
         summary="OPNsense certificate expiring imminently: {{ $labels.commonname }} ({{ $labels.opnsense_instance }})",
         description="Certificate {{ $labels.commonname }} ({{ $labels.description }}) expires within 3 days.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The same days-until-expiry expression as OPNsenseCertificateExpiringSoon ((opnsense_certificate_valid_to_timestamp_seconds - time()) / 86400).",
             threshold="within_range [0, 3] - imminent expiry, escalated to critical severity because there is very little runway left to act.",
             absent="Default noDataState (Ok) - same reasoning as the warning-tier sibling: absence means the certificate is no longer tracked.",
@@ -1661,7 +1691,7 @@ RULES = [
     ),
     # Exclude on-demand services that are expected to be stopped (e.g. iperf, which only runs during
     # an explicit performance test). Add other expected-down service names to the exclusion as needed.
-    dict(
+    AlertRuleSpec(
         name="opnsense-service-down",
         title="OPNsenseServiceDown",
         A=reboot_tolerant('opnsense_services_status{name!="iperf"}', "services"),
@@ -1675,7 +1705,7 @@ RULES = [
         "data counts: the services snapshot must have been replaced within 2 poll intervals, "
         "opnsense_up must be 1 and the firewall must have booted more than 10m ago, so "
         "a reboot or retained boot-time zeros do not page.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_services_status: whether a monitored OPNsense service is running (excludes on-demand services such as iperf, which are expected to be stopped between test runs).",
             threshold="lt 1 (stopped) sustained for 10m. One alert instance per service. A service only counts while the services collector is fresh (snapshot replaced within 2 of its poll intervals plus the 120s scrape-lag allowance), opnsense_up is 1 and the box booted more than 10m ago. Freshness and opnsense_up are read from the same exporter (job, instance) that reported the service, so with several exporters on one firewall each is judged by its own health.",
             absent="Default noDataState (Ok) - absence means that service is no longer configured/tracked, not that it's running. The freshness, reachability and boot gates also remove the series, which resolves the alert: a stale or unreachable box is reported by OPNsenseCollectorDataStale or OPNsenseExporterDown instead.",
@@ -1695,7 +1725,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-ntp-unsynced",
         title="OPNsenseNTPPeerUnreachable",
         A="opnsense_ntp_peer_reach",
@@ -1705,7 +1735,7 @@ RULES = [
         severity="warning",
         summary="OPNsense NTP peer {{ $labels.server }} unreachable ({{ $labels.opnsense_instance }})",
         description="NTP peer {{ $labels.server }} reachability register has been 0 for 15m.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_ntp_peer_reach: whether NTP considers a specific configured time peer reachable.",
             threshold="lt 1 sustained for 15m.",
             absent="Default noDataState (Ok) - absence means that peer is no longer configured, not that it's reachable.",
@@ -1728,7 +1758,7 @@ RULES = [
     # per rolling 15m) with for:0 — it fires immediately when the count is exceeded, so there is no
     # for-duration whose meaning the 15m window could distort. The #94 defect (long for paired with an
     # equally-long increase window) does not apply here, so the 15m window is intentional and kept.
-    dict(
+    AlertRuleSpec(
         name="opnsense-unbound-dnssec-bogus",
         title="OPNsenseUnboundDNSSECBogus",
         A="sum by (opnsense_instance) (increase(opnsense_unbound_dns_answers_bogus_total[15m]))",
@@ -1738,7 +1768,7 @@ RULES = [
         severity="info",
         summary="OPNsense Unbound DNSSEC bogus answers ({{ $labels.opnsense_instance }})",
         description="More than 5 DNSSEC-bogus answers in 15m — possible misconfiguration or tampering.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Count of DNSSEC-bogus DNS answers Unbound has returned in a rolling 15m window, summed by opnsense_instance.",
             threshold="gt 5 bogus answers in 15m, for_min=0 - a genuine count-in-window threshold that fires immediately once exceeded (no persistence period needed, unlike the endpoint-error rule's #94 trap).",
             absent="Default noDataState (Ok) - no bogus answers is the normal, healthy state.",
@@ -1759,7 +1789,7 @@ RULES = [
     # The syslog/Zenarmor push-based log receiver (#248-#261) had no alert coverage yet — these four
     # close that gap for the log-shipping pipeline itself (sink health, backpressure, label loss,
     # source liveness).
-    dict(
+    AlertRuleSpec(
         name="opnsense-logship-sink-errors",
         title="OPNsenseLogShipSinkErrors",
         selfhealth=True,
@@ -1772,7 +1802,7 @@ RULES = [
         description="The log-shipping sink (OTLP/Loki) has had failed Emit attempts for 15m. The "
         "unacknowledged remainder is in retry/degradation, not "
         "proof of counted record loss. Check OPNsenseLogShipCountedLoss separately.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Rate of failed Emit attempts by the log-shipping sink (OTLP/Loki) over 5m, summed by opnsense_instance - retry/degradation activity, not proof that records were actually lost.",
             threshold="gt 0 sustained for 15m.",
             absent="Default noDataState (Ok) - no errors means the sink is delivering cleanly.",
@@ -1790,7 +1820,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-logship-queue-near-capacity",
         title="OPNsenseLogShipQueueNearCapacity",
         selfhealth=True,
@@ -1806,7 +1836,7 @@ RULES = [
         summary="OPNsense log-shipping queue under sustained pressure ({{ $labels.opnsense_instance }})",
         description="The log-shipping backpressure queue has averaged over 75% of either its record-count "
         "capacity or its enabled byte budget for 5m — overflow drops are imminent.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="The higher of two ratios for the log-shipping backpressure queue: record-count occupancy (queue_length / queue_capacity) or byte occupancy where a byte budget is enabled (queue_bytes / queue_max_bytes), max'd by opnsense_instance. The numerator is a 5m AVERAGE, not the instantaneous depth - see the threshold note.",
             threshold="gt 0.75 of whichever bound is enabled, on a 5m average, sustained for a further 5m. "
             "The numerator is averaged deliberately. An earlier version of this rule read the "
@@ -1831,7 +1861,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-logship-counted-loss",
         title="OPNsenseLogShipCountedLoss",
         selfhealth=True,
@@ -1849,7 +1879,7 @@ RULES = [
         "destination; ship_failed_permanent exhausted the configured retry bound; and "
         "ship_failed was abandoned during shutdown. Retry attempts alone increment "
         "logs_ship_errors_total, not this alert.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Count of log records counted as lost in a rolling 15m window, grouped by the exact source and reason (overflow, record_too_large, rejected, ship_failed_permanent, ship_failed).",
             threshold="gt 0 in 15m, held 20m - only loss that keeps recurring past one window fires, so a network blip (switch firmware reboot) stays quiet. A one-off loss event does not alert.",
             absent="Default noDataState (Ok) - no loss events is the normal state.",
@@ -1868,7 +1898,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-logship-resource-capped",
         title="OPNsenseLogShipResourceCapped",
         selfhealth=True,
@@ -1880,7 +1910,7 @@ RULES = [
         summary="OPNsense log-shipping records had labels dropped ({{ $labels.opnsense_instance }})",
         description="Records were shipped with their opnsense.* resource labels dropped in the last "
         "15m, so label-scoped queries against them silently under-report.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Count of records shipped with their opnsense.* resource labels dropped in a rolling 15m window, summed by opnsense_instance.",
             threshold="gt 0 in 15m, for_min=0.",
             absent="Default noDataState (Ok) - no capped records is the normal state.",
@@ -1900,7 +1930,7 @@ RULES = [
     # Scoped to syslog|zenarmor: both are continuously-active push sources, so 15m of silence is a
     # genuine stall. A source that is legitimately quiet or not configured would false-fire if
     # included, so it is deliberately excluded rather than covered here.
-    dict(
+    AlertRuleSpec(
         name="opnsense-logship-cursor-stalled",
         title="OPNsenseLogShipCursorStalled",
         selfhealth=True,
@@ -1913,7 +1943,7 @@ RULES = [
         description="Push source {{ $labels.source }} has shipped no events for 15m despite being "
         "continuously active. Scoped to syslog|zenarmor only, so a quiet or unconfigured "
         "source cannot false-fire.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='Seconds since the last exported event timestamp for a continuously-active push source, restricted to source=~"syslog|zenarmor" - both are always-on push feeds, so silence from either is itself the anomaly.',
             threshold="gt 900s (15m) of silence, for_min=0.",
             absent="Default noDataState (Ok) - deliberately scoped to only the two always-active sources, so a legitimately quiet or unconfigured source (excluded from the query) cannot false-fire.",
@@ -1941,7 +1971,7 @@ RULES = [
     # meaningless 56-year age. At the default --otlp.export-interval=60s the 15m pending
     # period is ~15 consecutive failed exports, so a single backend blip or a rolling
     # restart of the collector endpoint does not fire.
-    dict(
+    AlertRuleSpec(
         name="opnsense-otlp-delivery-failing",
         title="OPNsenseOTLPDeliveryFailing",
         selfhealth=True,
@@ -1963,7 +1993,7 @@ RULES = [
         "the recovery timeline; 0 there means no export has EVER succeeded since startup, "
         "which points at a wrong endpoint or a bad credential rather than a backend outage — "
         "the exporter connects lazily, so a clean start proves nothing about delivery (#388).",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='opnsense_exporter_otlp_consecutive_failures: how many OTLP metric export attempts have failed back-to-back, resetting to 0 on the next success - so ">0 sustained" means an ONGOING outage, including the never-worked-since-boot case a staleness rule can\'t see.',
             threshold="gt 0 for 15m. At the default 60s export interval that's ~15 consecutive failed exports, so a single blip or a rolling restart of the collector endpoint does not fire.",
             absent="No dedicated nodata handling - this metric simply does not exist on a box with OTLP export disabled.",
@@ -1983,7 +2013,7 @@ RULES = [
             ],
         ),
     ),
-    dict(
+    AlertRuleSpec(
         name="opnsense-ipsec-tunnel-down",
         title="OPNsenseIPsecTunnelDown",
         A="opnsense_ipsec_phase1_status",
@@ -1995,7 +2025,7 @@ RULES = [
         description="IPsec phase1 tunnel {{ $labels.name }} ({{ $labels.description }}) has reported "
         "status 0 (down; connected=1) for 10m. Catches a tunnel dropping while the daemon "
         "itself keeps running, which opnsense-service-down misses.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_ipsec_phase1_status: whether a specific IPsec phase1 tunnel is connected. Catches a tunnel dropping while the strongSwan/racoon daemon itself keeps running, which OPNsenseServiceDown cannot see.",
             threshold="lt 1 (down; connected=1) sustained for 10m.",
             absent="Default noDataState (Ok) - absence means that tunnel is no longer configured, not that it's connected.",
@@ -2017,7 +2047,7 @@ RULES = [
     ),
     # Verified semantics: 1=up, 0=down, 2=unknown, 3=stale. lt 1 fires on 0 only — 2/3 are
     # deliberately NOT alerted, since unknown/stale is not the same claim as confirmed down.
-    dict(
+    AlertRuleSpec(
         name="opnsense-wireguard-peer-down",
         title="OPNsenseWireGuardPeerDown",
         A="opnsense_wireguard_peer_status",
@@ -2029,7 +2059,7 @@ RULES = [
         description="WireGuard peer {{ $labels.peer_name }} on {{ $labels.device_name }} has reported "
         "status 0 (down) for 10m. Status values are 1=up, 0=down, 2=unknown, 3=stale — "
         "this alert deliberately fires on 0 only, not on unknown/stale.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_wireguard_peer_status for one peer. Values are 1=up, 0=down, 2=unknown, 3=stale; this alert deliberately fires on 0 only.",
             threshold="lt 1 sustained for 10m - matches 0 (down) only; 2 (unknown) and 3 (stale) are deliberately not alerted, since neither is the same claim as confirmed down.",
             absent="Default noDataState (Ok) - absence means that peer is no longer configured.",
@@ -2051,7 +2081,7 @@ RULES = [
     ),
     # remote_services > 0 is load-bearing: reachable=0 also means "HA sync isn't configured at
     # all", so the guard restricts firing to boxes where HA sync is actually set up.
-    dict(
+    AlertRuleSpec(
         name="opnsense-hasync-unreachable",
         title="OPNsenseHASyncUnreachable",
         A="opnsense_hasync_remote_reachable == 0 and on(opnsense_instance) "
@@ -2064,7 +2094,7 @@ RULES = [
         description="opnsense_hasync_remote_reachable has been 0 for 10m on a box where HA sync is "
         "configured (remote_services > 0). The guard excludes boxes with HA sync "
         "unconfigured, where reachable=0 is the normal, expected reading.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_hasync_remote_reachable, guarded to only fire on boxes where HA sync is actually configured (opnsense_hasync_remote_services > 0) - reachable=0 on an unconfigured box is the normal, expected reading and is deliberately excluded.",
             threshold="lt 1 sustained for 10m, on a box where HA sync is configured.",
             absent="Default noDataState (Ok) - absence means HA sync isn't configured on this box at all, which the guard already treats as non-alertable.",
@@ -2088,7 +2118,7 @@ RULES = [
     # (faults — outside the range). The `unless` clause suppresses alerts during deliberate maintenance
     # mode. The `!= 3` drops administratively DISABLED VIPs before the threshold sees them (#503):
     # DISABLED is also outside [0,1], so without it disabling a VIP pages someone five minutes later.
-    dict(
+    AlertRuleSpec(
         name="opnsense-carp-vip-fault",
         title="OPNsenseCARPVIPFault",
         A="(opnsense_carp_vip_status != 3) unless on(opnsense_instance) (opnsense_carp_maintenance_mode == 1)",
@@ -2102,7 +2132,7 @@ RULES = [
         "normal, healthy state and does not fire; this only fires on INIT/unknown. "
         "Suppressed while opnsense_carp_maintenance_mode is 1, and DISABLED(3) VIPs are "
         "excluded outright.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="opnsense_carp_vip_status for one VIP/interface. Values: 1=MASTER, 0=BACKUP (both normal, inside [0,1]), 2=INIT, 3=DISABLED, -1=unknown. Suppressed while opnsense_carp_maintenance_mode is 1 (deliberate maintenance).",
             threshold="outside_range [0, 1] sustained for 5m - fires on INIT(2)/unknown(-1) only. BACKUP is healthy and never fires; DISABLED(3) is administrative and is filtered out of the series before the threshold is applied.",
             absent="Default noDataState (Ok) - absence means that VIP/interface is no longer configured.",
@@ -2136,7 +2166,7 @@ RULES = [
     # against a pair count, whereas CARP emits one record per state edge and a normal
     # boot already spends two of them. Matching the numbers for symmetry would make this
     # rule page on every planned failover.
-    dict(
+    AlertRuleSpec(
         name="opnsense-carp-state-flapping",
         title="OPNsenseCARPStateFlapping",
         A="sum by (opnsense_instance, interface, vhid) "
@@ -2153,7 +2183,7 @@ RULES = [
         "syslog, not an assertion about the current state; read the kernel's cause from "
         "the carp.reason field on the shipped log records, and check OPNsenseCARPVIPFault "
         "and the CARP VIP Status panel for where the VIP actually sits now.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Count of CARP state_changed transitions for one interface+vhid pair in a rolling 15m window, from shipped syslog events - a TRANSITION signal complementing OPNsenseCARPVIPFault's current-state gauge, grouped by vhid AND interface since a vhid is only unique within an interface.",
             threshold="gt 3 (four or more changes) in 15m, for_min=0. A boot sequence is two changes (INIT->BACKUP->MASTER) and a single failover is one, so this threshold sits above one planned event with margin. Deliberately DIFFERENT from the dpinger sibling's >2 threshold - the two event shapes aren't comparable, don't tune them to match.",
             absent="Default noDataState (Ok) - no state_changed events in the window is the normal, quiet state.",
@@ -2189,7 +2219,7 @@ RULES = [
     # per-second, so four events in 15m is 0.0044/s and any threshold >=1 on a rate()
     # could never fire — a silently dead alert. increase() is still rate-derived rather
     # than a bare cumulative total, which is what matters here.
-    dict(
+    AlertRuleSpec(
         name="opnsense-carp-unexpected-demotion",
         title="OPNsenseCARPUnexpectedDemotion",
         A="sum by (opnsense_instance) "
@@ -2208,7 +2238,7 @@ RULES = [
         "carp.demotion.delta and the resulting level in carp.demotion.total. Neither the "
         "cause nor those numbers is a metric label. Compare opnsense_carp_demotion for the "
         "current level, and note the matching promoted event when the demotion is released.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='Count of positive CARP demotion adjustments (event="demoted") for the instance in a rolling 15m window, from shipped syslog events - a node stepping back from its willingness to be master.',
             threshold="gt 3 (four or more) in 15m, for_min=0. DO NOT tighten to >0: one pfsync bulk-transfer cycle is one demoted plus one promoted event, ROUTINE operation (the #405 capture recorded 11 pairs on a healthy cluster) - a threshold of >0 would page on normal behaviour and train people to ignore the alert.",
             absent="Default noDataState (Ok) - no demoted events in the window is the normal, quiet state.",
@@ -2231,7 +2261,7 @@ RULES = [
     # Threshold and lookback are deployment-specific: tune --exporter.ids-alert-lookback and the 50
     # threshold per site, same tone as opnsense-unbound-dnssec-bogus above. Verified: action is only
     # ever allowed/blocked — no drop/reject values exist.
-    dict(
+    AlertRuleSpec(
         name="opnsense-ids-alert-spike",
         title="OPNsenseIDSAlertSpike",
         A='sum by (opnsense_instance) (opnsense_ids_recent_alerts{action="blocked"})',
@@ -2243,7 +2273,7 @@ RULES = [
         description="More than 50 blocked IDS alerts held in the recent-alerts window for 5m. The "
         "threshold and --exporter.ids-alert-lookback window are deployment-specific — tune "
         "both per site. action is only ever allowed/blocked (no drop/reject).",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Count of currently-held blocked-action IDS alerts in the recent-alerts window, summed by opnsense_instance. action is only ever allowed/blocked (no drop/reject values exist).",
             threshold="gt 50 for 5m. Both the threshold and --exporter.ids-alert-lookback window are deployment-specific - tune per site.",
             absent="Default noDataState (Ok) - a quiet IDS is the normal state.",
@@ -2263,7 +2293,7 @@ RULES = [
     ),
     # NetFlow-bearing entries are force-emitted without losing bytes. A Zenarmor-only
     # entry already shipped on its own lane, but eviction loses its future join opportunity.
-    dict(
+    AlertRuleSpec(
         name="opnsense-flow-correlator-evicting",
         title="OPNsenseFlowCorrelatorEvicting",
         A="sum by (opnsense_instance) (rate(opnsense_flow_correlator_evicted_total[5m]))",
@@ -2278,7 +2308,7 @@ RULES = [
         "Zenarmor-only entry already shipped separately but loses its future join "
         "opportunity. Raise the cap so the accumulator can hold a full correlate "
         "window; sustained eviction lowers the merged hit-rate.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Rate of flow-correlator entry eviction over 5m, summed by opnsense_instance - the correlate window can no longer be held under current flow volume. NetFlow entries are force-emitted; Zenarmor-only entries lose their future join opportunity.",
             threshold="gt 0 sustained for 15m.",
             absent="Default noDataState (Ok) - no eviction is the normal state.",
@@ -2298,7 +2328,7 @@ RULES = [
     ),
     # Metrics are never truncated, only per-flow logs, so this is a warning about log completeness and a
     # possible flood on the unauthenticated NetFlow ingress rather than a data-integrity page.
-    dict(
+    AlertRuleSpec(
         name="opnsense-flow-logs-truncated",
         title="OPNsenseFlowLogsTruncated",
         A="sum by (opnsense_instance) (rate(opnsense_flow_logs_truncated_total[5m]))",
@@ -2311,7 +2341,7 @@ RULES = [
         "10m. Metrics are unaffected, but per-flow logs are incomplete. Raise the budget if "
         "this is expected volume, or restrict the unauthenticated NetFlow ingress with "
         "--flow.netflow.allowed-peers if it is a flood.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Rate of flow log records dropped by the --flow.max-logs-per-window budget over 5m, summed by opnsense_instance. Metrics themselves are never truncated, only per-flow LOGS.",
             threshold="gt 0 sustained for 10m.",
             absent="Default noDataState (Ok) - no truncation is the normal state.",
@@ -2352,7 +2382,7 @@ RULES = [
     # for anyone actually watching. A per-provider threshold was considered and rejected:
     # the gauge carries no provider label, and adding one to split a warning-severity drift
     # alert into two rules is more machinery than the difference is worth.
-    dict(
+    AlertRuleSpec(
         name="opnsense-flow-geoip-database-stale",
         title="OPNsenseFlowGeoIPDatabaseStale",
         A="max by (opnsense_instance, database) "
@@ -2373,7 +2403,7 @@ RULES = [
         "broken and no attribute has disappeared - the countries and ASNs on flow records "
         "are simply drifting out of date, which is exactly why this needs an alert rather "
         "than being noticed.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Age in seconds of the loaded GeoIP database, per database (country, asn), against MaxMind's own BUILD date rather than the download time - a re-download of the same build correctly does NOT reset it.",
             threshold="gt 3888000s (45d), for_min=60. Raised from 14d by #549: the image now ships DB-IP Lite, which republishes MONTHLY, so 14d would fire on a healthy stock deployment for half of every month. 45d clears a ~31d publish interval plus refresh lag for every database the exporter can load.",
             absent='Default noDataState (Ok). The gauge is omitted entirely for a database that is not loaded (a zero would read as "built in 1970" and fire permanently), so a deployment with --geoip.enabled off has no series here and cannot false-fire.',
@@ -2412,7 +2442,7 @@ RULES = [
     # it is not a sequence counter. Live-verified 2026-07-25 against the reference box: exactly
     # one row, {interface="AAISP", device="pppoe0"} - the hook whose death took a packet
     # capture to find.
-    dict(
+    AlertRuleSpec(
         name="opnsense-netflow-hook-dead",
         title="OPNsenseNetFlowHookDead",
         A="max by (opnsense_instance, interface, device) (\n"
@@ -2456,7 +2486,7 @@ RULES = [
         "unticked until it is. See docs/flow.md "
         "('Joining the two label spaces') for the full derivation. Resolves automatically "
         "once opnsense_netflow_cache_packets_total resumes counting on the device.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="A five-clause join proving a specific NetFlow capture hook has gone silent while pf still passes traffic on the same kernel device - the #368 dead-hook failure mode, where ng_netflow accepted a bogus hook and silently captured nothing. PPPoE interfaces, where that is permanent and unfixable (ng_netflow attaches to mpd's framing node, not the ng_iface node ng_pppoe exposes), are excluded by clause 5 rather than reported forever.",
             threshold="gt 0 for 5m. Clause 1 restricts to interfaces actually configured for capture; clause 2 checks the interface's OWN ng_netflow cache node recorded zero packets in 45m; clause 3 confirms pf actually passed bytes on the same device in that window (telling a dead hook from a legitimately idle interface); clause 4 withdraws the whole query unless the box's own configured NetFlow active timeout is at least the 45m observation window; clause 5 drops any interface whose device can never capture at all (opnsense_flow_interface_capture_unsupported), which is every PPPoE WAN.",
             absent="Default noDataState (Ok) - a healthy hook, an interface not configured for capture, a PPPoE interface (clause 5, permanently incapable), or a box whose active timeout is shorter than 45m (clause 4's honesty guard) all produce no series here, which is the intended quiet state.",
@@ -2493,7 +2523,7 @@ RULES = [
     # (internal/collector/ipsec.go:107-109) while phase2 names the SAME parent
     # tunnel "phase1_name" (internal/collector/ipsec.go:171-173) - same value,
     # different label, confirmed by reading both Register() blocks side by side.
-    dict(
+    AlertRuleSpec(
         name="opnsense-ipsec-child-sa-down",
         title="OPNsenseIPsecChildSADown",
         A="opnsense_ipsec_phase2_established == 0\n"
@@ -2510,7 +2540,7 @@ RULES = [
         "and cannot see this: the parent IKE SA is fine, but the child SA for whatever "
         "traffic selector this covers has failed or is stuck rekeying, silently "
         "blackholing that subnet's traffic while the tunnel looks healthy overall.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='opnsense_ipsec_phase2_established for a specific child SA (1 only when the vici state is INSTALLED), joined against opnsense_ipsec_phase1_status for its parent tunnel via label_replace (phase1\'s own "name" label renamed to "phase1_name" to match phase2\'s join key) - isolates a child SA down UNDER A TUNNEL THAT IS ITSELF UP, which OPNsenseIPsecTunnelDown structurally cannot see.',
             threshold="lt 1 (established=0) for 5m, restricted by the join to phase1 tunnels currently connected (status=1) - a child SA down alongside a down phase1 is already covered by OPNsenseIPsecTunnelDown and is deliberately not double-reported here.",
             absent="Default noDataState (Ok) - absence means either that child SA is not configured, or its phase1 parent is down (already covered by OPNsenseIPsecTunnelDown), not that it is healthy.",
@@ -2539,7 +2569,7 @@ RULES = [
     # same limit-0-means-no-ceiling trap as kernel_memory.py's Zone Saturation
     # panel (#543), and the 80/90 thresholds match grafana/tabs/system.py's own
     # "Jumbo Pool Utilization %" panel, which was built with this alert in mind.
-    dict(
+    AlertRuleSpec(
         name="opnsense-mbuf-jumbo-pool-saturated",
         title="OPNsenseMbufJumboPoolSaturated",
         A='100 * opnsense_mbuf_pool_current{pool=~"jumbo9|jumbo16"} '
@@ -2554,7 +2584,7 @@ RULES = [
         "jumbo-frame traffic, complementing opnsense_mbuf_failures_total (which only reports "
         "a failure after it has already happened). Scoped to jumbo9/jumbo16 only - the "
         "packet secondary zone has no ceiling series upstream.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="100 * opnsense_mbuf_pool_current / opnsense_mbuf_pool_max for the jumbo9 (9k) and jumbo16 (16k) jumbo-cluster pools - percentage headroom against each pool's configured ceiling, restricted to the two pools that HAVE a ceiling series (the packet secondary zone has none upstream).",
             threshold="gt 90% sustained for 10m. The `> 0` division guard is load-bearing, the same limit-0-means-no-ceiling trap as kernel_memory.py's Zone Saturation panel (#543): a pool reporting max=0 has NO CEILING CONFIGURED, not a ceiling of zero, so an unguarded division would read +Inf and fire permanently.",
             absent="Default noDataState (Ok) - the `> 0` guard means a pool with no configured ceiling (max=0 or absent) produces no series here at all, by design.",
@@ -2592,7 +2622,7 @@ RULES = [
     # IS kept - only 3 values, and it says exactly what class of query that
     # upstream can no longer be trusted for, which collapsing `host` does not lose
     # (kind is not zone-specific, per the Register() doc comment).
-    dict(
+    AlertRuleSpec(
         name="opnsense-unbound-upstream-lame",
         title="OPNsenseUnboundUpstreamLame",
         A="max by (opnsense_instance, ip, kind) (opnsense_unbound_dns_infra_host_lame)",
@@ -2607,7 +2637,7 @@ RULES = [
         "RTT/RTO series stay perfect while resolution through it is actually failing; this "
         "is the only signal that catches it. Only emitted with "
         "--exporter.enable-unbound-infra.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures="Whether Unbound currently considers an upstream server lame for a given query kind (recursion/type_a/other), max'd across every zone (`host`) that upstream has been contacted for so one flaky delegation among many does not fragment into its own alert instance.",
             threshold="gt 0 (lame) sustained for 15m. 15m is not arbitrary: Unbound clears lameness when the infra entry's TTL expires (host-ttl, default 900s = 15m), so surviving a full 15m means it has stayed lame across at least one full cache-TTL cycle, not just a single stale reading.",
             absent="No series at all when --exporter.enable-unbound-infra is not set (the metric does not exist). Absent for a specific ip/kind otherwise means that upstream has never been marked lame for that query kind, which is the healthy state.",
@@ -2635,7 +2665,7 @@ RULES = [
     # queue kinds: db_summary, ls_request, ls_retransmission) - the other two
     # legitimately drain during a normal initial database sync and are not by
     # themselves evidence of a stuck neighbor.
-    dict(
+    AlertRuleSpec(
         name="opnsense-ospf-lsa-retransmission-stuck",
         title="OPNsenseOSPFLSARetransmissionStuck",
         A='opnsense_frr_ospf_neighbor_lsa_queue_depth{queue="ls_retransmission"}',
@@ -2649,7 +2679,7 @@ RULES = [
         "least one LSA that neighbor has not acknowledged. Scoped to the ls_retransmission "
         "queue only; the db_summary/ls_request queues drain during a normal initial "
         "database sync and are not included.",
-        runbook=dict(
+        runbook=RunbookSpec(
             measures='opnsense_frr_ospf_neighbor_lsa_queue_depth{queue="ls_retransmission"}: the count of LSAs FRR is still waiting on this neighbor to acknowledge, restricted to the retransmission queue (not the db_summary/ls_request queues, which legitimately drain during a normal initial sync).',
             threshold="gt 0 sustained for 10m - any LSA sitting in the retransmission queue for that long means it has been resent at least once with no ack.",
             absent="Default noDataState (Ok) - absence means either the neighbor relationship does not exist or its retransmission queue is empty (the healthy state).",
@@ -2671,61 +2701,61 @@ RULES = [
 ]
 
 # Recording rules: metric name (level:metric:operation) + value query.
-RECORDING = [
-    dict(
+RECORDING: list[RecordingRuleSpec] = [
+    RecordingRuleSpec(
         metric="instance:opnsense_interface_rx_bits:rate5m",
         expr="sum by (opnsense_instance, interface) (rate(opnsense_interfaces_received_bytes_total[5m])) * 8",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_interface_tx_bits:rate5m",
         expr="sum by (opnsense_instance, interface) (rate(opnsense_interfaces_transmitted_bytes_total[5m])) * 8",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_firewall_block_packets:rate5m",
         expr="sum by (opnsense_instance, interface) ("
         "rate(opnsense_firewall_in_ipv4_block_packets_total[5m]) + rate(opnsense_firewall_out_ipv4_block_packets_total[5m]) + "
         "rate(opnsense_firewall_in_ipv6_block_packets_total[5m]) + rate(opnsense_firewall_out_ipv6_block_packets_total[5m]))",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_pf_state:utilization",
         expr="opnsense_firewall_pf_states_current / (opnsense_firewall_pf_states_limit > 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_unbound_cache:hit_ratio",
         expr="rate(opnsense_unbound_dns_cache_hits_total[5m]) / "
         "(rate(opnsense_unbound_dns_cache_hits_total[5m]) + rate(opnsense_unbound_dns_cache_miss_total[5m]) > 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_unbound_queries:rate5m",
         expr="rate(opnsense_unbound_dns_queries_total[5m])",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_gateway_loss:ratio",
         expr="opnsense_gateways_loss_percentage / 100",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_system_mem:utilization",
         expr="opnsense_system_memory_used_bytes / (opnsense_system_memory_total_bytes > 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_zenarmor_block:ratio5m",
         expr='sum by (opnsense_instance) (rate(opnsense_log_events_zenarmor_total{action="block"}[5m])) / '
         "(sum by (opnsense_instance) (rate(opnsense_log_events_zenarmor_total[5m])) > 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_haproxy_5xx:ratio5m",
         expr='sum by (opnsense_instance, backend) (rate(opnsense_log_events_haproxy_total{status_class="5xx"}[5m])) / '
         "(sum by (opnsense_instance, backend) (rate(opnsense_log_events_haproxy_total[5m])) > 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_ipsec_tunnels_down:count",
         expr="sum by (opnsense_instance) (opnsense_ipsec_phase1_status == bool 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_wireguard_peers_down:count",
         expr="sum by (opnsense_instance) (opnsense_wireguard_peer_status == bool 0)",
     ),
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_ids_alerts:active",
         expr='sum by (opnsense_instance) (opnsense_ids_recent_alerts{action="blocked"})',
     ),
@@ -2733,7 +2763,7 @@ RECORDING = [
     # same traffic (Zenarmor and NetFlow) and #346 decision 3 forbids summing them; NetFlow post-repair
     # is authoritative for volume, so pinning it here gives a double-count-safe per-WAN byte rate that
     # dashboards and alerts can build on without every query having to remember the source filter.
-    dict(
+    RecordingRuleSpec(
         metric="instance:opnsense_flow_bytes:rate5m",
         expr="sum by (opnsense_instance, interface, direction) "
         '(rate(opnsense_flow_bytes_total{source="netflow"}[5m]))',
@@ -2852,7 +2882,7 @@ def _panel_index():
     return indexed
 
 
-def panel_ref(title: str, selfhealth: bool, tab: "str | None" = None):
+def panel_ref(title: str, selfhealth: bool, tab: str | None = None):
     """(dashboardUid, panelId) for exactly one panel titled `title`.
 
     A title present on BOTH dashboards resolves to the one matching the rule's own
@@ -2997,10 +3027,10 @@ PANEL_LINKS = {
 # alert has a panel worth opening. Kept because the next alert whose only useful
 # destination is a log stream or a runbook needs somewhere to say so with a reason,
 # rather than being silently absent from PANEL_LINKS.
-PANEL_LINK_EXEMPT: dict = {}
+PANEL_LINK_EXEMPT: dict[str, str] = {}
 
 
-def panel_annotations(rule, selfhealth: bool) -> dict:
+def panel_annotations(rule: AlertRuleSpec, selfhealth: bool) -> dict[str, str]:
     """The paired panel-link annotations for one rule, or {} when it has no panel.
 
     This API has no top-level dashboardUid/panelId — those are the `apiVersion: 1`
@@ -3199,8 +3229,8 @@ RUNBOOKS_MD_TITLE = "Alerts & Recording Rules"
 RUNBOOK_KEYS = ("measures", "threshold", "absent", "checks", "causes", "verify")
 
 
-def require_complete_runbook(name: str, rb: dict) -> None:
-    """Every rule's runbook=dict(...) must carry all six keys, each non-empty. Raises
+def require_complete_runbook(name: str, rb: Mapping[str, object]) -> None:
+    """Every rule's runbook must carry all six keys, each non-empty. Raises
     ValueError (a hard build failure, not a silent skip) otherwise - called from
     `_runbook_section` so a missing/incomplete runbook fails `just rules` itself, not
     just a test that happens to be run."""
@@ -3215,11 +3245,11 @@ def require_complete_runbook(name: str, rb: dict) -> None:
             raise ValueError(f"{name}: runbook[{key!r}] is empty")
 
 
-def _runbook_section(r: dict) -> str:
+def _runbook_section(r: AlertRuleSpec) -> str:
     rb = r["runbook"]
     require_complete_runbook(r["name"], rb)
 
-    def bullets(items):
+    def bullets(items: list[str]) -> str:
         return "\n".join(f"- {item}" for item in items)
 
     exempt_note = ""
@@ -3249,7 +3279,7 @@ def _runbook_section(r: dict) -> str:
     )
 
 
-def _recording_section(r: dict) -> str:
+def _recording_section(r: RecordingRuleSpec) -> str:
     return f"### {r['metric']}\n\n```promql\n{r['expr']}\n```\n"
 
 
@@ -3275,18 +3305,22 @@ def generate_runbooks_md() -> str:
         )
 
     parts = [
-        "<!-- GENERATED FILE. Do not hand-edit; run `just rules` "
-        "(grafana/alerts/build_rules.py). -->",
+        (
+            "<!-- GENERATED FILE. Do not hand-edit; run `just rules` "
+            "(grafana/alerts/build_rules.py). -->"
+        ),
         "",
         f"# {RUNBOOKS_MD_TITLE}",
         "",
-        "One section per alert rule in `grafana/alerts/build_rules.py`'s `RULES`, in "
-        "source order, followed by every recording rule in `RECORDING`. Each alert "
-        "section states what its expression measures, its threshold and window, what "
-        "absent/no-data means for that specific rule, first checks, likely causes, and "
-        "how to confirm it has genuinely recovered - mined from the same source comments "
-        "and descriptions that drive the generated manifests, so this document and the "
-        "alert's own annotations can never contradict each other.",
+        (
+            "One section per alert rule in `grafana/alerts/build_rules.py`'s `RULES`, in "
+            "source order, followed by every recording rule in `RECORDING`. Each alert "
+            "section states what its expression measures, its threshold and window, what "
+            "absent/no-data means for that specific rule, first checks, likely causes, and "
+            "how to confirm it has genuinely recovered - mined from the same source comments "
+            "and descriptions that drive the generated manifests, so this document and the "
+            "alert's own annotations can never contradict each other."
+        ),
         "",
         f"Total: **{len(RULES)} alert rules** and **{len(RECORDING)} recording rules**.",
         "",

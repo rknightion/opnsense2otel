@@ -29,7 +29,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 # validator resolves is built the exact same way build_rules.py stamped it onto
 # each rule.
 sys.path.insert(0, os.path.dirname(HERE))
-from uids import REPO_BASE, github_heading_slug  # noqa: E402
+from uids import REPO_BASE, github_heading_slug
 
 FOLDER_API = "folder.grafana.app/v1beta1"
 # Both folder manifests build_rules.py emits (#431): firewall-operational rules and

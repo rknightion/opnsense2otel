@@ -14,7 +14,7 @@ Gauges (never rate): control_port_up, circuits, circuits_by_purpose,
 streams, hidden_services, hidden_service_hostname_available.
 """
 
-from builder import Builder, sel, grp, RUNSTOP
+from builder import RUNSTOP, Builder, grp, sel
 
 
 def build(b: Builder):

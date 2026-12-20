@@ -11,7 +11,7 @@ Rows:
   4. Rules          — rule packet/byte counters table (rate)
 """
 
-from builder import Builder, sel, RATE, epoch_ms
+from builder import RATE, Builder, epoch_ms, sel
 
 
 def build(b: Builder):

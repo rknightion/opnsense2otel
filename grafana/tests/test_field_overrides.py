@@ -133,7 +133,7 @@ class TestBuilderThresholdNormalisation(unittest.TestCase):
 
         if ROOT not in sys.path:
             sys.path.insert(0, ROOT)
-        from builder import Builder  # noqa: PLC0415
+        from builder import Builder
 
         self.norm = Builder._thresholds
 
@@ -164,7 +164,7 @@ class TestBuilderOverrideNormalisation(unittest.TestCase):
 
         if ROOT not in sys.path:
             sys.path.insert(0, ROOT)
-        from builder import Builder  # noqa: PLC0415
+        from builder import Builder
 
         self.norm = Builder._overrides
 

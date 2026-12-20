@@ -19,9 +19,9 @@ Rows:
   6. IPsec Pools           gated has_ipsec_pools: mode-cfg pool utilization
 """
 
-from builder import Builder, sel, grp, epoch_ms, RATE, RUNSTOP, UPDOWN
-from tabs import log_events
+from builder import RATE, RUNSTOP, UPDOWN, Builder, epoch_ms, grp, sel
 
+from tabs import log_events
 
 # Custom peer-status mapping: 0=Down, 1=Up, 2=Unknown
 _WG_PEER = {
@@ -267,9 +267,11 @@ def build(b: Builder):
         "OpenVPN Utilization",
         [
             (
-                f"100 * {sel('opnsense_openvpn_sessions_by_instance')} "
-                f"/ on(description, opnsense_instance) "
-                f"{sel('opnsense_openvpn_instance_max_clients')}",
+                (
+                    f"100 * {sel('opnsense_openvpn_sessions_by_instance')} "
+                    f"/ on(description, opnsense_instance) "
+                    f"{sel('opnsense_openvpn_instance_max_clients')}"
+                ),
                 "{{description}}",
             )
         ],

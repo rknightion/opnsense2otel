@@ -18,9 +18,10 @@ pure alias of `sel()` that expressed an intent it did not implement, and #466
 removed it.
 """
 
-from builder import Builder, grp, sel, loki_sel, RATE
-from tabs import log_events
+from builder import RATE, Builder, grp, loki_sel, sel
 from uids import HEALTH_UID, to_tab
+
+from tabs import log_events
 
 # The exporter's own slog stream, admitted to this pipeline by
 # --logs.self.enabled. The selector is the OTLP path deliberately: a container
@@ -290,8 +291,10 @@ def build(b: Builder):
         "Enrichment Seam Hit Rate",
         [
             (
-                f"sum {grp('endpoint')} (rate({seam_hits}[{RATE}]))"
-                f" / clamp_min(sum {grp('endpoint')} (rate({seam_all}[{RATE}])), 0.0001)",
+                (
+                    f"sum {grp('endpoint')} (rate({seam_hits}[{RATE}]))"
+                    f" / clamp_min(sum {grp('endpoint')} (rate({seam_all}[{RATE}])), 0.0001)"
+                ),
                 "{{endpoint}}",
             )
         ],

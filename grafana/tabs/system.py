@@ -21,7 +21,7 @@ Covers:
     login-shell aggregates (#583). Aggregate counts only: no usernames, ever.
 """
 
-from builder import Builder, sel, grp, epoch_ms, RATE, YESNO, YESNO_GOOD, UPDOWN, OKERR
+from builder import OKERR, RATE, UPDOWN, YESNO, YESNO_GOOD, Builder, epoch_ms, grp, sel
 
 # opnsense_system_subsystem_status_code value -> (display text, colour). OPNsense's
 # SystemStatusCode enum: 2=OK, 1=NOTICE, 0=WARNING, -1=ERROR. OK is included for

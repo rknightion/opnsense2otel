@@ -9,7 +9,7 @@ Covers all 11 opnsense_ntp_* metrics across three rows:
                absent entirely on the vast majority of boxes with no GPS refclock)
 """
 
-from builder import Builder, sel, grp
+from builder import Builder, grp, sel
 
 
 def build(b: Builder):

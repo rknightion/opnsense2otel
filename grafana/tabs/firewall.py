@@ -10,8 +10,9 @@ Covers:
  - NAT rule inventory counts (opt-in detail flag, #221)
 """
 
-from builder import Builder, sel, grp, epoch_ms, RATE
+from builder import RATE, Builder, epoch_ms, grp, sel
 from uids import focus_device, focus_interface, to_tab
+
 from tabs import log_events
 
 # The pf-traffic and netflow metrics label `interface` with the kernel DEVICE name
@@ -464,8 +465,10 @@ def build(b: Builder):
     fw_rule_evals = b.table(
         "Top 20 Rules — Evaluations/s",
         [
-            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
-            f"(rate({sel('opnsense_firewall_rule_evaluations_total')}[{RATE}])))",
+            (
+                f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+                f"(rate({sel('opnsense_firewall_rule_evaluations_total')}[{RATE}])))"
+            ),
         ],
         renames={
             "description": "Rule",
@@ -486,8 +489,10 @@ def build(b: Builder):
     fw_rule_pkts = b.table(
         "Top 20 Rules — Packets/s",
         [
-            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
-            f"(rate({sel('opnsense_firewall_rule_packets_total')}[{RATE}])))",
+            (
+                f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+                f"(rate({sel('opnsense_firewall_rule_packets_total')}[{RATE}])))"
+            ),
         ],
         renames={
             "description": "Rule",
@@ -508,8 +513,10 @@ def build(b: Builder):
     fw_rule_bytes = b.table(
         "Top 20 Rules — Bytes/s",
         [
-            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
-            f"(rate({sel('opnsense_firewall_rule_bytes_total')}[{RATE}])))",
+            (
+                f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+                f"(rate({sel('opnsense_firewall_rule_bytes_total')}[{RATE}])))"
+            ),
         ],
         renames={
             "description": "Rule",
@@ -531,8 +538,10 @@ def build(b: Builder):
     fw_rule_states = b.table(
         "Top 20 Rules — Active States",
         [
-            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
-            f"({sel('opnsense_firewall_rule_states')}))",
+            (
+                f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+                f"({sel('opnsense_firewall_rule_states')}))"
+            ),
         ],
         renames={
             "description": "Rule",
@@ -553,8 +562,10 @@ def build(b: Builder):
     fw_rule_pf = b.table(
         "Top 20 Rules — PF Rules Generated",
         [
-            f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
-            f"({sel('opnsense_firewall_rule_pf_rules')}))",
+            (
+                f"topk {grp()} (20, sum {grp('description', 'action', 'interface', 'direction')}"
+                f"({sel('opnsense_firewall_rule_pf_rules')}))"
+            ),
         ],
         renames={
             "description": "Rule",

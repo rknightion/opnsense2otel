@@ -13,7 +13,7 @@ Rows:
                              gauge and build-age table
 """
 
-from builder import Builder, sel, epoch_ms
+from builder import Builder, epoch_ms, sel
 
 
 def build(b: Builder):

@@ -4,7 +4,7 @@ Default row always present (core feature); pf-counter row gated on the
 opt-in details flag.
 """
 
-from builder import Builder, sel, grp, RATE
+from builder import RATE, Builder, grp, sel
 
 
 def build(b: Builder):

@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 import 'semconv.just'
 
 binary_name := "opnsense2otel-local"
+python_excludes := "deploy/textfile,upstream,vendor,.venv,.venv-dev,.github/privacy"
 tools_dir := justfile_directory() / ".tools"
 version := env('VERSION', `git describe --tags --always --dirty 2>/dev/null || echo dev`)
 
@@ -45,7 +46,7 @@ setup: _tool-go-licenses _tool-syft _tool-kubeconform _tool-govulncheck _tool-go
 fmt: _tool-golangci-lint
     {{ quote(tools_dir / "golangci-lint") }} fmt
     just --fmt
-    uv run --locked ruff format grafana scripts tools --exclude '*.md'
+    uv run --locked ruff format . --force-exclude --extend-exclude '*.md,{{ python_excludes }}'
 
 # verify formatting without writing
 [group('check')]
@@ -53,7 +54,7 @@ fmt: _tool-golangci-lint
 fmt-check: _tool-golangci-lint
     just --fmt --check
     {{ quote(tools_dir / "golangci-lint") }} fmt --diff
-    uv run --locked ruff format --check grafana scripts tools --exclude '*.md'
+    uv run --locked ruff format --check . --force-exclude --extend-exclude '*.md,{{ python_excludes }}'
 
 # report unreachable functions across the module including tests
 [group('check')]
@@ -68,14 +69,16 @@ lint: _tool-golangci-lint deadcode
     {{ quote(tools_dir / "golangci-lint") }} version
     {{ quote(tools_dir / "golangci-lint") }} run ./...
 
-# Grafana generators and tests still need a separate Ruff and ty adoption pass.
+# lint repository-owned Python
 [group('check')]
 python-lint:
-    uv run --locked ruff check scripts tools
+    uv run --locked ruff check . --force-exclude --extend-exclude '{{ python_excludes }}'
 
+# type-check repository-owned Python
 [group('check')]
 typecheck:
-    uv run --locked ty check scripts tools
+    uv run --locked ty check . --force-exclude --extra-search-path grafana/alerts \
+        --exclude .venv/ --exclude .venv-dev/ --exclude .github/privacy/
 
 # run the full Go suite under the race detector; pass a filter to narrow it
 [group('check')]

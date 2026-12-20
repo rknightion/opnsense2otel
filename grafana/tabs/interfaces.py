@@ -40,8 +40,9 @@ kernel device names like vtnet1, not OPNsense's configured description) — filt
 $device, not $interface, same as the LAGG/bridge/SFP rows above.
 """
 
-from builder import Builder, sel, RATE, UPDOWN, LINK_STATE
+from builder import LINK_STATE, RATE, UPDOWN, Builder, sel
 from uids import focus_interface, to_tab
+
 from tabs import log_events
 
 
@@ -448,8 +449,10 @@ def build(b: Builder):
         "Interface Attach / Stats Reset Age",
         [
             (
-                f"{sel('opnsense_system_uptime_seconds')} - on(opnsense_instance) group_right() "
-                f"{sel('opnsense_interfaces_attach_or_statistics_reset_uptime_seconds', iface)}",
+                (
+                    f"{sel('opnsense_system_uptime_seconds')} - on(opnsense_instance) group_right() "
+                    f"{sel('opnsense_interfaces_attach_or_statistics_reset_uptime_seconds', iface)}"
+                ),
                 "{{interface}} ({{device}})",
             )
         ],

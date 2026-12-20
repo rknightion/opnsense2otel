@@ -15,7 +15,6 @@ Data/MissingSeries behaviour.
 
 import copy
 import glob
-import importlib.util
 import json
 import os
 import sys
@@ -31,9 +30,9 @@ REAL_MANIFEST_DIR = ALERTS_DIR / "grafana-managed"
 sys.path.insert(0, str(GRAFANA_DIR))
 sys.path.insert(0, str(ALERTS_DIR))
 
-import validate_manifests as vm  # noqa: E402
-import build_rules  # noqa: E402
-from uids import RUNBOOK_URL  # noqa: E402
+import build_rules
+import validate_manifests as vm
+from uids import RUNBOOK_URL
 
 
 def _load(name):
@@ -150,7 +149,7 @@ class StackRoutingLabelContractTest(unittest.TestCase):
             original_here = build_rules.HERE
             try:
                 build_rules.HERE = tmp
-                outdir, written = build_rules.emit_grafana_managed(
+                _outdir, written = build_rules.emit_grafana_managed(
                     "test-prometheus",
                     "test-opnsense2otel-alerts",
                     stack=stack,
