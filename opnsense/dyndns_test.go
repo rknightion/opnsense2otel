@@ -254,3 +254,27 @@ func TestFetchDynDNSAccounts_InvalidMtime(t *testing.T) {
 		t.Errorf("expected HasLastUpdate=false for unparseable current_mtime")
 	}
 }
+
+// Both AccountsController searches omit zone and remove protocol after
+// decorating custom services. AccountField supplies the timestamp when known.
+func TestFetchDynDNSAccounts_Providers(t *testing.T) {
+	for _, tc := range []struct {
+		plugin, row string
+		want        DynDNSAccount
+	}{
+		{"ddclient", `{"uuid":"one","enabled":"1","service":"cloudflare","description":"primary","username":"","hostnames":"first.example","use_interface":"1","interface":"wan","current_ip":"","current_mtime":"2026-01-01T00:00:00+00:00"}`, DynDNSAccount{UUID: "one", Enabled: true, Service: "cloudflare", Description: "primary", Hostnames: "first.example", Interface: "wan", HasLastUpdate: true, LastUpdateSeconds: 1767225600}},
+		{"dyndns", `{"uuid":"two","enabled":"0","service":"Custom (test)","description":"secondary","username":"","hostnames":"second.example","use_interface":"0","interface":"","current_ip":"","current_mtime":""}`, DynDNSAccount{UUID: "two", Service: "Custom (test)", Description: "secondary", Hostnames: "second.example"}},
+	} {
+		t.Run(tc.plugin, func(t *testing.T) {
+			server, mux, client := newTestClientWithMux(t)
+			defer server.Close()
+			mux.HandleFunc("GET /api/dyndns/accounts/searchItem", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"total":1,"rowCount":1,"current":1,"rows":[` + tc.row + `]}`))
+			})
+			got, err := client.FetchDynDNSAccounts()
+			if err != nil || !got.Present || got.Total != 1 || len(got.Accounts) != 1 || got.Accounts[0] != tc.want {
+				t.Fatalf("accounts = %+v, error = %v", got, err)
+			}
+		})
+	}
+}
