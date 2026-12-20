@@ -2,6 +2,7 @@ package collector
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -227,6 +228,114 @@ func TestNetflowCollector_EmitsConfiguredCaptureSet(t *testing.T) {
 	}
 	if got["tailscale"] != 0 {
 		t.Errorf("capture_expected{interface=tailscale} = %v, want 0", got["tailscale"])
+	}
+}
+
+func TestNetflowCaptureConfigurationInScrape(t *testing.T) {
+	tests := []struct {
+		name           string
+		options        string
+		extraInterface string
+		want           map[string][2]string // version and direction by display name
+	}{
+		{
+			name: "v9 and renamed interfaces",
+			options: `,"version":{"v5":{"value":"v5","selected":0},"v9":{"value":"v9","selected":1}},` +
+				`"egress_only":{"opt1":{"value":"Inside","selected":1},"lan":{"value":"Outside","selected":0},` +
+				`"opt2":{"value":"Unselected","selected":1}}`,
+			want: map[string][2]string{"Outside": {"v9", "egress_only"}, "Inside": {"v9", "ingress_and_egress"}},
+		},
+		{
+			name: "v5 and partial direction data",
+			options: `,"version":{"v5":{"value":"v5","selected":"1"},"v9":{"value":"v9","selected":0}},` +
+				`"egress_only":{"opt1":{"value":"Outside","selected":null}}`,
+			want: map[string][2]string{"Outside": {"v5", "unknown"}, "Inside": {"v5", "unknown"}},
+		},
+		{
+			name: "ambiguous version and direction",
+			options: `,"version":{"v5":{"value":"v5","selected":1},"v9":{"value":"v9","selected":1}},` +
+				`"egress_only":{"opt1":{"value":"Outside","selected":"garbled"},"lan":{"value":"Inside"}}`,
+			want: map[string][2]string{"Outside": {"unknown", "unknown"}, "Inside": {"unknown", "unknown"}},
+		},
+		{
+			name: "absent options",
+			want: map[string][2]string{"Outside": {"unknown", "unknown"}, "Inside": {"unknown", "unknown"}},
+		},
+		{
+			name:           "duplicate display name",
+			extraInterface: `,"opt3":{"value":"Outside","selected":1}`,
+			options: `,"version":{"v5":{"value":"v5","selected":1}},` +
+				`"egress_only":{"opt1":{"value":"Outside","selected":1},"opt3":{"value":"Outside","selected":0},` +
+				`"lan":{"value":"Inside","selected":0}}`,
+			want: map[string][2]string{"Outside": {"v5", "unknown"}, "Inside": {"v5", "ingress_and_egress"}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			getconfig := `{"netflow":{"capture":{"interfaces":{"opt1":{"value":"Outside","selected":1},` +
+				`"lan":{"value":"Inside","selected":1},"opt2":{"value":"Unselected","selected":0}` + tc.extraInterface + `},` +
+				`"targets":{"test-target.invalid:2055":{"value":"test-target.invalid:2055","selected":1}}` +
+				tc.options + `}}}`
+			server := netflowCaptureMux(t, getconfig)
+			defer server.Close()
+
+			store := newFlowStore(10, 100)
+			store.Observe(netflowRecOn("Outside"))
+			collector := &netflowCollector{subsystem: NetflowSubsystem, store: store}
+			collector.Register(namespace, "test", promslog.NewNopLogger())
+			exporter := newScrapeTestCollector(t, newCollectorTestClient(t, server), collector)
+			exporter.partialFetchFailures = *prometheus.NewCounterVec(
+				prometheus.CounterOpts{Name: "opnsense_exporter_collector_partial_fetch_failures_total_test", Help: "h"},
+				[]string{"collector", "opnsense_instance"},
+			)
+			ctx := context.Background()
+			exporter.pollOnce(ctx, collector)
+			registry := prometheus.NewRegistry()
+			registry.MustRegister(exporter.ScrapeView(ctx, map[string]bool{NetflowSubsystem: true}))
+			families, err := registry.Gather()
+			if err != nil {
+				t.Fatalf("gather exporter scrape: %v", err)
+			}
+
+			config := map[string][2]string{}
+			selected := map[string]float64{}
+			ages := map[string]float64{}
+			for _, family := range families {
+				for _, metric := range family.GetMetric() {
+					labels := map[string]string{}
+					for _, label := range metric.GetLabel() {
+						if label.GetValue() == "test-target.invalid:2055" {
+							t.Fatal("NetFlow export target leaked to scrape")
+						}
+						labels[label.GetName()] = label.GetValue()
+					}
+					iface := labels["interface"]
+					switch family.GetName() {
+					case "opnsense_netflow_capture_config_info":
+						if labels["opnsense_instance"] != "test" || metric.GetGauge().GetValue() != 1 {
+							t.Errorf("invalid capture config info for %s: %v", iface, metric)
+						}
+						if _, duplicate := config[iface]; duplicate {
+							t.Fatalf("multiple config series for %q", iface)
+						}
+						config[iface] = [2]string{labels["version"], labels["direction"]}
+					case "opnsense_netflow_capture_expected":
+						selected[iface] = metric.GetGauge().GetValue()
+					case "opnsense_netflow_capture_last_record_seconds":
+						ages[iface] = metric.GetGauge().GetValue()
+					}
+				}
+			}
+			if !maps.Equal(config, tc.want) {
+				t.Errorf("scraped capture configuration = %v, want %v", config, tc.want)
+			}
+			if want := (map[string]float64{"Outside": 1, "Inside": 1, "Unselected": 0}); !maps.Equal(selected, want) {
+				t.Errorf("scraped capture selection = %v, want %v", selected, want)
+			}
+			if age, ok := ages["Outside"]; len(ages) != 1 || !ok || age < 0 || age > 60 {
+				t.Errorf("scraped record ages = %v, want only a recent record on Outside", ages)
+			}
+		})
 	}
 }
 

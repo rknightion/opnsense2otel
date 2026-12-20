@@ -29,6 +29,7 @@ type netflowCollector struct {
 	// getconfig metrics: what the box is CONFIGURED to capture, crossed with when
 	// our own receiver last heard from each interface (#366).
 	captureExpected   *prometheus.Desc
+	captureConfigInfo *prometheus.Desc
 	captureLastRecord *prometheus.Desc
 	captureActiveTO   *prometheus.Desc
 	captureInactiveTO *prometheus.Desc
@@ -106,6 +107,12 @@ func (c *netflowCollector) Register(namespace, instanceLabel string, log *slog.L
 			"from a FIB lookup, so an interface can be labelled without being captured on.",
 		[]string{"interface"},
 	)
+	c.captureConfigInfo = buildPrometheusDesc(c.subsystem, "capture_config_info",
+		"Configured NetFlow export version and capture direction for each selected interface. "+
+			"Version is v5, v9 or unknown. Direction is egress_only, ingress_and_egress or unknown. "+
+			"This describes the firewall configuration, independent of record reception.",
+		[]string{"interface", "version", "direction"},
+	)
 	c.captureLastRecord = buildPrometheusDesc(c.subsystem, "capture_last_record_seconds",
 		"Seconds since this exporter last received a NetFlow record attributed to this interface. "+
 			"A RAW AGE, not a verdict: a guest VLAN can be legitimately silent for hours, so the "+
@@ -142,6 +149,7 @@ func (c *netflowCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.cacheSrcIPAddresses
 	ch <- c.cacheDstIPAddresses
 	ch <- c.captureExpected
+	ch <- c.captureConfigInfo
 	ch <- c.captureLastRecord
 	ch <- c.captureActiveTO
 	ch <- c.captureInactiveTO
@@ -269,10 +277,23 @@ func (c *netflowCollector) emitCaptureConfig(
 		return
 	}
 
+	version := cfg.ExportVersion
+	if version == "" {
+		version = "unknown"
+	}
 	for iface, selected := range cfg.Interfaces {
 		var v float64
 		if selected {
 			v = 1
+			direction := "unknown"
+			if egressOnly, known := cfg.EgressOnly[iface]; known {
+				direction = "ingress_and_egress"
+				if egressOnly {
+					direction = "egress_only"
+				}
+			}
+			ch <- prometheus.MustNewConstMetric(c.captureConfigInfo, prometheus.GaugeValue, 1,
+				iface, version, direction, c.instance)
 		}
 		ch <- prometheus.MustNewConstMetric(c.captureExpected, prometheus.GaugeValue, v, iface, c.instance)
 	}

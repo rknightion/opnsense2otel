@@ -9,7 +9,8 @@ Rows:
   2. NetFlow Cache      — cache_packets_total rate ts, cache_source_ip_addresses ts,
                           cache_destination_ip_addresses ts
   3. Capture Coverage   — capture_expected vs capture_last_record_seconds ts,
-                          the two configured timeouts as stats
+                          configured export format and direction with reception,
+                          and the two configured timeouts as stats
   4. Hook Liveness      — flow_interface_info map table, dead-hook join table (#368)
 
 Coverage:
@@ -21,6 +22,7 @@ Coverage:
   opnsense_netflow_cache_source_ip_addresses
   opnsense_netflow_cache_destination_ip_addresses
   opnsense_netflow_capture_expected
+  opnsense_netflow_capture_config_info
   opnsense_netflow_capture_last_record_seconds
   opnsense_netflow_capture_active_timeout_seconds
   opnsense_netflow_capture_inactive_timeout_seconds
@@ -193,6 +195,33 @@ def build(b: Builder):
         "The floor on how quickly any interface can be observed to have stopped.",
     )
 
+    capture_config = sel("opnsense_netflow_capture_config_info", desc_iface)
+    last_record = sel("opnsense_netflow_capture_last_record_seconds", desc_iface)
+    match_interface = "on (opnsense_instance, interface)"
+    nf_config = b.table(
+        "Configured Capture and Reception",
+        [
+            (
+                f"label_replace({capture_config} and {match_interface} {last_record}, "
+                '"reception", "Seen", "interface", ".*") or '
+                f"label_replace({capture_config} unless {match_interface} {last_record}, "
+                '"reception", "Never seen since start", "interface", ".*")'
+            )
+        ],
+        h=7,
+        excludes=["Value", "job", "instance"],
+        renames={
+            "interface": "Interface",
+            "version": "Configured Version",
+            "direction": "Configured Direction",
+            "reception": "Record Reception",
+        },
+        desc="Selected interfaces and their configured export version and capture direction. "
+        "Egress-only capture deliberately disables ingress. Unknown means the setting is missing or ambiguous. "
+        "Reception shows whether a record has named the interface since exporter startup. "
+        "Use the age chart above to see how recently and the cache counters to check the capture hook.",
+    )
+
     # ======================================================================
     # Row 4 – Hook Liveness (#368)
     # ======================================================================
@@ -318,7 +347,7 @@ def build(b: Builder):
         [
             b.autogrid_row("NetFlow Status", [nf_enabled, nf_local, nf_active, nf_collectors]),
             b.row("NetFlow Cache", [nf_packets_ts, nf_src_ips_ts, nf_dst_ips_ts]),
-            b.row("Capture Coverage", [nf_capture, nf_active_to, nf_inactive_to]),
+            b.row("Capture Coverage", [nf_capture, nf_active_to, nf_inactive_to, nf_config]),
             b.row("Hook Liveness", [nf_ifindex_map, nf_dead_hooks]),
             b.row("Capture Feasibility", [nf_incapable]),
         ],
