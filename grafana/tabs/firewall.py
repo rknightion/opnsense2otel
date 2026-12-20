@@ -462,6 +462,28 @@ def build(b: Builder):
         h=6,
     )
 
+    rule_schedules = b.ts(
+        "Firewall Rule Schedule References",
+        [
+            (
+                sel("opnsense_firewall_rule_rules_with_schedule"),
+                "{{opnsense_instance}} rules with a schedule",
+            ),
+            (
+                sel("opnsense_firewall_rule_referenced_schedules"),
+                "{{opnsense_instance}} distinct schedules referenced",
+            ),
+        ],
+        unit="short",
+        w=8,
+        h=6,
+        desc=(
+            "Requires firewall rule details and schedule fields. Counts references in the "
+            "returned rules, including shared schedules. A reference does not establish "
+            "whether a schedule exists or is active."
+        ),
+    )
+
     fw_rule_evals = b.table(
         "Top 20 Rules — Evaluations/s",
         [
@@ -788,6 +810,7 @@ def build(b: Builder):
                 [
                     fw_rules_count,
                     rules_configured,
+                    rule_schedules,
                     fw_rule_evals,
                     fw_rule_pkts,
                     fw_rule_bytes,
