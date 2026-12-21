@@ -52,6 +52,14 @@ Run with `--log.level=debug` to see each API call and its failure reason.
   startup probe found present.
 - **Endpoint errors?** Check `opnsense_exporter_endpoint_errors_total` and the
   exporter logs for the failing endpoint.
+- **Configured static routes missing?** Check
+  `opnsense_exporter_partial_fetch_failures_total{collector="network_diag"}` and the
+  `failed to fetch configured static routes` warning. An incomplete or invalid
+  response is counted when the overall poll succeeds, even if its HTTP status is
+  `200`. The collector can still emit installed routes. Check the static route
+  configuration and API response, or grant the privilege in [Security](security.md)
+  for a `403`.
+  The exporter retries the search on the next collector poll.
 - **Unbound statistics empty?** Enable *Unbound DNS > Advanced > Extended Statistics*
   on the firewall.
 

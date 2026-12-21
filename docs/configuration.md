@@ -319,6 +319,15 @@ The metric set exported over OTLP is the same as the Prometheus
 catalogue (see the [metrics reference](metrics/metrics.md)), with one addition
 described below: a synthetic `up` series.
 
+### OTLP compression
+
+OTLP metrics and logs use gzip by default over HTTP and gRPC. Set
+`OTEL_EXPORTER_OTLP_COMPRESSION` to `none` to send both without compression, or to
+`gzip` to select compression explicitly. You can override it for either signal with
+`OTEL_EXPORTER_OTLP_METRICS_COMPRESSION` or `OTEL_EXPORTER_OTLP_LOGS_COMPRESSION`.
+The values `none` and `gzip` are case-insensitive. An unrecognised value is ignored;
+if neither setting for a signal is recognised, gzip remains the default.
+
 ### Delivery health
 
 `--otlp.enabled` starting cleanly proves nothing about delivery: the OTLP exporter
