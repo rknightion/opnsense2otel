@@ -27,7 +27,8 @@ func TestActionHistory(t *testing.T) {
 	const second = `[
  {"path":"api/sample/demo/getStatus/42","methods":["GET"]},
  {"path":"api/sample/demo/new_action","methods":["GET"]},
- {"path":"api/sample/demo/newAction/arg","methods":["get"]}
+ {"path":"api/sample/demo/newAction/arg","methods":["get"]},
+ {"path":"api/core/firmware/status","methods":[]}
  ]`
 	if got := replay("master", "core", "one", "", first, false); !strings.Contains(got, "First baseline") || strings.Contains(got, "getstatus") {
 		t.Fatal(got)
@@ -41,7 +42,14 @@ func TestActionHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, failed := range []string{`[]`, `[{"path":"api/sample/demo/bad"}]`, `[{`} {
+	for _, failed := range []string{
+		`[]`,
+		`[{"path":"api/sample/demo/bad"}]`,
+		`[{"path":"api/sample/demo/bad","methods":null}]`,
+		`[{"path":"api/sample/demo/bad","methods":[""]}]`,
+		`[{"path":"api/sample/demo","methods":[]}]`,
+		`[{`,
+	} {
 		replay("master", "core", "failed", "", failed, true)
 		if after, err := os.ReadFile(file); err != nil || string(after) != string(before) {
 			t.Fatalf("failed extraction changed baseline: %v", err)
@@ -49,6 +57,10 @@ func TestActionHistory(t *testing.T) {
 	}
 	got := replay("master", "core", "two", "", second, false)
 	if strings.Count(got, "GET sample/demo/newaction") != 1 || !strings.Contains(got, "(unused)") || strings.Contains(got, "getstatus") || !strings.Contains(got, "`one`") {
+		t.Fatal(got)
+	}
+	if strings.Count(got, "UNKNOWN core/firmware/status` (already consumed)") != 1 ||
+		strings.Contains(got, "GET core/firmware/status") || strings.Contains(got, "POST core/firmware/status") {
 		t.Fatal(got)
 	}
 	if got := replay("master", "core", "three", "", second, false); !strings.Contains(got, "Additions: 0") {
