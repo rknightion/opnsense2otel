@@ -12,6 +12,8 @@ import (
 	"strings"
 )
 
+const unknownActionMethod = "UNKNOWN"
+
 // A snapshot belongs to the requested branch even when plugins used its default branch.
 type snapshot struct {
 	Revision string   `json:"revision"`
@@ -88,8 +90,14 @@ func readActions(file string) (map[string]bool, error) {
 	actions := map[string]bool{}
 	for _, u := range ups {
 		path := actionPath(u.Path)
-		if path == "" || len(u.Methods) == 0 {
+		if path == "" || u.Methods == nil {
 			return nil, fmt.Errorf("incomplete action %q", u.Path)
+		}
+		// The extractor explicitly emits [] for firmware status because the
+		// optional POST probe does not establish a verb restriction. Track the
+		// declaration without guessing a verb. Missing or null fields still fail.
+		if len(u.Methods) == 0 {
+			actions[unknownActionMethod+" "+path] = true
 		}
 		for _, method := range u.Methods {
 			if method == "" {
@@ -120,7 +128,9 @@ func reportActions(out io.Writer, key string, current, prev snapshot, actions ma
 		}
 		consumed := map[string]bool{}
 		for _, e := range manifestEndpoints() {
-			consumed[e.Method+" "+actionPath(e.Path)] = true
+			path := actionPath(e.Path)
+			consumed[e.Method+" "+path] = true
+			consumed[unknownActionMethod+" "+path] = true
 		}
 		fmt.Fprintf(out, "Additions: %d\n\n", len(actions))
 		for _, a := range slices.Sorted(maps.Keys(actions)) {
