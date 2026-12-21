@@ -12,10 +12,13 @@ concurrency:
 
 jobs:
   proof:
-    if: github.repository == 'rknightion/opnsense2otel'
+    if: github.repository == 'rknightion/opnsense2otel' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: tailnet
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,8 +37,8 @@ jobs:
       - name: Join tailnet
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          oauth-client-id: ${{ secrets.TS_DELIVERY_WIF_CLIENT_ID }}
+          audience: ${{ secrets.TS_DELIVERY_WIF_AUDIENCE }}
           tags: tag:ci
           args: --accept-dns=false
 
