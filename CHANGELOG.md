@@ -1,5 +1,37 @@
 # Changelog
 
+## [5.6.1](https://github.com/rknightion/opnsense2otel/compare/v5.6.0...v5.6.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **api:** retain core history when a verb is unspecified ([#1521](https://github.com/rknightion/opnsense2otel/issues/1521)) ([6c5b55b](https://github.com/rknightion/opnsense2otel/commit/6c5b55b25aac3ccb591682520b8ec2204eefbf63))
+* **collector:** count invalid static route responses ([#1522](https://github.com/rknightion/opnsense2otel/issues/1522)) ([c0a784c](https://github.com/rknightion/opnsense2otel/commit/c0a784cdd4373b2274584680104e9b6a1dee1a1d))
+* **geoip:** restrict download redirects and tighten the API contract workflow ([#1542](https://github.com/rknightion/opnsense2otel/issues/1542)) ([1be81d3](https://github.com/rknightion/opnsense2otel/commit/1be81d353ee367641d7efda10411adfe6d05d58e))
+* **otlp:** respect mixed-case compression overrides ([#1520](https://github.com/rknightion/opnsense2otel/issues/1520)) ([8f072f7](https://github.com/rknightion/opnsense2otel/commit/8f072f7e6607612582819e5ff80ceb0b98ef0321))
+
+
+### Miscellaneous
+
+* **deps:** update opnsense-docs digest to 8d9ae7a ([#1541](https://github.com/rknightion/opnsense2otel/issues/1541)) ([036b751](https://github.com/rknightion/opnsense2otel/commit/036b751e952f421a7f2b1a19a0a651848263356e))
+* **deps:** update rknightion/.github action to v1.53.0 ([#1528](https://github.com/rknightion/opnsense2otel/issues/1528)) ([565d68c](https://github.com/rknightion/opnsense2otel/commit/565d68c47758c1d91fbcc6d82248702e7058bb6c))
+* **vended:** sync from rknightion/.github main ([#1526](https://github.com/rknightion/opnsense2otel/issues/1526)) ([6c10d91](https://github.com/rknightion/opnsense2otel/commit/6c10d91e06429d18e4b3e30391b5aa4fc152166f))
+
+
+### Documentation
+
+* refresh documentation for changes since v5.6.0 ([#1524](https://github.com/rknightion/opnsense2otel/issues/1524)) ([accccb6](https://github.com/rknightion/opnsense2otel/commit/accccb68f600c14eacc1af6821efb4c66fea7c68))
+
+
+### Tests
+
+* **api:** recognise additive fields from the live schema canaries ([#1527](https://github.com/rknightion/opnsense2otel/issues/1527)) ([a389ca5](https://github.com/rknightion/opnsense2otel/commit/a389ca5a3ded2519f347e07442b9996479e7a98b))
+
+
+### CI/CD
+
+* use workload identity federation for both live lab workflows ([#1525](https://github.com/rknightion/opnsense2otel/issues/1525)) ([1cd85db](https://github.com/rknightion/opnsense2otel/commit/1cd85dbcfe7036812ddcbad2a6673b1f4423060b))
+
 ## [5.6.0](https://github.com/rknightion/opnsense2otel/compare/v5.5.0...v5.6.0) (2026-12-20)
 
 
