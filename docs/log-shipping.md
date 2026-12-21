@@ -39,7 +39,8 @@ Select the sink with `--logs.sink`:
   family (endpoint, protocol, headers, TLS/mTLS, and the Grafana Cloud shortcut),
   so no separate endpoint configuration is needed. Because the transport is shared
   but the gates are separate, the `--otlp.*` flags configure the logs endpoint
-  even when `--otlp.enabled` (metrics export) is off.
+  even when `--otlp.enabled` (metrics export) is off. See
+  [OTLP compression](configuration.md#otlp-compression) for the compression settings.
 - **`stdout`** - writes one compact JSON line per event to standard output. This is
   the zero-dependency path for container/Kubernetes setups where a node log
   collector already ships stdout.
