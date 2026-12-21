@@ -1021,6 +1021,12 @@ func (c *Client) readResponse(method string, path EndpointPath, resp *http.Respo
 	return nil
 }
 
+// responseValidator checks decoded endpoint data before caching or observing it.
+type responseValidator interface {
+	// validateResponse returns a fixed, payload-free reason on failure.
+	validateResponse() string
+}
+
 // unmarshalBody decodes an already-read, already-validated 2xx body into
 // responseStruct. Shared by the live-response path and the cache-hit path in
 // doWithContentType so a cached body is decoded exactly as a fresh one is,
@@ -1036,6 +1042,9 @@ func unmarshalBody(path EndpointPath, body []byte, statusCode int, responseStruc
 		*raw = append([]byte(nil), body...)
 		return nil
 	}
+	// JSON null can clear the interface value during unmarshalling. Keep the
+	// original validator so that endpoint checks still see the empty response.
+	validator, hasValidator := responseStruct.(responseValidator)
 	if err := json.Unmarshal(body, &responseStruct); err != nil {
 		// A type error means the body WAS valid JSON that disagreed with the
 		// struct on some field. encoding/json defers those and carries on, so
@@ -1048,6 +1057,11 @@ func unmarshalBody(path EndpointPath, body []byte, statusCode int, responseStruc
 			Message:       decodeFailureMessage(statusCode, err),
 			StatusCode:    statusCode,
 			PartialDecode: errors.As(err, &typeErr),
+		}
+	}
+	if hasValidator {
+		if reason := validator.validateResponse(); reason != "" {
+			return &APICallError{Endpoint: string(path), Message: reason, StatusCode: statusCode}
 		}
 	}
 	return nil
