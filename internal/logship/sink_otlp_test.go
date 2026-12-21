@@ -1906,16 +1906,23 @@ func safeByte(b []byte, i int) byte {
 	return b[i]
 }
 
-// TestOTLPSink_CompressionEnvVarDisablesGzip protects the documented override: the SDK
-// gives explicitly passed options precedence over its own env-var reads, so an
-// unconditional WithCompression call would silently defeat OTEL_EXPORTER_OTLP_COMPRESSION
-// / OTEL_EXPORTER_OTLP_LOGS_COMPRESSION=none. gzipByDefault() is read at exporter
-// CONSTRUCTION time (newLogExporters -> newLogExporter), so t.Setenv must happen before
-// newSinkOverEndpoint builds the sink.
+// TestOTLPSink_CompressionEnvVarDisablesGzip checks the SDK's case-insensitive
+// environment overrides and signal-specific precedence on the wire.
 func TestOTLPSink_CompressionEnvVarDisablesGzip(t *testing.T) {
-	for _, envVar := range []string{"OTEL_EXPORTER_OTLP_COMPRESSION", "OTEL_EXPORTER_OTLP_LOGS_COMPRESSION"} {
-		t.Run(envVar, func(t *testing.T) {
-			t.Setenv(envVar, "none")
+	cases := []struct {
+		name    string
+		generic string
+		logs    string
+	}{
+		{name: "generic lowercase", generic: "none"},
+		{name: "logs lowercase", logs: "none"},
+		{name: "generic uppercase", generic: "NONE"},
+		{name: "logs mixed case overrides generic", generic: "GZIP", logs: "NoNe"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("OTEL_EXPORTER_OTLP_COMPRESSION", tc.generic)
+			t.Setenv("OTEL_EXPORTER_OTLP_LOGS_COMPRESSION", tc.logs)
 
 			var encoding string
 			var raw []byte
@@ -1942,11 +1949,11 @@ func TestOTLPSink_CompressionEnvVarDisablesGzip(t *testing.T) {
 			}
 
 			if strings.EqualFold(encoding, "gzip") {
-				t.Fatalf("Content-Encoding = %q with %s=none set, want no gzip encoding", encoding, envVar)
+				t.Fatalf("Content-Encoding = %q, want no gzip encoding", encoding)
 			}
 			var req collogpb.ExportLogsServiceRequest
 			if err := proto.Unmarshal(raw, &req); err != nil {
-				t.Fatalf("body did not parse as plain (uncompressed) protobuf even though %s=none: %v", envVar, err)
+				t.Fatalf("body did not parse as uncompressed protobuf: %v", err)
 			}
 			if len(req.GetResourceLogs()) == 0 {
 				t.Fatalf("body parsed but carried zero resource logs, want the one entry we emitted")
