@@ -38,8 +38,11 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      issues: write
       actions: read
+    outputs:
+      drift: ${{ steps.diff.outputs.drift }}
+      warnings: ${{ steps.diff.outputs.warnings }}
+      reported: ${{ steps.report.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,12 +84,22 @@ jobs:
           # latest stable/* branch by CalVer
           latest_stable=$(git ls-remote --heads https://github.com/opnsense/core 'refs/heads/stable/*' \
             | sed 's#.*refs/heads/##' | sort -V | tail -n1)
-          refs="master ${latest_stable}"
-          if [ -n "$EXTRA_REFS" ]; then
-            refs="${refs} ${EXTRA_REFS}"
+          # Split on any whitespace without pathname expansion, then check every
+          # name before it reaches an output, a git argument or a file name.
+          read -r -d '' -a extra <<< "$EXTRA_REFS" || true
+          refs=(master)
+          if [ -n "$latest_stable" ]; then
+            refs+=("$latest_stable")
           fi
-          echo "list=${refs}" >> "$GITHUB_OUTPUT"
-          echo "Checking refs: ${refs}"
+          refs+=("${extra[@]}")
+          for ref in "${refs[@]}"; do
+            if ! [[ "$ref" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || [[ "$ref" == *..* || "$ref" == *//* || "$ref" == */ ]]; then
+              printf 'Not a ref name: %q\n' "$ref" >&2
+              exit 1
+            fi
+          done
+          echo "list=${refs[*]}" >> "$GITHUB_OUTPUT"
+          echo "Checking refs: ${refs[*]}"
 
       # Trust only artefacts from this workflow's scheduled runs. A valid
       # extraction can precede a failing drift verdict, so check the artefact
@@ -130,7 +143,8 @@ jobs:
           parser=$(git -C upstream/docs rev-parse HEAD)
           go build -o /tmp/apicontract ./cmd/apicontract
           args=()
-          for ref in $REFS_LIST; do
+          read -r -a refs <<< "$REFS_LIST"
+          for ref in "${refs[@]}"; do
             safe=$(echo "$ref" | tr '/' '-')
             rm -rf upstream/src
             mkdir -p upstream/src
@@ -207,8 +221,44 @@ jobs:
           cat out/report.md >> "$GITHUB_STEP_SUMMARY"
           cat out/report.md
 
-      - name: Ensure api-drift label exists
+      # The report job reads this. Skipped unless the diff above succeeded.
+      - name: Upload the drift report
+        id: report
         if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-drift-report
+          path: out/report.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Fail the job on drift
+        if: steps.diff.outputs.drift == 'true'
+        run: |
+          echo "API contract drift detected (see the run summary / the api-drift issue)." >&2
+          exit 1
+
+  # The only job that can write issues. It runs no repository code, and never on a
+  # pull request. It still runs when the contract job fails on drift.
+  report:
+    needs: contract
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      needs.contract.outputs.reported == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-drift-report
+          path: out
+
+      - name: Ensure api-drift label exists
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -218,7 +268,7 @@ jobs:
       - name: Open or update drift issue
         # Fire on breaking drift OR verb-drift warnings: a warnings-only run (e.g. the
         # CVE-2026-30868 GET->POST tightening) must still file/update the issue (#93).
-        if: (steps.diff.outputs.drift == 'true' || steps.diff.outputs.warnings == 'true') && github.event_name != 'pull_request'
+        if: needs.contract.outputs.drift == 'true' || needs.contract.outputs.warnings == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -241,7 +291,7 @@ jobs:
       - name: Close drift issue when clean
         # Only close when BOTH errors and verb-drift warnings are absent, so a still-live
         # verb-drift warning can't mislabel an open drift issue as resolved (#93).
-        if: steps.diff.outputs.drift == 'false' && steps.diff.outputs.warnings == 'false' && github.event_name == 'schedule'
+        if: needs.contract.outputs.drift == 'false' && needs.contract.outputs.warnings == 'false' && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -258,9 +308,3 @@ jobs:
             gh issue comment "$existing" --body "API contract drift cleared on the latest scheduled run. Closing."
             gh issue close "$existing"
           fi
-
-      - name: Fail the job on drift
-        if: steps.diff.outputs.drift == 'true'
-        run: |
-          echo "API contract drift detected (see the run summary / the api-drift issue)." >&2
-          exit 1

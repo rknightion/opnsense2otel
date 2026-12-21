@@ -168,6 +168,12 @@ copies. Two supply paths:
   switch to what the downloader installs - the bundled paths are treated as
   unclaimed precisely so this works without extra flags.
 
+  Allow HTTPS egress to `download.maxmind.com` and to MaxMind's delivery host,
+  `mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com`.
+  The downloader follows a redirect only to that host over HTTPS, and sends it no
+  credentials. Any other redirect fails the download and leaves the installed
+  database in place.
+
 ### Precedence
 
 Resolved in this order, first match wins:

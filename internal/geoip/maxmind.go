@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -26,11 +27,17 @@ import (
 //   - If-Modified-Since against the previous Last-Modified returns 304, which MaxMind
 //     documents as not counting against the daily download limit.
 //   - Bad credentials are 401; an unknown edition is 404.
-//   - The download 302s to Cloudflare R2 with a presigned URL. net/http follows it and
-//     deliberately does NOT forward the Authorization header across hosts, which is
-//     both required and correct — re-sending Basic auth would hand the license key to
-//     a third party.
+//   - The download 302s to Cloudflare R2 with a presigned URL, which needs no
+//     credentials.
 const DefaultEndpoint = "https://download.maxmind.com/geoip/databases"
+
+// deliveryHost is the one host MaxMind documents for download redirects
+// (https://dev.maxmind.com/geoip/updating-databases/).
+const deliveryHost = "mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com"
+
+// errRedirectRefused reports a download redirect to anywhere but deliveryHost over
+// HTTPS.
+var errRedirectRefused = errors.New("redirect refused")
 
 // defaultMaxBytes caps the decompressed size of an archive member. The endpoint is
 // configurable, so a hostile or corrupt archive must not be able to fill the disk;
@@ -70,8 +77,8 @@ type Downloader struct {
 	Timeout time.Duration
 	// MaxBytes caps a decompressed archive member; zero selects defaultMaxBytes.
 	MaxBytes int64
-	// Client is the HTTP client to use; nil builds one. It MUST follow redirects (the
-	// default client does) — the download 302s to R2.
+	// Client is the HTTP client to use; nil builds one. Its CheckRedirect is replaced
+	// by the downloader's own policy.
 	Client *http.Client
 }
 
@@ -183,9 +190,9 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 	if endpoint == "" {
 		endpoint = DefaultEndpoint
 	}
-	url := strings.TrimSuffix(endpoint, "/") + "/" + path.Join(edition, "download") + "?suffix=" + suffix
+	target := strings.TrimSuffix(endpoint, "/") + "/" + path.Join(edition, "download") + "?suffix=" + suffix
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return nil, time.Time{}, false, fmt.Errorf("build geoip download request: %w", err)
 	}
@@ -196,12 +203,14 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 		req.Header.Set("If-Modified-Since", since.UTC().Format(http.TimeFormat))
 	}
 
-	client := d.Client
-	if client == nil {
-		client = &http.Client{Timeout: d.Timeout}
-	}
-	resp, err := client.Do(req)
+	resp, err := d.client().Do(req)
 	if err != nil {
+		// A refused redirect is wrapped with the whole target URL, presigned query
+		// and all. Keep only the reason, which names the host.
+		var urlErr *url.Error
+		if errors.Is(err, errRedirectRefused) && errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		// The URL carries no credential, so wrapping the transport error is safe.
 		return nil, time.Time{}, false, fmt.Errorf("fetch geoip database %s: %w", edition, err)
 	}
@@ -223,6 +232,31 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 		return nil, time.Time{}, false, fmt.Errorf("fetch geoip database %s: HTTP %d %s",
 			edition, resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
+}
+
+// client returns a copy of d.Client, or a new client, that applies checkRedirect.
+func (d *Downloader) client() *http.Client {
+	client := http.Client{Timeout: d.Timeout}
+	if d.Client != nil {
+		client = *d.Client
+	}
+	client.CheckRedirect = checkRedirect
+	return &client
+}
+
+// checkRedirect follows a redirect only to MaxMind's delivery host over HTTPS, and
+// never with the account credentials.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	// Replacing CheckRedirect also replaces net/http's own limit of ten.
+	if len(via) >= 10 {
+		return fmt.Errorf("%w: stopped after %d redirects", errRedirectRefused, len(via))
+	}
+	port := req.URL.Port()
+	if req.URL.Scheme != "https" || req.URL.Hostname() != deliveryHost || (port != "" && port != "443") {
+		return fmt.Errorf("%w: %s://%s is not the MaxMind delivery host", errRedirectRefused, req.URL.Scheme, req.URL.Host)
+	}
+	req.Header.Del("Authorization")
+	return nil
 }
 
 // checksum fetches the archive's published SHA-256. The response is
