@@ -15,6 +15,8 @@ type staticRouteResponse struct {
 		Network string `json:"network"`
 		Enabled string `json:"enabled"`
 	} `json:"rows"`
+
+	counts map[StaticRouteKey]int
 }
 
 // StaticRouteKey groups configured routes without retaining destinations.
@@ -36,9 +38,15 @@ func (c *Client) FetchStaticRoutes() (map[StaticRouteKey]int, *APICallError) {
 	if err := c.do("GET", url, nil, &resp); err != nil {
 		return nil, err
 	}
+	return resp.counts, nil
+}
+
+// Validate within the request so rejected HTTP 200 responses reach the result
+// observer as failed fetches and cannot enter the response cache.
+func (resp *staticRouteResponse) validateResponse() string {
 	if resp.Current != 1 || resp.Rows == nil || resp.RowCount == nil || resp.Total == nil ||
 		*resp.RowCount != len(resp.Rows) || *resp.Total != len(resp.Rows) {
-		return nil, &APICallError{Endpoint: "staticRoutes", Message: "incomplete static route search"}
+		return "incomplete static route search"
 	}
 	counts := make(map[StaticRouteKey]int)
 	for _, row := range resp.Rows {
@@ -53,7 +61,7 @@ func (c *Client) FetchStaticRoutes() (map[StaticRouteKey]int, *APICallError) {
 		}
 		prefix, err := netip.ParsePrefix(network)
 		if err != nil || (row.Enabled != "1" && row.Enabled != "0") {
-			return nil, &APICallError{Endpoint: "staticRoutes", Message: "invalid static route row"}
+			return "invalid static route row"
 		}
 		proto := "ipv4"
 		if prefix.Addr().Is6() {
@@ -61,5 +69,6 @@ func (c *Client) FetchStaticRoutes() (map[StaticRouteKey]int, *APICallError) {
 		}
 		counts[StaticRouteKey{Proto: proto, Enabled: row.Enabled == "1"}]++
 	}
-	return counts, nil
+	resp.counts = counts
+	return ""
 }

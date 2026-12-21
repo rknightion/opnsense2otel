@@ -1,8 +1,10 @@
 package collector
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"math"
 	"net/http"
@@ -10,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -625,11 +628,13 @@ func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
 		`{"current":1,"total":2,"rowCount":2,"rows":[` + v4 + `,` + v6 + `]}`,
 		// Deliberately incomplete pages and malformed rows must not replay stale counts.
 		`{"current":1,"total":2,"rowCount":1,"rows":[` + v4 + `]}`,
-		`{"current":1,"total":2,"rowCount":2,"rows":[` + v6 + `,{"network":"invalid","enabled":"1"}]}`,
+		`{"current":1,"total":2,"rowCount":2,"rows":[` + v6 + `,{"network":"invalid-private-destination","enabled":"1"}]}`,
 		`{"current":1,"rowCount":0,"rows":[]}`,
+		`null`,
 		`{"current":1,"total":1,"rowCount":1,"rows":[` + invalid + `]}`,
 		`{"current":1,"total":2,"rowCount":2,"rows":[` + padded + `,` + v6 + `]}`,
 		`{"current":1,"total":0,"rowCount":0,"rows":[]}`,
+		`private-forbidden-body`,
 	}
 	var searches atomic.Int32
 	mux := routeMux(t, `[{"proto":"ipv4"},{"proto":"ipv4"}]`)
@@ -640,20 +645,37 @@ func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		if int(i) == len(responses)-1 {
+			w.WriteHeader(http.StatusForbidden)
+		}
 		w.Write([]byte(responses[i]))
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	client := newCollectorTestClient(t, server)
-	c := &networkDiagCollector{subsystem: NetworkDiagSubsystem}
-	c.Register(namespace, "test", promslog.NewNopLogger())
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	var diag *networkDiagCollector
+	exporter, err := New(client, logger, "test", func(c *Collector) error {
+		diag = &networkDiagCollector{subsystem: NetworkDiagSubsystem}
+		c.collectors = []CollectorInstance{diag}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	clock := &subCadenceClock{t: time.Unix(1, 0)}
-	c.staticCadence.now = clock.now
-	check := func(want map[string]float64, calls int32) {
+	diag.staticCadence.now = clock.now
+	check := func(want map[string]float64, calls int32, wantFailures float64) {
 		t.Helper()
 		got := map[string]float64{}
 		var installed float64
-		for _, m := range collectMetrics(t, c, client) {
+		exporter.pollOnce(t.Context(), diag)
+		metrics := make(chan prometheus.Metric, 4096)
+		exporter.Collect(metrics)
+		close(metrics)
+		var success, partialFailures, requests float64 = -1, -1, 0
+		for m := range metrics {
 			switch {
 			case containsString(m.Desc().String(), `fqName: "opnsense_network_diag_configured_static_routes"`):
 				l := getMetricLabels(m)
@@ -663,24 +685,49 @@ func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
 				got[l["proto"]+"/"+l["enabled"]] = getMetricValue(m)
 			case containsString(m.Desc().String(), `fqName: "opnsense_network_diag_routes"`):
 				installed = getMetricValue(m)
+			case hasFqName(m, "opnsense_exporter_partial_fetch_failures_total") && getMetricLabels(m)["collector"] == "network_diag":
+				partialFailures = getMetricValue(m)
+			case hasFqName(m, "opnsense_exporter_scrape_collector_success") && getMetricLabels(m)["collector"] == "network_diag":
+				success = getMetricValue(m)
+			case hasFqName(m, "opnsense_exporter_api_requests_total") && getMetricLabels(m)["endpoint"] == "api/routes/routes/searchroute":
+				requests += getMetricValue(m)
 			}
 		}
 		if installed != 2 || !maps.Equal(got, want) || searches.Load() != calls {
 			t.Fatalf("installed=%v configured=%v searches=%d, want 2, %v, %d", installed, got, searches.Load(), want, calls)
 		}
+		if partialFailures != wantFailures {
+			t.Errorf("network_diag partial fetch failures = %v, want %v", partialFailures, wantFailures)
+		}
+		if success != 1 || requests != float64(calls) {
+			t.Errorf("network_diag scrape success = %v, static route request observations = %v, want 1 and %d", success, requests, calls)
+		}
 	}
 	initial := map[string]float64{"ipv4/true": 1, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 1}
-	check(initial, 1)
+	check(initial, 1, 0)
 	clock.advance(4 * time.Minute)
-	check(initial, 1)
+	check(initial, 1, 0)
 	clock.advance(time.Minute)
-	check(nil, 2)
-	check(nil, 3)
-	check(nil, 4)
-	check(nil, 5)
-	check(initial, 6)
+	check(nil, 2, 1)
+	check(nil, 3, 2)
+	check(nil, 4, 3)
+	check(nil, 5, 4)
+	check(nil, 6, 5)
+	check(initial, 7, 5)
 	clock.advance(5 * time.Minute)
-	check(map[string]float64{"ipv4/true": 0, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 0}, 7)
+	check(map[string]float64{"ipv4/true": 0, "ipv4/false": 0, "ipv6/true": 0, "ipv6/false": 0}, 8, 5)
+	clock.advance(5 * time.Minute)
+	check(nil, 9, 6)
+	for _, reason := range []string{"incomplete static route search", "invalid static route row"} {
+		if !strings.Contains(logs.String(), reason) {
+			t.Errorf("static route warning missing reason %q", reason)
+		}
+	}
+	for _, payload := range []string{"invalid-private-destination", "private-forbidden-body"} {
+		if strings.Contains(logs.String(), payload) {
+			t.Error("static route warning included response content")
+		}
+	}
 }
 
 func TestNetworkDiagCollector_ConfiguredStaticRoutesPreservePFSync(t *testing.T) {

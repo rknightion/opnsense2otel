@@ -568,7 +568,13 @@ func (c *networkDiagCollector) collectStaticRoutes(client *opnsense.Client, ch c
 	if c.staticCadence.due() {
 		counts, err := client.FetchStaticRoutes()
 		if err != nil {
-			c.log.Warn("failed to fetch configured static routes", "status", err.StatusCode)
+			// A response error carries a payload-free reason from the client.
+			// A request construction error (status 0) can include the URL.
+			reason := "no response"
+			if err.StatusCode != 0 {
+				reason = err.Message
+			}
+			c.log.Warn("failed to fetch configured static routes", "status", err.StatusCode, "reason", reason)
 			return
 		}
 		c.staticCounts = counts
