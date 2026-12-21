@@ -377,7 +377,8 @@ func OTLPGzipDefault(signal string) bool {
 		"OTEL_EXPORTER_OTLP_" + signal + "_COMPRESSION",
 		"OTEL_EXPORTER_OTLP_COMPRESSION",
 	} {
-		switch os.Getenv(k) {
+		// The SDK accepts compression enum values case-insensitively.
+		switch strings.ToLower(os.Getenv(k)) {
 		case "none", "gzip":
 			return false
 		}
