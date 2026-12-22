@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 type blockingFirewallSnapshotFetcher struct{ started chan struct{} }

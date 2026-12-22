@@ -5,8 +5,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/redact"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/redact"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 const securityPostureHeartbeat = 7 * 24 * time.Hour

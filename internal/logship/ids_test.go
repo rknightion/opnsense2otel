@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // fakeIDSFetcher is a test double for idsFetcher: each call to

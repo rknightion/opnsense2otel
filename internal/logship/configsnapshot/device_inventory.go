@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 const deviceInventoryFamily = "device_inventory"

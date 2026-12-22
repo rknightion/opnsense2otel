@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/redact"
+	"github.com/rknightion/opnsense2otel/v6/internal/redact"
 )
 
 // SelfLogSource and SelfLogSubsystem are the fixed resource dimensions for

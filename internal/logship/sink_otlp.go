@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"

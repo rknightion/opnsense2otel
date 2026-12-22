@@ -19,7 +19,7 @@ package logship
 import (
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 )
 
 // Severity is an optional per-record severity. The zero value (SeverityInfo) is

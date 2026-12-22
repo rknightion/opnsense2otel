@@ -2,7 +2,7 @@ package telemetry
 
 import (
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 )
 
 // syntheticInstanceLabel is the instance label applied to the synthetic `up`

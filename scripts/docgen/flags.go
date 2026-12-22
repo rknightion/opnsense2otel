@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kingpin/v2"
-	"github.com/rknightion/opnsense2otel/v5/internal/collector"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/collector"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // FlagDoc is documentation metadata for one CLI flag, read from the kingpin

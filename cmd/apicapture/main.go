@@ -25,8 +25,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 func main() {

@@ -5,7 +5,7 @@ import (
 	"net"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
 )
 
 // keaLeaseStats mirrors the top-level `stats` object OPNsense computes over

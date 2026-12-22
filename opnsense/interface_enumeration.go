@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
 )
 
 // interfaceConfigEntry is one device's entry in

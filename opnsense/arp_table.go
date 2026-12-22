@@ -3,7 +3,7 @@ package opnsense
 import (
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
 )
 
 type arpSearchResponse struct {

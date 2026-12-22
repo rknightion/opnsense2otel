@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/prometheus/common/promslog"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // The probe table is plain data, so nothing in the type system stops a row from

@@ -25,8 +25,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/cpustream"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/cpustream"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 const failureLogMarker = "SYNTHETIC-VOUCHER-MARKER"

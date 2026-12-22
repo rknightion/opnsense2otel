@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // derivedPathEndpoints returns the endpoint names whose REQUEST path is built from

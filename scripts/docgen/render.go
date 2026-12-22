@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/collector"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/collector"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 func mdCell(s string) string {

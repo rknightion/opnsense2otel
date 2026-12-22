@@ -4,7 +4,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
 )
 
 // sharedNameGatherer gives the shared exporter metrics and attributes their

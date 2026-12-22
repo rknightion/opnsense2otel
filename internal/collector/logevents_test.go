@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/prometheus/common/promslog"
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
 )
 
 func newTestLogEventStore(t testing.TB) *LogEventStore {

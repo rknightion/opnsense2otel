@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
 )
 
 // DHCPv6 transaction memory (#1202).

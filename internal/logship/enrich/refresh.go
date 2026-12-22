@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
-	"github.com/rknightion/opnsense2otel/v5/internal/geoip"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
+	"github.com/rknightion/opnsense2otel/v6/internal/geoip"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // Refresh intervals. Rules and leases move on human timescales (an admin edits a

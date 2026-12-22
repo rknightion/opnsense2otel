@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/prometheus/common/promslog"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // silentDropProxy forwards TCP to target until drop is called. From then on it

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
-	"github.com/rknightion/opnsense2otel/v5/internal/flow"
+	"github.com/rknightion/opnsense2otel/v6/internal/flow"
 )
 
 // TestNetflowCollector_ConcurrentFetch covers #129: the three independent netflow

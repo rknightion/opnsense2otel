@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
 )
 
 // All values are invented. The table pins complete reboot grammars, not capture

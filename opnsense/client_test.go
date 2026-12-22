@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/prometheus/common/promslog"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // TestNewClient_InsecureWarns covers #159: NewClient must emit a Warn when TLS

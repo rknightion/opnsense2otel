@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/repotest"
+	"github.com/rknightion/opnsense2otel/v6/internal/repotest"
 )
 
 // TestOperationsSurfaceContract is deliberately a source-level guard. The metrics

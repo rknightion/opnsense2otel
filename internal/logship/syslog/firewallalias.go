@@ -3,8 +3,8 @@ package syslog
 import (
 	"regexp"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
-	"github.com/rknightion/opnsense2otel/v5/internal/logship/enrich"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship/enrich"
 )
 
 // firewallalias parses OPNsense's alias/table maintenance logger (#631).

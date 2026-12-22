@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // knownBlockedPath is the committed known-blocked ledger, resolved from the repo

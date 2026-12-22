@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/grafana/pyroscope-go"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // Sampling settings applied when mutex/block profiling is enabled.

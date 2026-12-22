@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/redact"
+	"github.com/rknightion/opnsense2otel/v6/internal/redact"
 )
 
 // ConfigSnapshotEntity is a current, upstream-produced configuration row
