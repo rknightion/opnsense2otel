@@ -3,7 +3,7 @@ package telemetry
 import (
 	"testing"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 )
 
 func TestSemconvMetricAndAttributeParity(t *testing.T) {

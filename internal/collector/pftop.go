@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // pftop is an opt-in fallback for installations that do not use the NetFlow

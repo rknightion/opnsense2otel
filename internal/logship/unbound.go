@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/logship/enrich"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship/enrich"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // unboundSourceName is the Name()/`source` attribute value for this lane.

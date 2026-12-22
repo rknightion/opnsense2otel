@@ -18,10 +18,10 @@ import (
 	metricpb "go.opentelemetry.io/proto/otlp/metrics/v1"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/collector"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/collector"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // TestSharedCollectorNamesOnBothOutputs polls a fake firewall that answers the

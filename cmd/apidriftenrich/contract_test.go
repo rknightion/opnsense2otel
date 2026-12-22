@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // Use the real producer so changes to section headings cannot silently

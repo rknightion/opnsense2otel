@@ -3,7 +3,7 @@ package metriclint
 import (
 	"testing"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/repotest"
+	"github.com/rknightion/opnsense2otel/v6/internal/repotest"
 )
 
 // TestRepositoryMetricNames is intentionally a normal Go test rather than

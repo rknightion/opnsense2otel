@@ -11,9 +11,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/collector"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/internal/collector"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
 )
 
 // output collects generated file contents. In check mode nothing is written;

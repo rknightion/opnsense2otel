@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
 )
 
 // Interface link-state values. The OPNsense/FreeBSD kernel link state is

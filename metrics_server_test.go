@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/prometheus/exporter-toolkit/web"
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
 )
 
 // writeSelfSignedTLSConfig writes a throwaway certificate and a web config file

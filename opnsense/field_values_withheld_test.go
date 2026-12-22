@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // fieldSentinel stands in for an upstream field value. The tests below prove it

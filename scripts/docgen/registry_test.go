@@ -15,7 +15,7 @@ import (
 
 	yaml "go.yaml.in/yaml/v2"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
 )
 
 var updateRegistry = flag.Bool("update-registry", false, "rewrite telemetry/registry/exporter.yaml from the source")

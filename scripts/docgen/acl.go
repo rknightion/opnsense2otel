@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/collector"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/collector"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // renderACLMatrix renders every live endpoint's ACL classification. The endpoint

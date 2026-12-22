@@ -1,6 +1,6 @@
 package logship
 
-import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+import "github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 
 // AttrDeviceCategory, AttrInterface and AttrSecurityTag are the SHAPE dimensions a Source may set
 // on a Record, alongside AttrSubsystem and AttrAction. Like those, the OTLP sink

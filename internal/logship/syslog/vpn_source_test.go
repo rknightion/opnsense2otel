@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
-	"github.com/rknightion/opnsense2otel/v5/internal/logship/enrich"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship/enrich"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // The sanitized RFC5424 templates retained for #406, rendered with the real

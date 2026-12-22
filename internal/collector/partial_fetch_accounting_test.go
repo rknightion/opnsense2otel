@@ -10,8 +10,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // TestPartialFetchFailuresCountsSwallowedSubFetch proves the observability gap

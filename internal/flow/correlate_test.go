@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // baseNF builds a minimal NetFlow-side record for a given community id, byte count and

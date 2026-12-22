@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/flow"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/flow"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 const pfStateRefreshMaxInterval = 15 * time.Minute

@@ -1,4 +1,4 @@
-module github.com/rknightion/opnsense2otel/v5
+module github.com/rknightion/opnsense2otel/v6
 
 go 1.27.5
 

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/logship"
-	"github.com/rknightion/opnsense2otel/v5/internal/logship/enrich"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/logship/enrich"
 
 	"encoding/json"
 )

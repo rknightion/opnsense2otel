@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kingpin/v2"
-	"github.com/rknightion/opnsense2otel/v5/internal/redact"
+	"github.com/rknightion/opnsense2otel/v6/internal/redact"
 )
 
 // Web UI operator-console flags. Opt-in by default because the console includes

@@ -7,7 +7,7 @@ package sharednames
 import (
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 )
 
 func prometheusName(name string) string { return strings.ReplaceAll(name, ".", "_") }

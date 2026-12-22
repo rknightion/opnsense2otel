@@ -16,13 +16,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/metricsnap"
+	"github.com/rknightion/opnsense2otel/v6/internal/metricsnap"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/collector"
-	"github.com/rknightion/opnsense2otel/v5/internal/geoip"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
-	"github.com/rknightion/opnsense2otel/v5/internal/repotest"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/collector"
+	"github.com/rknightion/opnsense2otel/v6/internal/geoip"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/repotest"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 func TestSparkline_EmptyForFewPoints(t *testing.T) {

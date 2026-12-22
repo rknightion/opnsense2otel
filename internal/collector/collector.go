@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 // namespace is the prefix for all metrics.

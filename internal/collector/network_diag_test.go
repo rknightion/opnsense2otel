@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+	"github.com/rknightion/opnsense2otel/v6/internal/telemetry/sharednames"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"

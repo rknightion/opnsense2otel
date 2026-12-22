@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/flow"
+	"github.com/rknightion/opnsense2otel/v6/internal/flow"
 )
 
 func TestFeedDNSCachePutsAnswers(t *testing.T) {

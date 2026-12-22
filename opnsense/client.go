@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/opnsense2otel/v5/internal/fetchshare"
-	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // MaxRetries is the default maximum number of attempts for a failed request to the

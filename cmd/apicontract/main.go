@@ -18,7 +18,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rknightion/opnsense2otel/v5/opnsense"
+	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
 
 type refFlag struct {

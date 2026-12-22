@@ -1,6 +1,6 @@
 package logship
 
-import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+import "github.com/rknightion/opnsense2otel/v6/internal/telemetry/semconv"
 
 // AttrAction is the normalised, CODE-DEFINED disposition a Source may set on a
 // Record: did this firewall let the thing through, or stop it?
