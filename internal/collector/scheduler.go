@@ -83,6 +83,9 @@ func (c *Collector) markReachable() {
 // logical API failures swallowed by a sub-collector. Calls may arrive concurrently
 // from a collector's internal fan-out, so the failure count is atomic.
 type pollRequestObserver struct {
+	// ctx is the poll's context. A request it cut off has no HTTP status, so
+	// this is what tells a timeout from a connection failure.
+	ctx       context.Context
 	collector *Collector
 	client    *opnsense.Client
 	failures  atomic.Int64
@@ -106,7 +109,7 @@ func (o *pollRequestObserver) ObserveAPIRequestResult(endpoint string, statusCod
 	if o.byType == nil {
 		o.byType = map[string]int{}
 	}
-	o.byType[collectionErrorType(context.Background(), apiErr)]++
+	o.byType[collectionErrorType(o.ctx, apiErr)]++
 }
 
 // errorsByType returns a copy of the tolerated failures, counted by error.type.
@@ -471,7 +474,7 @@ func (c *Collector) pollTimeout() time.Duration {
 // It shields the poll from panics, mirroring the old execute() path.
 func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 	client := c.Client.WithContext(ctx)
-	observer := &pollRequestObserver{collector: c, client: client}
+	observer := &pollRequestObserver{ctx: ctx, collector: c, client: client}
 	client.SetRequestObserver(observer)
 	begin := time.Now()
 
