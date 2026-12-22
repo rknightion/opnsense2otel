@@ -199,7 +199,8 @@ func parseDocFull(family string, doc []byte, snap *enrich.Snapshot) (logship.Rec
 	set("conn_uuid", d.ConnUUID)
 	set("community_id", d.CommunityID)
 	set("encryption", d.Encryption)
-	// conn and alert documents carry these; the other families omit the field. A label
+	// Only conn and alert documents have been seen with a tag; dns carries the array but
+	// it was empty on every document over eight days on the live box. A label
 	// holds one value, so a record with several tags is selectable by its FIRST only.
 	// The joined list stays on the record so the rest can still be searched for.
 	if len(d.SecurityTags) > 0 {
@@ -419,8 +420,8 @@ type zenDoc struct {
 	Encryption   string `json:"encryption"`
 	IsBlocked    *int   `json:"is_blocked"`
 
-	// conn + alert only, and empty on almost every document.
-	SecurityTags []string `json:"security_tags"`
+	// Empty on almost every document. See parseDocFull for which families carry tags.
+	SecurityTags securityTags `json:"security_tags"`
 
 	SrcIP       string `json:"ip_src_saddr"`
 	SrcPort     int    `json:"ip_src_port"`

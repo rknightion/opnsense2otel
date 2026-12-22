@@ -800,6 +800,8 @@ func TestSortResourceKeys(t *testing.T) {
 		{source: "syslog", subsystem: "flow", action: "block"},
 		{source: "netflow", subsystem: "flow"},
 		{source: "syslog", subsystem: "auth"},
+		{source: "zenarmor", iface: "LAN", securityTag: "Phishing"},
+		{source: "zenarmor", iface: "LAN", securityTag: "Hacking"},
 	}
 	sortResourceKeys(keys)
 	want := []resourceKey{
@@ -807,6 +809,8 @@ func TestSortResourceKeys(t *testing.T) {
 		{source: "syslog", subsystem: "auth"},
 		{source: "syslog", subsystem: "flow", action: "block"},
 		{source: "syslog", subsystem: "flow", action: "pass"},
+		{source: "zenarmor", iface: "LAN", securityTag: "Hacking"},
+		{source: "zenarmor", iface: "LAN", securityTag: "Phishing"},
 	}
 	if !slices.Equal(keys, want) {
 		t.Fatalf("sorted = %v, want %v", keys, want)

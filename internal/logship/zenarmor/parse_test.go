@@ -477,6 +477,12 @@ func TestParseDoc_SecurityTagPromotedAndClamped(t *testing.T) {
 		{"empty stays absent", "flow", `{"security_tags":[]}`, "", ""},
 		{"null stays absent", "flow", `{"security_tags":null}`, "", ""},
 		{"missing stays absent", "dns", `{}`, "", ""},
+		// A shape Zenarmor has not been seen to send must cost the tag at most, never
+		// the rest of the document.
+		{"a bare string is one tag", "flow", `{"security_tags":"Phishing"}`, "Phishing", "Phishing"},
+		{"non-strings are skipped", "flow", `{"security_tags":[7,"","Phishing"]}`, "Phishing", "Phishing"},
+		{"an object is no tags", "flow", `{"security_tags":{"a":1}}`, "", ""},
+		{"an empty string is no tags", "flow", `{"security_tags":""}`, "", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -484,8 +490,12 @@ func TestParseDoc_SecurityTagPromotedAndClamped(t *testing.T) {
 			if !parsed {
 				t.Fatal("document did not decode")
 			}
-			assertAttr(t, rec, logship.AttrSecurityTag, tt.label)
-			assertAttr(t, rec, attrSecurityTags, tt.list)
+			for key, want := range map[string]string{logship.AttrSecurityTag: tt.label, attrSecurityTags: tt.list} {
+				got, present := rec.Attributes[key]
+				if got != want || present != (want != "") {
+					t.Errorf("%s = %q (present %v), want %q, absent when empty", key, got, present, want)
+				}
+			}
 		})
 	}
 }

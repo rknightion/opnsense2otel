@@ -560,11 +560,13 @@ limits_config:
             - opnsense.security_tag
 ```
 
-On **Grafana Cloud** there is no config file, but the same `otlp_config` is settable
-per-tenant through the [OTLP config self-serve API][gc-selfserve] - `PUT` the
-`resource_attributes` block above to
-`/loki/api/v1/config/limits/otlp_config` with your Loki write token. No support ticket.
-The change is queued and can take a couple of business days to apply.
+On **Grafana Cloud** there is no config file. A stack admin sets the same mapping in the
+[Database configuration app][gc-dbcfg]: **Administration → Database configurations → Logs →
+OTLP config**. Add an **Index Label** rule that lists the attributes, then submit the change
+request. If the page shows a **Legacy configuration found** banner, select **Import into
+form** first, so the attributes you already promote stay in the list. Grafana reviews each
+request, which can take up to two business days. The `/loki/api/v1/config/limits` API that
+used to do this has been decommissioned for changes.
 
 Then the same query becomes:
 
@@ -599,7 +601,7 @@ Do **not** promote anything else. `src_ip` as a label is one stream per address:
 classic Loki cardinality footgun, and the reason the exporter keeps it out of reach.
 
 [otlp-defaults]: https://grafana.com/docs/loki/latest/send-data/otel/
-[gc-selfserve]: https://grafana.com/docs/grafana-cloud/send-data/logs/config-self-serve-api/#otlp-label-mappings
+[gc-dbcfg]: https://grafana.com/docs/grafana-cloud/platform/security-and-account-management/account-management/cloud-stacks/grafana-dbcfg-app/logs/#otlp-label-mappings
 [loki-querier]: https://grafana.com/docs/loki/latest/configure/#querier
 [loki-ingester]: https://grafana.com/docs/loki/latest/configure/#ingester
 [loki-limits]: https://grafana.com/docs/loki/latest/configure/#limits_config

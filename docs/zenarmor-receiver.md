@@ -281,9 +281,10 @@ Zenarmor is the only source that sets them. The first two values are the clamped
 verbatim as well, so existing `| device_category=…` and `| interface_name=…` filters
 keep working whether or not you promote.
 
-`opnsense.security_tag` is set only on `conn` and `alert` records that Zenarmor tagged. It
-holds the **first** tag, clamped to Zenarmor's category list. The full comma-separated list
-is in the `security_tags` structured metadata, so use that to catch a second tag:
+`opnsense.security_tag` is set only on records that Zenarmor tagged; in practice those are
+`conn` and `alert` records. It holds the **first** tag, clamped to Zenarmor's category
+list. The full comma-separated list is in the `security_tags` structured metadata, so use
+that to catch a second tag:
 `| security_tags=~".*Phishing.*"`.
 
 Promoting any of them needs the same tenant `otlp_config` change - see

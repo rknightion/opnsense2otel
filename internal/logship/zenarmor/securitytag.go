@@ -1,5 +1,31 @@
 package zenarmor
 
+import "encoding/json"
+
+// securityTags decodes the security_tags array without ever failing. The field is
+// decoration on the record, and a decode error here would cost the whole document its
+// attributes, action and exclusion rules. A bare string counts as one tag; empty and
+// non-string elements are skipped, and any other shape means no tags.
+type securityTags []string
+
+func (s *securityTags) UnmarshalJSON(b []byte) error {
+	*s = nil
+	var v any
+	if json.Unmarshal(b, &v) != nil {
+		return nil
+	}
+	elems, isList := v.([]any)
+	if !isList {
+		elems = []any{v}
+	}
+	for _, e := range elems {
+		if tag, isString := e.(string); isString && tag != "" {
+			*s = append(*s, tag)
+		}
+	}
+	return nil
+}
+
 // zenSecurityTags is the closed security-tag vocabulary, in the same explicit-map
 // shape as zenDeviceCategories and for the same reason: the value becomes a Loki INDEX
 // LABEL (logship.AttrSecurityTag), and it arrives over a push receiver, so unclamped a
