@@ -513,8 +513,9 @@ exporter's own view of the firewall's interface config: an interface the box doe
 does not resolve. Note it is the interface **description** space, not the kernel device
 space (`igb0`, `ixl0`) - the two are disjoint.
 
-Each lane's own verbatim keys (`device.category`, `interface.name`, `security_tags`) stay on the record
-untouched, so queries already written against them keep working either way.
+Each lane's own keys (`device.category`, `interface.name`, `security_tags`) stay on the
+record, so you can filter them without promoting resource attributes. See the
+[Zenarmor label model](zenarmor-receiver.md#label-model) for how security tags are joined.
 
 `service.name` and `service.instance.id` are indexed because they are on Loki's
 [default promotion list][otlp-defaults]. No host or SDK resource detectors are
@@ -583,6 +584,12 @@ Promoting fewer costs proportionally less: 16 with the original three.
 
 Promotion does **not** reduce ingest cost. Loki bills on volume, and labels only change
 what a query has to scan.
+
+The exporter keeps up to 320 OTLP resources, including a base resource, for the life of
+the process. Once the limit is reached, records with new combinations use the base
+resource and lose their `opnsense.*` attributes. The records still arrive, but queries
+that filter on those attributes under-report. Monitor
+`opnsense_exporter_logs_resource_capped_total` for this condition.
 
 A promoted attribute moves out of structured metadata and into the label, so
 `| opnsense_subsystem=…` stops matching once `{opnsense_subsystem=…}` starts - switch
