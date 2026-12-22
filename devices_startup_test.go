@@ -103,7 +103,7 @@ func TestDevicePFStatesStartup(t *testing.T) {
 				case <-ticker.C:
 				}
 				metrics := get("/metrics?collect[]=pftop")
-				if strings.Contains(metrics, `opnsense_exporter_scrape_collector_success{collector="pftop"`) {
+				if strings.Contains(metrics, `opnsense_exporter_scrape_collector_success{io_m7kni_exporter_collector_name="pftop"`) {
 					break
 				}
 			}

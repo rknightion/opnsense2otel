@@ -62,8 +62,8 @@ DASHBOARD_JSON = GRAFANA_DIR / "dashboard.json"
 DASHBOARD_HEALTH_JSON = GRAFANA_DIR / "dashboard-health.json"
 GRAFANA_MANAGED_DIR = GRAFANA_DIR / "alerts" / "grafana-managed"
 
-CATALOGUE_ROW_RE = re.compile(r"\|\s*(opnsense_[a-z0-9_]+)\s*\|\s*(\w+)\s*\|")
-METRIC_NAME_RE = re.compile(r"opnsense_[a-z0-9_]+")
+CATALOGUE_ROW_RE = re.compile(r"\|\s*((?:opnsense|io_m7kni)_[a-z0-9_]+)\s*\|\s*(\w+)\s*\|")
+METRIC_NAME_RE = re.compile(r"(?:opnsense|io_m7kni)_[a-z0-9_]+")
 
 # The source-scanned inventory reports the DECLARATION kind, and honestly reports
 # `Desc` for a `prometheus.NewDesc` because a Desc carries no instrument type at all —

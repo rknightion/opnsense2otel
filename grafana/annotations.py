@@ -466,7 +466,7 @@ NOT_ANNOTATED: dict = {
     "timeline. It is read as an age on Diagnostics instead (#428).",
     "opnsense_exporter_collector_last_poll_timestamp_seconds": "Exporter scheduler liveness, advancing every poll interval. Belongs on the "
     "self-observability dashboard as a freshness panel, never as a marker.",
-    "opnsense_exporter_collector_last_success_timestamp_seconds": "Same: advances on every successful poll. A freshness reading, not an event.",
+    "io_m7kni_exporter_collector_last_success_timestamp_seconds": "Same: advances on every successful poll. A freshness reading, not an event.",
     "opnsense_exporter_api_cache_fetched_timestamp_seconds": "When the response cache last read each cached endpoint off the firewall. A "
     "freshness reading paired with collector_last_success (which advances on a "
     "cache-served poll), read as an age on the API Response Cache row (OPN-0095).",

@@ -19,6 +19,7 @@ import (
 	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/promslog"
 	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
 	"github.com/rknightion/opnsense2otel/v5/opnsense"
 )
 
@@ -222,7 +223,7 @@ func TestCollectExporterInfo(t *testing.T) {
 		),
 		collectorEnabled: prometheus.NewDesc(
 			"opnsense_exporter_collector_enabled", "help",
-			[]string{"collector", instanceLabelName}, nil,
+			[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 		),
 	}
 
@@ -260,7 +261,7 @@ func TestCollectExporterInfo(t *testing.T) {
 		case strings.Contains(desc, "opnsense_exporter_collector_enabled"):
 			var collector string
 			for _, l := range d.GetLabel() {
-				if l.GetName() == "collector" {
+				if l.GetName() == sharednames.CollectorLabel {
 					collector = l.GetValue()
 				}
 			}
@@ -437,35 +438,39 @@ func newScrapeTestCollector(t *testing.T, client *opnsense.Client, instances ...
 	)
 	c.collectorEnabled = prometheus.NewDesc(
 		"opnsense_exporter_collector_enabled", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
-	c.scrapeDuration = prometheus.NewDesc(
-		"opnsense_exporter_scrape_collector_duration_seconds", "help",
-		[]string{"collector", instanceLabelName}, nil,
+	c.collectionDuration = *prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{Name: sharednames.DurationMetric, Help: "h"},
+		[]string{sharednames.CollectorLabel, sharednames.ErrorTypeLabel, "opnsense_instance"},
+	)
+	c.collectionErrors = *prometheus.NewCounterVec(
+		prometheus.CounterOpts{Name: sharednames.ErrorsMetric, Help: "h"},
+		[]string{sharednames.CollectorLabel, sharednames.ErrorTypeLabel, "opnsense_instance"},
 	)
 	c.scrapeSuccess = prometheus.NewDesc(
 		"opnsense_exporter_scrape_collector_success", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
 	c.pollInterval = prometheus.NewDesc(
 		"opnsense_exporter_collector_poll_interval_seconds", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
 	c.lastPollTs = prometheus.NewDesc(
 		"opnsense_exporter_collector_last_poll_timestamp_seconds", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
 	c.nextPollTs = prometheus.NewDesc(
 		"opnsense_exporter_collector_next_poll_timestamp_seconds", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
 	c.snapshotTs = prometheus.NewDesc(
 		"opnsense_exporter_collector_snapshot_timestamp_seconds", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
 	c.lastSuccessTs = prometheus.NewDesc(
-		"opnsense_exporter_collector_last_success_timestamp_seconds", "help",
-		[]string{"collector", instanceLabelName}, nil,
+		sharednames.LastSuccessMetric, "help",
+		[]string{sharednames.CollectorLabel, instanceLabelName}, nil,
 	)
 	c.apiCacheFetchedTs = prometheus.NewDesc(
 		"opnsense_exporter_api_cache_fetched_timestamp_seconds", "help",
@@ -564,7 +569,7 @@ func TestCollectReplaysSnapshot(t *testing.T) {
 			sawLast = true
 		case strings.Contains(desc, "collector_next_poll_timestamp_seconds"):
 			sawNext = true
-		case strings.Contains(desc, "scrape_collector_duration_seconds"):
+		case strings.Contains(desc, sharednames.DurationMetric):
 			sawDuration = true
 		case strings.Contains(desc, "scrape_collector_success"):
 			sawSuccess = true

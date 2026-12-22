@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
 	"github.com/rknightion/opnsense2otel/v5/internal/flow"
@@ -290,7 +292,7 @@ func TestNetflowCaptureConfigurationInScrape(t *testing.T) {
 			exporter := newScrapeTestCollector(t, newCollectorTestClient(t, server), collector)
 			exporter.partialFetchFailures = *prometheus.NewCounterVec(
 				prometheus.CounterOpts{Name: "opnsense_exporter_collector_partial_fetch_failures_total_test", Help: "h"},
-				[]string{"collector", "opnsense_instance"},
+				[]string{sharednames.CollectorLabel, "opnsense_instance"},
 			)
 			ctx := context.Background()
 			exporter.pollOnce(ctx, collector)

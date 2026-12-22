@@ -230,10 +230,10 @@ sum by (opnsense_instance, endpoint) (increase(opnsense_exporter_endpoint_errors
 
 **Expression:**
 ```promql
-((time() - opnsense_exporter_collector_last_success_timestamp_seconds - 120) / opnsense_exporter_collector_poll_interval_seconds) unless on(opnsense_instance, collector) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds - 120) / opnsense_exporter_collector_poll_interval_seconds) > 3)
+((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds - 120) / opnsense_exporter_collector_poll_interval_seconds) unless on(opnsense_instance, io_m7kni_exporter_collector_name) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds - 120) / opnsense_exporter_collector_poll_interval_seconds) > 3)
 ```
 
-**What it measures:** The same missed-interval-age expression as OPNsenseCollectorDataStale, but built from opnsense_exporter_collector_last_success_timestamp_seconds (last fully CLEAN poll) rather than the snapshot timestamp, with an `unless` clause suppressing anything already covered by that fully-stale rule.
+**What it measures:** The same missed-interval-age expression as OPNsenseCollectorDataStale, but built from io_m7kni_exporter_collector_last_success_timestamp_seconds (last fully CLEAN poll) rather than the snapshot timestamp, with an `unless` clause suppressing anything already covered by that fully-stale rule.
 
 **Threshold & window:** gt 6 missed intervals for 10m - looser than the 3-interval stale threshold, because the collector IS still refreshing partial data; this is degradation, not a freeze.
 
@@ -260,7 +260,7 @@ sum by (opnsense_instance, endpoint) (increase(opnsense_exporter_endpoint_errors
 
 **Expression:**
 ```promql
-opnsense_exporter_collector_last_poll_timestamp_seconds unless on(opnsense_instance, collector) opnsense_exporter_collector_snapshot_timestamp_seconds
+opnsense_exporter_collector_last_poll_timestamp_seconds unless on(opnsense_instance, io_m7kni_exporter_collector_name) opnsense_exporter_collector_snapshot_timestamp_seconds
 ```
 
 **What it measures:** opnsense_exporter_collector_last_poll_timestamp_seconds present (the scheduler has attempted this collector) `unless` opnsense_exporter_collector_snapshot_timestamp_seconds present (it has ever stored a buffer) - what survives is a collector that has attempted every poll since startup and succeeded at none of them.
@@ -291,7 +291,7 @@ opnsense_exporter_collector_last_poll_timestamp_seconds unless on(opnsense_insta
 
 **Expression:**
 ```promql
-(opnsense_gateways_status{default_gateway="true"}) and on(opnsense_instance, job, instance) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{collector="gateways"} - 120) / opnsense_exporter_collector_poll_interval_seconds{collector="gateways"}) <= 2) unless on(opnsense_instance, job, instance) (opnsense_up < 1) unless on(opnsense_instance) (time() - opnsense_system_boot_timestamp_seconds < 600)
+(opnsense_gateways_status{default_gateway="true"}) and on(opnsense_instance, job, instance) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{io_m7kni_exporter_collector_name="gateways"} - 120) / opnsense_exporter_collector_poll_interval_seconds{io_m7kni_exporter_collector_name="gateways"}) <= 2) unless on(opnsense_instance, job, instance) (opnsense_up < 1) unless on(opnsense_instance) (time() - opnsense_system_boot_timestamp_seconds < 600)
 ```
 
 **What it measures:** opnsense_gateways_status{default_gateway="true"}: the API-reported up/down state of the box's PRIMARY WAN gateway.
@@ -322,7 +322,7 @@ opnsense_exporter_collector_last_poll_timestamp_seconds unless on(opnsense_insta
 
 **Expression:**
 ```promql
-(opnsense_gateways_status{default_gateway="false"}) and on(opnsense_instance, job, instance) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{collector="gateways"} - 120) / opnsense_exporter_collector_poll_interval_seconds{collector="gateways"}) <= 2) unless on(opnsense_instance, job, instance) (opnsense_up < 1) unless on(opnsense_instance) (time() - opnsense_system_boot_timestamp_seconds < 600)
+(opnsense_gateways_status{default_gateway="false"}) and on(opnsense_instance, job, instance) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{io_m7kni_exporter_collector_name="gateways"} - 120) / opnsense_exporter_collector_poll_interval_seconds{io_m7kni_exporter_collector_name="gateways"}) <= 2) unless on(opnsense_instance, job, instance) (opnsense_up < 1) unless on(opnsense_instance) (time() - opnsense_system_boot_timestamp_seconds < 600)
 ```
 
 **What it measures:** opnsense_gateways_status{default_gateway="false"}: the same up/down state, for a failover/secondary WAN gateway rather than the primary.
@@ -1255,7 +1255,7 @@ opnsense_firmware_update_check_success
 
 **Expression:**
 ```promql
-(opnsense_services_status{name!="iperf"}) and on(opnsense_instance, job, instance) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{collector="services"} - 120) / opnsense_exporter_collector_poll_interval_seconds{collector="services"}) <= 2) unless on(opnsense_instance, job, instance) (opnsense_up < 1) unless on(opnsense_instance) (time() - opnsense_system_boot_timestamp_seconds < 600)
+(opnsense_services_status{name!="iperf"}) and on(opnsense_instance, job, instance) (((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{io_m7kni_exporter_collector_name="services"} - 120) / opnsense_exporter_collector_poll_interval_seconds{io_m7kni_exporter_collector_name="services"}) <= 2) unless on(opnsense_instance, job, instance) (opnsense_up < 1) unless on(opnsense_instance) (time() - opnsense_system_boot_timestamp_seconds < 600)
 ```
 
 **What it measures:** opnsense_services_status: whether a monitored OPNsense service is running (excludes on-demand services such as iperf, which are expected to be stopped between test runs).

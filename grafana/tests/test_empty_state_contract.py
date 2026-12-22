@@ -65,7 +65,7 @@ SHARED_SECTIONS = {"General", "Summary"}
 # `NOT_ANNOTATED` in `grafana/annotations.py`. Empty is the goal.
 ZERO_FILL_EXEMPT: dict = {}
 
-_METRIC_ROW = re.compile(r"^\|\s*`?(opnsense_[a-z0-9_]+)`?\s*\|")
+_METRIC_ROW = re.compile(r"^\|\s*`?((?:opnsense|io_m7kni)_[a-z0-9_]+)`?\s*\|")
 _SECTION = re.compile(r"^##\s+(.*?)\s*$")
 # A metric name in a PromQL expression, and nothing else. Two things in every
 # selector look like one and are not: the LABEL `opnsense_instance=~...` (excluded
@@ -73,7 +73,7 @@ _SECTION = re.compile(r"^##\s+(.*?)\s*$")
 # `$opnsense_instance` interpolated as its value (excluded by the lookbehind for
 # `$`). Without both, every panel appears to chart a metric named
 # "opnsense_instance" and the whole gate resolves to `<unknown>`.
-_METRIC_IN_EXPR = re.compile(r"(?<![$\w])(opnsense_[a-z0-9_]+)\b(?!\s*(?:=|!=|=~|!~))")
+_METRIC_IN_EXPR = re.compile(r"(?<![$\w])((?:opnsense|io_m7kni)_[a-z0-9_]+)\b(?!\s*(?:=|!=|=~|!~))")
 
 
 def metric_owners() -> dict:

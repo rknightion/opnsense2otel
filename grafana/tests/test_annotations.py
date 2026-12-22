@@ -94,7 +94,7 @@ def go_watched_metrics() -> set:
     added to it, and filtering on the suffix would quietly exempt it from parity.
     """
     source = (GRAFANA_DIR.parent / "internal" / "annotations" / "catalog.go").read_text()
-    return set(re.findall(r'"(opnsense_[a-z0-9_]+)"', source))
+    return set(re.findall(r'"((?:opnsense|io_m7kni)_[a-z0-9_]+)"', source))
 
 
 def go_watch_defaults() -> dict:
@@ -109,7 +109,7 @@ def go_watch_defaults() -> dict:
     assert len(block) == 2, "Watches catalogue not found in internal/annotations/catalog.go"
     out = {}
     for literal in re.findall(r"\n\t\{(.*?)\n\t\},", block[1], re.DOTALL):
-        metric = re.search(r'Metric:\s*"(opnsense_[a-z0-9_]+)"', literal)
+        metric = re.search(r'Metric:\s*"((?:opnsense|io_m7kni)_[a-z0-9_]+)"', literal)
         # The reboot watch names its metric through the BootMetric constant.
         name = (
             metric.group(1)

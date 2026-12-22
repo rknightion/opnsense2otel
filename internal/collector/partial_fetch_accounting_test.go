@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
 	"github.com/rknightion/opnsense2otel/v5/opnsense"
 )
 
@@ -184,7 +185,7 @@ func collectMetricValue(t *testing.T, c *Collector, fqName, collector string) fl
 	go func() {
 		defer close(done)
 		for metric := range ch {
-			if hasFqName(metric, fqName) && getMetricLabels(metric)["collector"] == collector {
+			if hasFqName(metric, fqName) && getMetricLabels(metric)[sharednames.CollectorLabel] == collector {
 				matches = append(matches, metric)
 			}
 		}

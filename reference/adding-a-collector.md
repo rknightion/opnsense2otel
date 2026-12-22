@@ -65,6 +65,14 @@ rules, and they are not the same rule.
 
 ## Docs and dashboard
 
+Regenerate the telemetry registry after adding or changing a metric, then run `just semconv-check`:
+
+    go test ./scripts/docgen -run TestRegistryMatchesInstruments -update-registry
+
+The names every exporter shares (`io.m7kni.exporter.*`) come from the registry in
+`rknightion/.github`, pinned in `telemetry/registry/manifest.yaml`; code uses them through
+`internal/telemetry/sharednames`.
+
 Run `just docs` and commit the result; `just docs-check` fails on stale generated docs or an invalid
 doc flag/env token. Never hand-edit content between `<!-- docgen:begin/end -->` markers.
 

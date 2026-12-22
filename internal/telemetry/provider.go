@@ -78,7 +78,7 @@ func Start(
 	opts := make([]prometheusbridge.Option, 0, len(gatherers))
 	for _, g := range gatherers {
 		opts = append(opts, prometheusbridge.WithGatherer(
-			&continueOnErrorGatherer{inner: g, log: log, interval: errorLogInterval}))
+			sharedNameGatherer{&continueOnErrorGatherer{inner: g, log: log, interval: errorLogInterval}}))
 	}
 	producer := prometheusbridge.NewMetricProducer(opts...)
 	reader := sdkmetric.NewPeriodicReader(
@@ -111,7 +111,7 @@ func Start(
 		fastOpts := make([]prometheusbridge.Option, 0, len(fastGatherers))
 		for _, g := range fastGatherers {
 			fastOpts = append(fastOpts, prometheusbridge.WithGatherer(
-				&continueOnErrorGatherer{inner: g, log: log, interval: errorLogInterval}))
+				sharedNameGatherer{&continueOnErrorGatherer{inner: g, log: log, interval: errorLogInterval}}))
 		}
 		readers = append(readers, sdkmetric.NewPeriodicReader(
 			observeExports(fastRawExporter, delivery),

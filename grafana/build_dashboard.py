@@ -1160,10 +1160,10 @@ def build_diagnostics(b: Builder):
         [
             (
                 (
-                    f"sum {grp('collector')} "
+                    f"sum {grp('io_m7kni_exporter_collector_name')} "
                     f"(rate({sel('opnsense_exporter_partial_fetch_failures_total')}[{RATE}]))"
                 ),
-                "{{collector}}",
+                "{{io_m7kni_exporter_collector_name}}",
             )
         ],
         unit="errps",
@@ -1204,7 +1204,7 @@ def build_diagnostics(b: Builder):
     )
     cov = b.statetimeline(
         "Collector Enabled",
-        [(sel("opnsense_exporter_collector_enabled"), "{{collector}}")],
+        [(sel("opnsense_exporter_collector_enabled"), "{{io_m7kni_exporter_collector_name}}")],
         {"0": ("Disabled", "red"), "1": ("Enabled", "green")},
         w=12,
         h=8,
@@ -1275,18 +1275,52 @@ def build_diagnostics(b: Builder):
         "Availability table above says which.",
     )
 
+    by_collector = grp("io_m7kni_exporter_collector_name")
     scrape_dur = b.ts(
         "Collector Poll Duration",
-        [(sel("opnsense_exporter_scrape_collector_duration_seconds"), "{{collector}}")],
+        [
+            (
+                (
+                    f"sum {by_collector} "
+                    f"(rate({sel('io_m7kni_exporter_collector_duration_seconds_sum')}[30m])) "
+                    f"/ sum {by_collector} "
+                    f"(rate({sel('io_m7kni_exporter_collector_duration_seconds_count')}[30m]))"
+                ),
+                "{{io_m7kni_exporter_collector_name}}",
+            )
+        ],
         unit="s",
         w=12,
         h=8,
-        desc="Duration of the latest scheduled background poll. The metric keeps its "
-        "historical node_exporter-compatible name; /metrics only replays this value.",
+        desc="Mean duration of the scheduled background polls, failed ones included, "
+        "over 30 minutes so that the 15 minute cold tier still has samples. /metrics "
+        "only replays what the pollers recorded.",
+    )
+    collect_errs = b.ts(
+        "Collector Errors (rate)",
+        [
+            (
+                (
+                    f"sum {grp('io_m7kni_exporter_collector_name', 'error_type')} "
+                    f"(rate({sel('io_m7kni_exporter_collector_errors_total')}[{RATE}]))"
+                ),
+                "{{io_m7kni_exporter_collector_name}} {{error_type}}",
+            )
+        ],
+        unit="errps",
+        w=12,
+        h=8,
+        desc="Errors per second met while collecting, including failed API calls that "
+        "a poll tolerated. No series until a collector meets its first error.",
     )
     scrape_ok = b.statetimeline(
         "Collector Poll Success",
-        [(sel("opnsense_exporter_scrape_collector_success"), "{{collector}}")],
+        [
+            (
+                sel("opnsense_exporter_scrape_collector_success"),
+                "{{io_m7kni_exporter_collector_name}}",
+            )
+        ],
         OKERR,
         w=12,
         h=8,
@@ -1301,7 +1335,11 @@ def build_diagnostics(b: Builder):
     poll_interval = b.table(
         "Collector Poll Interval",
         [sel("opnsense_exporter_collector_poll_interval_seconds")],
-        renames={"Value": "Interval", "collector": "Collector", "opnsense_instance": "Instance"},
+        renames={
+            "Value": "Interval",
+            "io_m7kni_exporter_collector_name": "Collector",
+            "opnsense_instance": "Instance",
+        },
         unit_overrides={"Interval": "s"},
         excludes=["__name__", "job", "instance"],
         w=8,
@@ -1320,7 +1358,7 @@ def build_diagnostics(b: Builder):
         [
             (
                 f"time() - {sel('opnsense_exporter_collector_last_poll_timestamp_seconds')}",
-                "{{collector}}",
+                "{{io_m7kni_exporter_collector_name}}",
             )
         ],
         unit="s",
@@ -1339,7 +1377,7 @@ def build_diagnostics(b: Builder):
         [
             (
                 f"{sel('opnsense_exporter_collector_next_poll_timestamp_seconds')} - time()",
-                "{{collector}}",
+                "{{io_m7kni_exporter_collector_name}}",
             )
         ],
         unit="s",
@@ -1358,7 +1396,7 @@ def build_diagnostics(b: Builder):
         [
             (
                 f"time() - {sel('opnsense_exporter_collector_snapshot_timestamp_seconds')}",
-                "{{collector}}",
+                "{{io_m7kni_exporter_collector_name}}",
             )
         ],
         unit="s",
@@ -1379,8 +1417,8 @@ def build_diagnostics(b: Builder):
         "Collector Time Since Last Full Success",
         [
             (
-                f"time() - {sel('opnsense_exporter_collector_last_success_timestamp_seconds')}",
-                "{{collector}}",
+                f"time() - {sel('io_m7kni_exporter_collector_last_success_timestamp_seconds')}",
+                "{{io_m7kni_exporter_collector_name}}",
             )
         ],
         unit="s",
@@ -2015,7 +2053,10 @@ def build_diagnostics(b: Builder):
         "Scrape & Poll",
         [
             b.row("Scrape Health", [up, scrapes, errs_ts, errs_tbl]),
-            b.row("Per-Collector Scrapes", [scrape_dur, scrape_ok, partial_fetches]),
+            b.row(
+                "Per-Collector Scrapes",
+                [scrape_dur, scrape_ok, partial_fetches, collect_errs],
+            ),
             b.row("Per-Collector Poll Schedule", [poll_interval, poll_age, next_poll]),
             b.row("Per-Collector Data Freshness", [snapshot_age, success_age]),
         ],
@@ -2314,7 +2355,7 @@ def load_catalogue() -> list:
     for path in (METRICS_MD, SELF_METRICS_MD):
         with open(path) as f:
             for line in f:
-                m = re.match(r"\|\s*(opnsense_[a-z0-9_]+)\s*\|", line)
+                m = re.match(r"\|\s*((?:opnsense|io_m7kni)_[a-z0-9_]+)\s*\|", line)
                 if m:
                     names.append(m.group(1))
     return sorted(set(names))
@@ -2363,12 +2404,17 @@ def coverage(*builders: Builder) -> list:
     """
     blob = "\n".join(expr for b in builders for expr in b._exprs)
     missing = []
-    for n in load_catalogue():
+    catalogue = load_catalogue()
+    for n in catalogue:
         if n in COVERAGE_EXEMPT:
             continue
         # Word-boundary match so e.g. opnsense_mbuf_mbufs is not "covered" by
         # opnsense_mbuf_cluster. Right boundary = not followed by [a-z0-9_].
-        if not re.search(re.escape(n) + r"(?![a-z0-9_])", blob):
+        # A classic histogram is queried through its child series, which the
+        # catalogue never lists, unless the child name is a metric of its own.
+        children = [c for c in ("_bucket", "_sum", "_count") if n + c not in catalogue]
+        child = f"(?:{'|'.join(children)})?" if children else ""
+        if not re.search(re.escape(n) + child + r"(?![a-z0-9_])", blob):
             missing.append(n)
     return missing
 
@@ -2422,9 +2468,12 @@ def panel_metric_gaps(*builders: Builder) -> dict:
     for b in builders:
         for expr in b._exprs:
             for token in _PROM_IDENT.findall(expr):
-                if not token.startswith("opnsense_") or ":" in token:
+                if not token.startswith(("opnsense_", "io_m7kni_")) or ":" in token:
                     continue
-                if token == INSTANCE_LABEL or token in catalogue:
+                if (
+                    token in (INSTANCE_LABEL, "io_m7kni_exporter_collector_name")
+                    or token in catalogue
+                ):
                     continue
                 if _HIST_CHILD.sub("", token) in catalogue:
                     continue

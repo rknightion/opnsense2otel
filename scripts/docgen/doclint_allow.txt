@@ -51,6 +51,8 @@ opnsense_exporter_scrape_skips_total
 opnsense_firewall_interface_hits_total
 opnsense_ipsec_phase1_bytes_in
 opnsense_vnstat_total_bytes
+opnsense_exporter_collector_last_success_timestamp_seconds
+opnsense_exporter_scrape_collector_duration_seconds
 
 # Metrics emitted by the optional node_exporter textfile companions, not this exporter.
 opnsense_textfile_carp_demotion

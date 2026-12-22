@@ -718,7 +718,7 @@ A complete non-empty response supplies both counts, including zero for an absent
 A missing plugin or empty table supplies neither. OPNsense can also return an empty table
 when the backend command fails. Check FRR directly before interpreting missing data.
 Partial pages, missing installation flags and explicit request errors other than a 404
-fail the FRR poll. Check `opnsense_exporter_scrape_collector_success{collector="frr"}`
+fail the FRR poll. Check `opnsense_exporter_scrape_collector_success{io_m7kni_exporter_collector_name="frr"}`
 before relying on counts because a failed poll can leave the previous snapshot visible.
 
 ## Full flag reference

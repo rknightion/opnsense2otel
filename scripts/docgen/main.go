@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/rknightion/opnsense2otel/v5/internal/collector"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
 )
 
 // output collects generated file contents. In check mode nothing is written;
@@ -486,11 +488,8 @@ func parseCounterVecOpts(call *ast.CallExpr) *MetricInfo {
 	var labels []string
 	if compLit, ok := call.Args[1].(*ast.CompositeLit); ok {
 		for _, elt := range compLit.Elts {
-			if lit, ok := elt.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-				l := strings.Trim(lit.Value, `"`)
-				if l != "opnsense_instance" {
-					labels = append(labels, l)
-				}
+			if l := stringLitValue(elt); l != "" && l != "opnsense_instance" {
+				labels = append(labels, l)
 			}
 		}
 	}
@@ -519,11 +518,8 @@ func parseNewDescOpts(call *ast.CallExpr) *MetricInfo {
 
 	if compLit, ok := call.Args[2].(*ast.CompositeLit); ok {
 		for _, elt := range compLit.Elts {
-			if lit, ok := elt.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-				l := strings.Trim(lit.Value, `"`)
-				if l != "opnsense_instance" {
-					m.Labels = append(m.Labels, l)
-				}
+			if l := stringLitValue(elt); l != "" && l != "opnsense_instance" {
+				m.Labels = append(m.Labels, l)
 			}
 		}
 	}
@@ -585,6 +581,8 @@ func parsePrometheusOpts(comp *ast.CompositeLit, extraLabels []string) *MetricIn
 	if ns == "" {
 		ns = "opnsense"
 	}
+	// The shared exporter metrics are registered under their whole name.
+	shared := strings.HasPrefix(name, sharedMetricPrefix)
 	// Name/Help must be string literals docgen can read; a non-literal (or missing) value would
 	// otherwise produce a blank, mis-keyed doc entry — fail loudly instead (#119).
 	if name == "" {
@@ -595,12 +593,35 @@ func parsePrometheusOpts(comp *ast.CompositeLit, extraLabels []string) *MetricIn
 	}
 	m.Name = name
 	m.FullName = ns + "_" + name
+	if shared {
+		m.FullName = name
+	}
 	m.Labels = extraLabels
 
 	return m
 }
 
+// sharedMetricPrefix starts the Prometheus name of every metric the exporters share.
+const sharedMetricPrefix = "io_m7kni_"
+
+// sharedIdentifiers resolves the generated shared names collector.go declares its
+// metrics with, which the source scan would otherwise read as blank.
+var sharedIdentifiers = map[string]string{
+	"sharednames.CollectorLabel":                          sharednames.CollectorLabel,
+	"sharednames.ErrorTypeLabel":                          sharednames.ErrorTypeLabel,
+	"sharednames.LastSuccessMetric":                       sharednames.LastSuccessMetric,
+	"sharednames.DurationMetric":                          sharednames.DurationMetric,
+	"sharednames.ErrorsMetric":                            sharednames.ErrorsMetric,
+	"semconv.IoM7kniExporterCollectorDurationDescription": semconv.IoM7kniExporterCollectorDurationDescription,
+	"semconv.IoM7kniExporterCollectorErrorsDescription":   semconv.IoM7kniExporterCollectorErrorsDescription,
+}
+
 func stringLitValue(expr ast.Expr) string {
+	if sel, ok := expr.(*ast.SelectorExpr); ok {
+		if pkg, ok := sel.X.(*ast.Ident); ok {
+			return sharedIdentifiers[pkg.Name+"."+sel.Sel.Name]
+		}
+	}
 	if lit, ok := expr.(*ast.BasicLit); ok && lit.Kind == token.STRING {
 		return strings.Trim(lit.Value, `"`)
 	}

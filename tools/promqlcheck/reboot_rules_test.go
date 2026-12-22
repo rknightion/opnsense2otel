@@ -58,7 +58,7 @@ func (s firewallState) series(collector string, interval int, series string) str
 		}
 		return strings.TrimSuffix(sel, "}") + "," + s.exporter + "}"
 	}
-	sel := labels(fmt.Sprintf(`{collector=%q,opnsense_instance="fw"}`, collector))
+	sel := labels(fmt.Sprintf(`{io_m7kni_exporter_collector_name=%q,opnsense_instance="fw"}`, collector))
 	out := fmt.Sprintf("  opnsense_up%s %dx30\n", labels(`{opnsense_instance="fw"}`), s.up)
 	if s.bootAt != "" {
 		out += fmt.Sprintf("  opnsense_system_boot_timestamp_seconds%s %sx30\n", labels(`{opnsense_instance="fw"}`), s.bootAt)
@@ -123,7 +123,7 @@ func TestCollectorDataStaleDefersToExporterDownAndBootWindow(t *testing.T) {
 		state firewallState
 		want  string
 	}{
-		{"stale on a reachable settled box", firewallState{up: 1, bootAt: "0", snapshotAt: 0}, `{collector="pf_stats",opnsense_instance="fw"} 112`},
+		{"stale on a reachable settled box", firewallState{up: 1, bootAt: "0", snapshotAt: 0}, `{io_m7kni_exporter_collector_name="pf_stats",opnsense_instance="fw"} 112`},
 		{"stale while the API is unreachable", firewallState{up: 0, bootAt: "0", snapshotAt: 0}, ""},
 		{"stale just after a boot", firewallState{up: 1, bootAt: "1500", snapshotAt: 0}, ""},
 	}

@@ -216,7 +216,7 @@ class ColdLoadBudgetTest(unittest.TestCase):
                 (
                     tok
                     for tok in expr.replace("(", " ").replace("{", " ").split()
-                    if tok.startswith("opnsense_")
+                    if tok.startswith(("opnsense_", "io_m7kni_"))
                 ),
                 expr[:40],
             )
