@@ -173,6 +173,9 @@ A typo is a startup error, never a silent no-op - the same reasoning as
 `--logs.zenarmor.families`: a filter that quietly does nothing looks exactly like a
 quiet network. The error names the near-miss it was probably meant to be.
 
+You can match `opnsense.security_tag` against the clamped first tag or `security_tags`
+against the comma-separated list. A rule matching either field drops the entire record.
+
 ### This is lossy, and not the way sampling is
 
 **Read this before turning it on.** `--logs.syslog.sample` is safe to reach for because
@@ -282,9 +285,10 @@ verbatim as well, so existing `| device_category=…` and `| interface_name=…`
 keep working whether or not you promote.
 
 `opnsense.security_tag` is set only on records that Zenarmor tagged; in practice those are
-`conn` and `alert` records. It holds the **first** tag, clamped to Zenarmor's category
-list. The full comma-separated list is in the `security_tags` structured metadata, so use
-that to catch a second tag:
+`conn` and `alert` records. It holds the **first** non-empty string tag, clamped to
+Zenarmor's category list. Empty and non-string entries are skipped. The remaining tags
+are joined in order as `security_tags` structured metadata, so use that to catch a
+second tag:
 `| security_tags=~".*Phishing.*"`.
 
 Promoting any of them needs the same tenant `otlp_config` change - see
