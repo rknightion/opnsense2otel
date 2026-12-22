@@ -686,8 +686,9 @@ func lintStepInputs(uses string) (map[string]bool, bool) {
 	switch {
 	case strings.HasPrefix(uses, "actions/checkout@"):
 		return map[string]bool{"persist-credentials": true}, true
-	case strings.HasPrefix(uses, "actions/setup-go@"):
-		return map[string]bool{"go-version-file": true}, true
+	case strings.HasPrefix(uses, "rknightion/.github/.github/actions/setup-go@"):
+		// scope only: without save the shared action restores the cache and never writes it.
+		return map[string]bool{"scope": true}, true
 	case strings.HasPrefix(uses, "rknightion/.github/.github/actions/setup-just@"):
 		return map[string]bool{}, true
 	}
