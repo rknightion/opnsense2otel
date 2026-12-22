@@ -9,7 +9,7 @@
     ".agents/skills/commit-and-pr/LICENSE": "96e78a9ce85795b117c8929887bdb78f88bf23f7b85a31f0872cde4dff7e92cd",
     ".agents/skills/commit-and-pr/SKILL.md": "85a270e7b507807cd018a6a0305a1dbf379255234de336964bf04dcb04b841c4",
     ".agents/skills/diagnosing-bugs/LICENSE": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
-    ".agents/skills/diagnosing-bugs/SKILL.md": "a4c85d658079db2ef5a7f28d35184b6b2db2903afb546fa1b8d44cae96a23bfc",
+    ".agents/skills/diagnosing-bugs/SKILL.md": "f7122b0999ba67c6845701542c8ab7a3285ad5594fa4d6f87def32acf4caf8ae",
     ".agents/skills/eli5/LICENSE": "653bb41fb060605c0e01fd72e6e6be72bffef192e0ab6ae8b0cd4abf9ba8d040",
     ".agents/skills/eli5/SKILL.md": "268c996bcc62796e31ca74105929c77907e4b4e1abda3341b9a01b9cd2059004",
     ".agents/skills/find-state-machines/LICENSE": "653bb41fb060605c0e01fd72e6e6be72bffef192e0ab6ae8b0cd4abf9ba8d040",
@@ -30,13 +30,14 @@
     ".github/privacy/identifier-patterns.txt": "85cadcfb81ec1dae95543723e6d6eed80fcbd0a4eed4ce2f9ec32acecd42971f",
     ".github/privacy/sweep": "d4959d1b52bb479d7008afbda1f95f2c494c7f128e91b52d67c04a1b27839341",
     ".github/pull_request_template.md": "a458cc1facb3ab840c57679080217cb8f23e6c291af3c76abe81c7553f96b529",
+    ".github/telemetry-names.md": "29a27b7899082b75ef8752e49681b4d3823ee9762614ffc30fd152ddee2c3da1",
     ".grafana/Dockerfile": "fb75885e209be2eb96ff6d138bf877df8fd4594979aef5b31ebf44eb1a1ba10c",
-    "AGENTS.md": "19d3ec5ffe32b1b68959b4edf519a8fb436f4d6e79592c2547d1980d7110f124",
+    "AGENTS.md": "15447fae05461a694010aef1e7efb723e08ba0f1b0ac36712313bdae916ec1f4",
     "CONTRIBUTING.md": "3836339ee70c24b0385eb67ca7df6e6d70c2d4ae2ca8c5953e29a2baeba670fb",
     "DESIGN.md": "e31e7a05e717e5665330bfffec5b166866b7689a99f1fc917c597242e639c1b6"
   },
   "ref": "main",
   "schema": 1,
-  "sha": "e23fbae4075c384e327f38710eb8bde91c7335ca",
+  "sha": "6972eca5d2a94d995ebe3a5a73f519242567eff5",
   "source": "rknightion/.github"
 }
