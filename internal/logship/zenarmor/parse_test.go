@@ -464,6 +464,32 @@ func TestParseDoc_DeviceCategoryPromotedAndClamped(t *testing.T) {
 	}
 }
 
+// security_tags is an array off the wire. The label takes the first tag, clamped; the
+// record keeps every tag verbatim. An empty or missing array sets neither key.
+func TestParseDoc_SecurityTagPromotedAndClamped(t *testing.T) {
+	tests := []struct {
+		name, family, doc, label, list string
+	}{
+		{"conn", "flow", `{"security_tags":["Newly Registered Sites"]}`, "Newly Registered Sites", "Newly Registered Sites"},
+		{"alert", "ids", `{"security_tags":["Malware/Virus"]}`, "Malware/Virus", "Malware/Virus"},
+		{"several tags label the first", "flow", `{"security_tags":["Hacking","Phishing"]}`, "Hacking", "Hacking,Phishing"},
+		{"an unknown tag folds", "flow", `{"security_tags":["made-up"]}`, zenOther, "made-up"},
+		{"empty stays absent", "flow", `{"security_tags":[]}`, "", ""},
+		{"null stays absent", "flow", `{"security_tags":null}`, "", ""},
+		{"missing stays absent", "dns", `{}`, "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec, parsed := parseDoc(tt.family, []byte(tt.doc), nil)
+			if !parsed {
+				t.Fatal("document did not decode")
+			}
+			assertAttr(t, rec, logship.AttrSecurityTag, tt.label)
+			assertAttr(t, rec, attrSecurityTags, tt.list)
+		})
+	}
+}
+
 // The promoted interface must be the DESCRIPTION space (LAN/IOT/MGMT), never the
 // kernel device space (ixl0) — the two are disjoint (#98), and a kernel name here
 // would produce a label that silently matches nothing on the dashboard.

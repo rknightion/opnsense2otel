@@ -19,6 +19,7 @@ func TestLogshipSemconvResourceAttributeParity(t *testing.T) {
 		{"ActionBlock", ActionBlock, semconv.ActionBlock.Value.AsString()},
 		{"AttrDeviceCategory", AttrDeviceCategory, string(semconv.DeviceCategoryKey)},
 		{"AttrInterface", AttrInterface, string(semconv.InterfaceKey)},
+		{"AttrSecurityTag", AttrSecurityTag, string(semconv.SecurityTagKey)},
 	}
 	for _, tc := range cases {
 		if tc.got != tc.want {

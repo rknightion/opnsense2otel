@@ -104,6 +104,7 @@ var KnownAttributeKeys = []string{
 	"opnsense.action",
 	"opnsense.device_category",
 	"opnsense.interface",
+	"opnsense.security_tag",
 	"opnsense.subsystem",
 	// `organization` and `policyid` are absent on purpose: the parser stopped
 	// attributing them in #475, and this list is enforced BOTH ways — a name here the
@@ -118,6 +119,7 @@ var KnownAttributeKeys = []string{
 	"referrer",
 	"req_body_len",
 	"rsp_body_len",
+	"security_tags",
 	"server_name",
 	"sip_method",
 	"sip_status",

@@ -2,7 +2,7 @@ package logship
 
 import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
 
-// AttrDeviceCategory and AttrInterface are the two SHAPE dimensions a Source may set
+// AttrDeviceCategory, AttrInterface and AttrSecurityTag are the SHAPE dimensions a Source may set
 // on a Record, alongside AttrSubsystem and AttrAction. Like those, the OTLP sink
 // HOISTS them off the record onto the OTLP resource, which is the only place Loki can
 // promote an attribute to an index label from — `otlp_config` has no index_label
@@ -18,13 +18,15 @@ import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
 // via these constants rather than literals: the sink hoists exactly these keys, so a
 // lane spelling one differently would silently leave it on the record, unpromotable.
 //
-// CLOSED SETS ONLY, and both are for a DIFFERENT reason — worth keeping straight,
-// because the two guards are not interchangeable:
+// CLOSED SETS ONLY, and for DIFFERENT reasons — worth keeping straight, because the
+// guards are not interchangeable:
 //
 //   - AttrDeviceCategory arrives from a push receiver, so the value is whatever the
 //     sender put on the wire. It MUST be clamped to a code-defined vocabulary before
 //     it is set (see zenarmor.clampDeviceCategory). Unclamped it is a sender minting
 //     label values.
+//   - AttrSecurityTag arrives the same way and MUST be clamped for the same reason (see
+//     zenarmor.clampSecurityTag).
 //   - AttrInterface is resolved by the exporter itself, against its own snapshot of
 //     the firewall's interface configuration. Its value space is therefore the box's
 //     interface list, and a name the box does not have simply does not resolve — so
@@ -37,12 +39,13 @@ import "github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
 //
 // Whether they ARE promoted is the tenant's choice and costs the exporter nothing:
 // an unpromoted resource attribute lands in structured metadata. Each lane's own
-// verbatim keys (`device.category`, `interface.name`) stay on the record untouched,
+// verbatim keys (`device.category`, `interface.name`, `security_tags`) stay on the record untouched,
 // so queries written against those keep working either way.
 //
-// Adding a THIRD shape dimension means re-checking maxLogResources against
+// Adding another shape dimension means re-checking maxLogResources against
 // observedResourceCombos — the key count is a product, not a sum.
 const (
 	AttrDeviceCategory = string(semconv.DeviceCategoryKey)
 	AttrInterface      = string(semconv.InterfaceKey)
+	AttrSecurityTag    = string(semconv.SecurityTagKey)
 )

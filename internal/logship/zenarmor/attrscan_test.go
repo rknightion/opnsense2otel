@@ -57,6 +57,7 @@ func attributeKeysSetByParser(t *testing.T) map[string]string {
 		"logship.AttrAction":         logship.AttrAction,
 		"logship.AttrDeviceCategory": logship.AttrDeviceCategory,
 		"logship.AttrInterface":      logship.AttrInterface,
+		"logship.AttrSecurityTag":    logship.AttrSecurityTag,
 	}
 
 	// resolve turns a key expression into its string value. ok=false means "not a key

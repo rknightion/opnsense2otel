@@ -38,6 +38,7 @@ const (
 	attrRCode          = "rcode"
 	attrAlertCategory  = "alert_category"
 	attrAlertSeverity  = "alert_severity"
+	attrSecurityTags   = "security_tags"
 )
 
 // zenOther is the single bucket that out-of-range values of the two SMALL ENUMS
@@ -198,6 +199,13 @@ func parseDocFull(family string, doc []byte, snap *enrich.Snapshot) (logship.Rec
 	set("conn_uuid", d.ConnUUID)
 	set("community_id", d.CommunityID)
 	set("encryption", d.Encryption)
+	// conn and alert documents carry these; the other families omit the field. A label
+	// holds one value, so a record with several tags is selectable by its FIRST only.
+	// The joined list stays on the record so the rest can still be searched for.
+	if len(d.SecurityTags) > 0 {
+		set(attrSecurityTags, strings.Join(d.SecurityTags, ","))
+		set(logship.AttrSecurityTag, clampSecurityTag(d.SecurityTags[0]))
+	}
 	// policyid and organization are DELIBERATELY not attributed (#475). Both measured
 	// exactly one distinct value over a 600-line live sample of every family, nothing
 	// reads them (no panel, no alert rule, no derived metric), and structured metadata
@@ -410,6 +418,9 @@ type zenDoc struct {
 	Organization string `json:"organization"`
 	Encryption   string `json:"encryption"`
 	IsBlocked    *int   `json:"is_blocked"`
+
+	// conn + alert only, and empty on almost every document.
+	SecurityTags []string `json:"security_tags"`
 
 	SrcIP       string `json:"ip_src_saddr"`
 	SrcPort     int    `json:"ip_src_port"`

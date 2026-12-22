@@ -104,14 +104,14 @@ cost.
 
 | Exporter | Custom resource attributes | Promoted |
 | --- | --- | --- |
-| `opnsense2otel` | `opnsense.source`, `opnsense.subsystem`, `opnsense.action`, `opnsense.device_category`, `opnsense.interface` | all five |
+| `opnsense2otel` | `opnsense.source`, `opnsense.subsystem`, `opnsense.action`, `opnsense.device_category`, `opnsense.interface`, `opnsense.security_tag` | all six, by tenant opt-in |
 | `tailscale2otel` | none | none |
 | `graph2otel` | none | none |
 
 The siblings' domain attributes are **log** attributes, so they are unindexable as they
 stand. Neither is blocked on naming; both would need the hoisting work above first.
 
-Widest stream this exporter produces carries seven label names - the five above plus
+Widest stream this exporter produces carries eight label names - the six above plus
 `service_name` and `service_instance_id` - against a per-stream limit of 15.
 
 ## Decision record

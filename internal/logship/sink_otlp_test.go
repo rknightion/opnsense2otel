@@ -488,6 +488,46 @@ func TestOTLPSink_HoistsDeviceCategoryAndInterfaceOntoResource(t *testing.T) {
 	}
 }
 
+// The security tag follows the same three rules as the #473 pair: hoisted onto the
+// resource, not duplicated on the record, and its own partition. The lane's verbatim
+// `security_tags` list stays on the record, and an untagged record has no label.
+func TestOTLPSink_HoistsSecurityTagOntoResource(t *testing.T) {
+	exp := &fakeExporter{}
+	s := newTestSink(exp)
+
+	shipAndDrain(t, s, []Entry{
+		{Source: "zenarmor", Record: Record{Body: "tagged", Attributes: map[string]string{
+			AttrSubsystem: "flow", AttrSecurityTag: "Hacking", "security_tags": "Hacking,Phishing",
+		}}},
+		{Source: "zenarmor", Record: Record{Body: "untagged", Attributes: map[string]string{
+			AttrSubsystem: "flow",
+		}}},
+	})
+
+	recs := exp.exported()
+	if len(recs) != 2 {
+		t.Fatalf("exported %d records, want 2", len(recs))
+	}
+	for _, r := range recs {
+		got, present := resourceAttrs(r)[AttrSecurityTag]
+		if _, leaked := recordAttrs(r)[AttrSecurityTag]; leaked {
+			t.Errorf("%s leaked into structured metadata; it lives only on the resource", AttrSecurityTag)
+		}
+		if r.Body().AsString() == "untagged" {
+			if present {
+				t.Errorf("untagged record carried %s=%q; it must be absent", AttrSecurityTag, got)
+			}
+			continue
+		}
+		if got != "Hacking" {
+			t.Errorf("resource %s = %q, want Hacking", AttrSecurityTag, got)
+		}
+		if list := recordAttrs(r)["security_tags"]; list != "Hacking,Phishing" {
+			t.Errorf("security_tags = %q, want the full list on the record", list)
+		}
+	}
+}
+
 // Absent, not present-and-empty. Syslog records carry neither field, and
 // opnsense_device_category="" reads as a real value in LogQL.
 func TestOTLPSink_UnsetDeviceCategoryAndInterfaceAreAbsent(t *testing.T) {
@@ -539,14 +579,16 @@ func TestOTLPSink_PartitionsResourcesByDeviceCategoryAndInterface(t *testing.T) 
 // observedResourceCombos is the number of DISTINCT resource keys measured on the
 // live box over one hour with both #473 fields on the key. The progression that
 // forced the cap change is on #473: 16 today, 37 with interface alone, 44 with
-// device category alone, 79 with both.
+// device category alone, 79 with both. A security tag adds 24: the distinct (tag,
+// action, device category, VLAN) combinations across conn and alert documents over
+// eight days on the same box.
 //
 // It is pinned here rather than left implicit because the failure mode it guards is
 // silent: past maxLogResources the sink degrades to the base resource and the record
 // ships with NO opnsense.* labels at all, so overshooting the cap destroys the three
 // labels that already work instead of merely failing to add two. A future key with a
 // wider vocabulary must trip THIS test, in CI, rather than the live cap.
-const observedResourceCombos = 79
+const observedResourceCombos = 79 + 24
 
 func TestOTLPSink_ResourceKeyBudgetHasHeadroomOverObserved(t *testing.T) {
 	// 3x the measured steady state. Anything less and normal churn — a new VLAN, a
@@ -1675,7 +1717,7 @@ func (e *capExporter) snapshot() (baseCalls, baseRecords, otherCalls, otherRecor
 // That can only stay true if every key that COLLAPSES onto the base resource under the
 // cardinality cap is grouped into ONE partition before the pool starts flushing, which
 // is exactly what grouping by loggerFor's EFFECTIVE key (as opposed to the per-entry
-// requested key) guarantees. This test drives 255 (maxLogResources-1) distinct keys to
+// requested key) guarantees. This test drives maxLogResources-1 distinct keys to
 // fill every per-key provider slot, then adds 50 more distinct keys that must all
 // collapse onto the same base provider — and asserts that collapse produces exactly one
 // Export call carrying all 50, not 50 separate ones.
