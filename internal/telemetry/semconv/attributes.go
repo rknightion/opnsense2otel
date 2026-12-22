@@ -6,6 +6,9 @@ package semconv
 
 import "go.opentelemetry.io/otel/attribute"
 
+// IoM7kniExporterCollectorNameKey is io.m7kni.exporter.collector.name: Name of the collector, the unit inside the exporter that fetches one area.
+const IoM7kniExporterCollectorNameKey = attribute.Key("io.m7kni.exporter.collector.name")
+
 // ActionKey is opnsense.action: Normalised disposition across firewall, IDS, DNS and CrowdSec lanes.
 const ActionKey = attribute.Key("opnsense.action")
 

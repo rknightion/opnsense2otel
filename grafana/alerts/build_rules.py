@@ -97,7 +97,7 @@ RECENT_BOOT = f"(time() - opnsense_system_boot_timestamp_seconds < {REBOOT_GRACE
 
 
 def fresh_collector(collector: str) -> str:
-    sel = f'{{collector="{collector}"}}'
+    sel = f'{{io_m7kni_exporter_collector_name="{collector}"}}'
     return (
         f"((time() - opnsense_exporter_collector_snapshot_timestamp_seconds{sel} - 120) "
         f"/ opnsense_exporter_collector_poll_interval_seconds{sel}) <= {FRESH_MAX_MISSED}"
@@ -451,8 +451,8 @@ RULES: list[AlertRuleSpec] = [
         params=[3, 0],
         for_min=5,
         severity="warning",
-        summary="OPNsense collector {{ $labels.collector }} is serving stale data ({{ $labels.opnsense_instance }})",
-        description="Collector {{ $labels.collector }} has not replaced its stored metric buffer for more "
+        summary="OPNsense collector {{ $labels.io_m7kni_exporter_collector_name }} is serving stale data ({{ $labels.opnsense_instance }})",
+        description="Collector {{ $labels.io_m7kni_exporter_collector_name }} has not replaced its stored metric buffer for more "
         'than 3 of its own poll intervals ({{ $values.A.Value | printf "%.1f" }} missed '
         "intervals and counting), so every scrape and every OTLP export is replaying retained "
         "last-good values of that age. Tolerance is expressed in MISSED INTERVALS, so it "
@@ -500,17 +500,17 @@ RULES: list[AlertRuleSpec] = [
         name="opnsense-collector-degraded",
         title="OPNsenseCollectorDegraded",
         selfhealth=True,
-        A="((time() - opnsense_exporter_collector_last_success_timestamp_seconds - 120) "
+        A="((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds - 120) "
         "/ opnsense_exporter_collector_poll_interval_seconds) "
-        "unless on(opnsense_instance, collector) "
+        "unless on(opnsense_instance, io_m7kni_exporter_collector_name) "
         "(((time() - opnsense_exporter_collector_snapshot_timestamp_seconds - 120) "
         "/ opnsense_exporter_collector_poll_interval_seconds) > 3)",
         op="gt",
         params=[6, 0],
         for_min=10,
         severity="info",
-        summary="OPNsense collector {{ $labels.collector }} has not fully succeeded ({{ $labels.opnsense_instance }})",
-        description="Collector {{ $labels.collector }} is still refreshing its stored metrics, but no "
+        summary="OPNsense collector {{ $labels.io_m7kni_exporter_collector_name }} has not fully succeeded ({{ $labels.opnsense_instance }})",
+        description="Collector {{ $labels.io_m7kni_exporter_collector_name }} is still refreshing its stored metrics, but no "
         "poll has completed CLEANLY for more than 6 of its own poll intervals "
         '({{ $values.A.Value | printf "%.1f" }} missed intervals). That is the '
         "persistent-partial-failure signature: one endpoint of a multi-endpoint collector "
@@ -521,7 +521,7 @@ RULES: list[AlertRuleSpec] = [
         "would otherwise fire both. Severity is info, not warning: data is still flowing, and "
         "the endpoint-error panels name the failing endpoint (#382).",
         runbook=RunbookSpec(
-            measures="The same missed-interval-age expression as OPNsenseCollectorDataStale, but built from opnsense_exporter_collector_last_success_timestamp_seconds (last fully CLEAN poll) rather than the snapshot timestamp, with an `unless` clause suppressing anything already covered by that fully-stale rule.",
+            measures="The same missed-interval-age expression as OPNsenseCollectorDataStale, but built from io_m7kni_exporter_collector_last_success_timestamp_seconds (last fully CLEAN poll) rather than the snapshot timestamp, with an `unless` clause suppressing anything already covered by that fully-stale rule.",
             threshold="gt 6 missed intervals for 10m - looser than the 3-interval stale threshold, because the collector IS still refreshing partial data; this is degradation, not a freeze.",
             absent="No dedicated nodata handling (default Ok) - same absent-until-first-store gap as OPNsenseCollectorDataStale.",
             checks=[
@@ -553,14 +553,14 @@ RULES: list[AlertRuleSpec] = [
         title="OPNsenseCollectorNeverStoredData",
         selfhealth=True,
         A="opnsense_exporter_collector_last_poll_timestamp_seconds "
-        "unless on(opnsense_instance, collector) "
+        "unless on(opnsense_instance, io_m7kni_exporter_collector_name) "
         "opnsense_exporter_collector_snapshot_timestamp_seconds",
         op="gt",
         params=[0, 0],
         for_min=30,
         severity="warning",
-        summary="OPNsense collector {{ $labels.collector }} has never returned data ({{ $labels.opnsense_instance }})",
-        description="Collector {{ $labels.collector }} has been polling for 30m and has never once stored "
+        summary="OPNsense collector {{ $labels.io_m7kni_exporter_collector_name }} has never returned data ({{ $labels.opnsense_instance }})",
+        description="Collector {{ $labels.io_m7kni_exporter_collector_name }} has been polling for 30m and has never once stored "
         "a metric buffer — every poll since the exporter started has failed with nothing to "
         "emit, so it exports no domain metrics at all. A clean poll that legitimately finds "
         "nothing still counts as stored, so this is a real failure, not an empty subsystem. "

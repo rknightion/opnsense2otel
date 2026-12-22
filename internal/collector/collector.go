@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
 	"github.com/rknightion/opnsense2otel/v5/opnsense"
 )
 
@@ -247,6 +249,8 @@ type Collector struct {
 	scrapes              prometheus.CounterVec
 	endpointErrors       prometheus.CounterVec
 	partialFetchFailures prometheus.CounterVec
+	collectionDuration   prometheus.HistogramVec
+	collectionErrors     prometheus.CounterVec
 	apiRequests          prometheus.CounterVec
 	apiRequestDuration   prometheus.HistogramVec
 	apiCacheHits         prometheus.CounterVec
@@ -267,11 +271,10 @@ type Collector struct {
 	routeStatus      map[string]bool
 	buildInfo        *prometheus.Desc
 	collectorEnabled *prometheus.Desc
-	// scrapeDuration / scrapeSuccess retain the historical node_exporter-compatible
-	// metric names, but describe scheduled collector polls. They are emitted as const
-	// metrics around every sub-collector Update.
-	scrapeDuration *prometheus.Desc
-	scrapeSuccess  *prometheus.Desc
+	// scrapeSuccess retains the historical node_exporter-compatible metric name, but
+	// describes scheduled collector polls. It is emitted as a const metric around
+	// every sub-collector Update.
+	scrapeSuccess *prometheus.Desc
 	// pollInterval / lastPollTs / nextPollTs surface the poll scheduler's per-collector
 	// timing (#336): the configured interval and the last/next poll timestamps, so
 	// dashboards and the operator console can show freshness and a next-run countdown.
@@ -897,56 +900,49 @@ func New(client *opnsense.Client, log *slog.Logger, instanceName string, options
 	c.collectorEnabled = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "exporter", "collector_enabled"),
 		"Whether a collector is enabled (1) or disabled (0) in this exporter instance, by subsystem",
-		[]string{"collector", instanceLabelName},
-		nil,
-	)
-
-	c.scrapeDuration = prometheus.NewDesc(
-		prometheus.BuildFQName(namespace, "exporter", "scrape_collector_duration_seconds"),
-		"Duration of the latest scheduled sub-collector poll in seconds. The metric name retains its historical scrape_collector prefix for compatibility",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
 	c.scrapeSuccess = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "exporter", "scrape_collector_success"),
 		"Whether the latest scheduled sub-collector poll succeeded (1 = ok, 0 = error or panic). The metric name retains its historical scrape_collector prefix for compatibility",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
 	c.pollInterval = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "exporter", "collector_poll_interval_seconds"),
 		"Configured poll interval of a collector in seconds (the internal poll scheduler runs each collector on its own interval; #336)",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
 	c.lastPollTs = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "exporter", "collector_last_poll_timestamp_seconds"),
 		"Unix timestamp of a collector's last poll ATTEMPT, successful or not; scheduler liveness, not data freshness — a collector failing every poll keeps advancing this while replaying old data. Use collector_snapshot_timestamp_seconds for data age. Absent until the collector has polled at least once (#336, #382)",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
 	c.nextPollTs = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "exporter", "collector_next_poll_timestamp_seconds"),
 		"Unix timestamp of a collector's next scheduled poll, read from the scheduler's actual fixed-cadence deadline (not derived from last poll + interval); absent when no poller is running for the collector (#336, #385)",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
 	c.snapshotTs = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "exporter", "collector_snapshot_timestamp_seconds"),
 		"Unix timestamp at which a collector's stored metric buffer was last REPLACED — the true age of the data a scrape replays. Advances on a successful poll and on a partial-error poll that still emitted data; does NOT advance when a failed poll emitted nothing and the last-good buffer was retained. Absent until the collector has stored data at least once (#382)",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
 	c.lastSuccessTs = prometheus.NewDesc(
-		prometheus.BuildFQName(namespace, "exporter", "collector_last_success_timestamp_seconds"),
+		sharednames.LastSuccessMetric,
 		"Unix timestamp of a collector's last fully successful poll. Unlike collector_snapshot_timestamp_seconds this does NOT advance on a partial-error poll, so the two together distinguish 'refreshed but degraded' from 'fully healthy'. Absent until the collector has succeeded at least once (#382). A poll served from the API response cache is a successful poll and DOES advance this clock: the data behind it is as old as opnsense_exporter_api_cache_fetched_timestamp_seconds for the endpoints the collector reads, not as old as this timestamp.",
-		[]string{"collector", instanceLabelName},
+		[]string{sharednames.CollectorLabel, instanceLabelName},
 		nil,
 	)
 
@@ -1029,7 +1025,18 @@ func New(client *opnsense.Client, log *slog.Logger, instanceName string, options
 		Namespace: namespace,
 		Name:      "exporter_partial_fetch_failures_total",
 		Help:      "Total number of failed OPNsense API calls tolerated by a sub-collector while its scheduled poll otherwise succeeded, by collector. Plugin-absent 404s are excluded.",
-	}, []string{"collector", "opnsense_instance"})
+	}, []string{sharednames.CollectorLabel, "opnsense_instance"})
+
+	c.collectionDuration = *prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    sharednames.DurationMetric,
+		Help:    semconv.IoM7kniExporterCollectorDurationDescription,
+		Buckets: []float64{0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60},
+	}, []string{sharednames.CollectorLabel, sharednames.ErrorTypeLabel, "opnsense_instance"})
+
+	c.collectionErrors = *prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: sharednames.ErrorsMetric,
+		Help: semconv.IoM7kniExporterCollectorErrorsDescription,
+	}, []string{sharednames.CollectorLabel, sharednames.ErrorTypeLabel, "opnsense_instance"})
 
 	c.apiRequests = *prometheus.NewCounterVec(prometheus.CounterOpts{
 		Namespace: namespace,
@@ -1179,6 +1186,8 @@ func (c *Collector) Describe(ch chan<- *prometheus.Desc) {
 	c.scrapes.Describe(ch)
 	c.endpointErrors.Describe(ch)
 	c.partialFetchFailures.Describe(ch)
+	c.collectionDuration.Describe(ch)
+	c.collectionErrors.Describe(ch)
 	c.apiRequests.Describe(ch)
 	c.apiRequestDuration.Describe(ch)
 	c.apiCacheHits.Describe(ch)
@@ -1187,7 +1196,6 @@ func (c *Collector) Describe(ch chan<- *prometheus.Desc) {
 	c.isUp.Describe(ch)
 	ch <- c.buildInfo
 	ch <- c.collectorEnabled
-	ch <- c.scrapeDuration
 	ch <- c.scrapeSuccess
 	ch <- c.pollInterval
 	ch <- c.lastPollTs
@@ -1261,6 +1269,10 @@ func (c *Collector) collectAlwaysOn(ch chan<- prometheus.Metric) {
 	c.endpointErrors.Collect(ch)
 	if c.partialFetchFailures.MetricVec != nil {
 		c.partialFetchFailures.Collect(ch)
+	}
+	if c.collectionDuration.MetricVec != nil {
+		c.collectionDuration.Collect(ch)
+		c.collectionErrors.Collect(ch)
 	}
 	c.apiRequests.Collect(ch)
 	c.apiRequestDuration.Collect(ch)
@@ -1348,10 +1360,6 @@ func (c *Collector) collectLane(ch chan<- prometheus.Metric, include map[string]
 			if e.lastOK {
 				success = 1.0
 			}
-			ch <- prometheus.MustNewConstMetric(
-				c.scrapeDuration, prometheus.GaugeValue,
-				e.durationMs/1000.0, name, c.instanceLabel,
-			)
 			ch <- prometheus.MustNewConstMetric(
 				c.scrapeSuccess, prometheus.GaugeValue,
 				success, name, c.instanceLabel,

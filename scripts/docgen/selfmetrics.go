@@ -318,6 +318,12 @@ func mayBeSelfMetric(arg ast.Expr, scope constScope) bool {
 // every metric declaration in this tree. Anything else returns false, and the caller
 // decides whether that is fatal.
 func resolveString(expr ast.Expr, scope constScope) (string, bool) {
+	// The shared exporter names are generated variables, not local constants.
+	if _, ok := expr.(*ast.SelectorExpr); ok {
+		if v := stringLitValue(expr); v != "" {
+			return v, true
+		}
+	}
 	switch e := expr.(type) {
 	case *ast.BasicLit:
 		if e.Kind != token.STRING {

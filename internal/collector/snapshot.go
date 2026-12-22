@@ -32,7 +32,6 @@ type collectorSnapshot struct {
 	snapshotAt  time.Time
 	lastSuccess time.Time
 	lastOK      bool
-	durationMs  float64
 	polled      bool
 	// nextDeadline is the scheduler's ACTUAL next tick for this collector (#385),
 	// written by runCollectorPoller before each poll. It is deliberately not
@@ -52,7 +51,6 @@ type snapshotEntry struct {
 	snapshotAt   time.Time
 	lastSuccess  time.Time
 	lastOK       bool
-	durationMs   float64
 	polled       bool
 	nextDeadline time.Time
 }
@@ -92,7 +90,7 @@ func newSnapshotStore() *snapshotStore {
 //	             as seconds old for as long as the failures keep arriving on time.
 //	lastSuccess  iff ok — a partial-error poll deliberately does not count, even
 //	             though it refreshed the buffer.
-func (s *snapshotStore) put(name string, metrics []prometheus.Metric, dur time.Duration, ok bool) {
+func (s *snapshotStore) put(name string, metrics []prometheus.Metric, _ time.Duration, ok bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e := s.ensure(name)
@@ -106,7 +104,6 @@ func (s *snapshotStore) put(name string, metrics []prometheus.Metric, dur time.D
 	}
 	e.lastPoll = now
 	e.lastOK = ok
-	e.durationMs = float64(dur) / float64(time.Millisecond)
 	e.polled = true
 }
 
@@ -133,7 +130,6 @@ func (e *collectorSnapshot) view() snapshotEntry {
 		snapshotAt:   e.snapshotAt,
 		lastSuccess:  e.lastSuccess,
 		lastOK:       e.lastOK,
-		durationMs:   e.durationMs,
 		polled:       e.polled,
 		nextDeadline: e.nextDeadline,
 	}

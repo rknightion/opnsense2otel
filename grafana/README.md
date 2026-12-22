@@ -399,7 +399,7 @@ encode:
   successful or not, so it measures scheduler liveness and never data age. The dashboard panel is
   titled *Collector Last Attempt Age* for that reason. True data age is
   `opnsense_exporter_collector_snapshot_timestamp_seconds` (buffer last replaced) and
-  `opnsense_exporter_collector_last_success_timestamp_seconds` (last fully clean poll).
+  `io_m7kni_exporter_collector_last_success_timestamp_seconds` (last fully clean poll).
 - `OPNsenseCollectorDataStale` / `OPNsenseCollectorDegraded` express tolerance in **missed poll
   intervals**, dividing the age by `opnsense_exporter_collector_poll_interval_seconds` (plus a
   120s scrape-lag allowance), so one rule covers every tier: a persistent failure fires ~8m into

@@ -1,0 +1,9 @@
+# The names every exporter uses to report on itself, from the shared registry in rknightion/.github.
+# See the dependency in manifest.yaml.
+imports:
+  metrics:
+    - io.m7kni.exporter.collector.last_success.timestamp
+    - io.m7kni.exporter.collector.duration
+    - io.m7kni.exporter.collector.errors
+  attribute_groups:
+    - registry.io.m7kni.exporter

@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
+
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
 )
@@ -685,9 +687,9 @@ func TestNetworkDiagCollector_ConfiguredStaticRoutes(t *testing.T) {
 				got[l["proto"]+"/"+l["enabled"]] = getMetricValue(m)
 			case containsString(m.Desc().String(), `fqName: "opnsense_network_diag_routes"`):
 				installed = getMetricValue(m)
-			case hasFqName(m, "opnsense_exporter_partial_fetch_failures_total") && getMetricLabels(m)["collector"] == "network_diag":
+			case hasFqName(m, "opnsense_exporter_partial_fetch_failures_total") && getMetricLabels(m)[sharednames.CollectorLabel] == "network_diag":
 				partialFailures = getMetricValue(m)
-			case hasFqName(m, "opnsense_exporter_scrape_collector_success") && getMetricLabels(m)["collector"] == "network_diag":
+			case hasFqName(m, "opnsense_exporter_scrape_collector_success") && getMetricLabels(m)[sharednames.CollectorLabel] == "network_diag":
 				success = getMetricValue(m)
 			case hasFqName(m, "opnsense_exporter_api_requests_total") && getMetricLabels(m)["endpoint"] == "api/routes/routes/searchroute":
 				requests += getMetricValue(m)

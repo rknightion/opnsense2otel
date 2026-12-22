@@ -12,6 +12,31 @@ This page lists breaking changes by release, most recent first, plus notes for u
 migrating from the upstream AthennaMind exporter. Full details for every release:
 [Changelog](changelog.md).
 
+## Upgrading to v6.0 from v5.x
+
+v6.0 takes the names this exporter reports about its own collectors from the registry that every
+exporter shares, so that one dashboard and one alert cover them all. There is no period with both
+names, so update dashboards, alert and recording rules, silences and notification routes when you
+upgrade. Nothing the exporter stores on disk changes.
+
+| Old Prometheus name | New Prometheus name | Old OTLP name | New OTLP name |
+|---------------------|---------------------|---------------|---------------|
+| `opnsense_exporter_collector_last_success_timestamp_seconds` | `io_m7kni_exporter_collector_last_success_timestamp_seconds` | `opnsense_exporter_collector_last_success_timestamp_seconds` | `io.m7kni.exporter.collector.last_success.timestamp` |
+| `opnsense_exporter_scrape_collector_duration_seconds` (gauge, latest poll) | `io_m7kni_exporter_collector_duration_seconds` (histogram) | `opnsense_exporter_scrape_collector_duration_seconds` | `io.m7kni.exporter.collector.duration` |
+| none | `io_m7kni_exporter_collector_errors_total` | none | `io.m7kni.exporter.collector.errors` |
+| label `collector` | label `io_m7kni_exporter_collector_name` | attribute `collector` | attribute `io.m7kni.exporter.collector.name` |
+
+The label changes on every metric that carries it: `opnsense_exporter_collector_enabled`,
+`opnsense_exporter_scrape_collector_success`, `opnsense_exporter_partial_fetch_failures_total`,
+`opnsense_exporter_collector_poll_interval_seconds` and the poll, next poll, snapshot and last
+success timestamps.
+
+Poll duration is now a histogram, so read a mean as the rate of `_sum` over the rate of `_count`.
+A failed poll carries `error_type` (`timeout`, `connection_error`, `panic`, an HTTP status or
+`_OTHER`). The error counter also counts failed API calls that a poll tolerated, and has no series
+for a collector until its first error. A collector that has never succeeded has no last success
+series, as before.
+
 ## Upgrading to v5.0 from v4.x
 
 v5.0 makes metric names describe their value semantics. The `_total` suffix is reserved for

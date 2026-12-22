@@ -46,7 +46,7 @@ single collector's cadence with `--collector.poll-interval-override`. See
 ### A collector's data looks stale - how do I tell if it's actually stuck?
 
 Check `opnsense_exporter_collector_snapshot_timestamp_seconds` for the age of the buffered
-data a scrape replays, alongside `opnsense_exporter_collector_last_success_timestamp_seconds`
+data a scrape replays, alongside `io_m7kni_exporter_collector_last_success_timestamp_seconds`
 for the last fully clean poll. A collector that's failing every poll while still replaying
 old data advances the first without advancing the second, which is how "refreshed but
 degraded" is distinguished from "stuck". See [Troubleshooting](troubleshooting.md#data-is-stale-or-collector-polls-are-slow).
@@ -74,7 +74,7 @@ box to its peer, other than via the opt-in HA sync collector above.
 
 Three different causes, and the exporter tells you which:
 
-- **Switched off** - `opnsense_exporter_collector_enabled{collector="<name>"}` is `0` because
+- **Switched off** - `opnsense_exporter_collector_enabled{io_m7kni_exporter_collector_name="<name>"}` is `0` because
   a `--exporter.disable-*` flag was set, or an opt-in collector's `--exporter.enable-*` flag
   was never set.
 - **Plugin not installed** - plugin-backed collectors (ACME, SMART, DynDNS, ISC DHCPv4, and
@@ -139,7 +139,7 @@ Zenarmor stream at once. See [Flow Volume](flow.md) and [Log Shipping](log-shipp
 ### Do I need the syslog or Zenarmor receivers to get any data at all?
 
 No - polling works with just an API key, no receiver required; the exporter provides
-1067 metrics across 82 collectors. The syslog and Zenarmor receivers are separate, opt-in **push** sources that add
+1068 metrics across 82 collectors. The syslog and Zenarmor receivers are separate, opt-in **push** sources that add
 event-level data (parsed, enriched firewall/IDS/DNS logs) the polling collectors don't cover.
 Flow volume metrics specifically need at least one of the Zenarmor receiver or the NetFlow
 receiver enabled to have any data to roll up. See [Log Shipping](log-shipping.md#sources) and

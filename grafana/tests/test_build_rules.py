@@ -91,7 +91,9 @@ class TierAwareStalenessToleranceTest(unittest.TestCase):
         degraded = rule_by_title("OPNsenseCollectorDegraded")
         # A totally failed collector freezes BOTH clocks; without the `unless` it
         # would alert twice for one fault.
-        self.assertIn("unless on(opnsense_instance, collector)", degraded["A"])
+        self.assertIn(
+            "unless on(opnsense_instance, io_m7kni_exporter_collector_name)", degraded["A"]
+        )
         self.assertIn("collector_last_success_timestamp_seconds", degraded["A"])
         # Looser than the data-stale rule: partial data IS still refreshing.
         self.assertGreater(degraded["params"][0], self.threshold)
@@ -102,7 +104,7 @@ class TierAwareStalenessToleranceTest(unittest.TestCase):
         never = rule_by_title("OPNsenseCollectorNeverStoredData")
         self.assertIn("collector_last_poll_timestamp_seconds", never["A"])
         self.assertIn(
-            "unless on(opnsense_instance, collector) "
+            "unless on(opnsense_instance, io_m7kni_exporter_collector_name) "
             "opnsense_exporter_collector_snapshot_timestamp_seconds",
             never["A"],
         )

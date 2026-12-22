@@ -853,7 +853,7 @@ class Builder:
         if len(exprs) > 1:
             referenced = set()
             for e in exprs:
-                referenced.update(re.findall(r"opnsense_[a-z0-9_]+", e))
+                referenced.update(re.findall(r"(?:opnsense|io_m7kni)_[a-z0-9_]+", e))
             referenced.discard("opnsense_instance")  # a real label, legitimately renamable
             valid_value_cols = {f"Value #{chr(65 + i)}" for i in range(len(exprs))}
             for key in sorted(field_keys):

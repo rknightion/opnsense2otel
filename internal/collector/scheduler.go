@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"maps"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -81,9 +83,15 @@ func (c *Collector) markReachable() {
 // logical API failures swallowed by a sub-collector. Calls may arrive concurrently
 // from a collector's internal fan-out, so the failure count is atomic.
 type pollRequestObserver struct {
+	// ctx is the poll's context. A request it cut off has no HTTP status, so
+	// this is what tells a timeout from a connection failure.
+	ctx       context.Context
 	collector *Collector
 	client    *opnsense.Client
 	failures  atomic.Int64
+
+	mu     sync.Mutex
+	byType map[string]int // failures by error.type, for the shared error counter
 }
 
 func (o *pollRequestObserver) ObserveAPIRequest(endpoint string, statusCode int, duration time.Duration) {
@@ -96,6 +104,19 @@ func (o *pollRequestObserver) ObserveAPIRequestResult(endpoint string, statusCod
 		return
 	}
 	o.failures.Add(1)
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.byType == nil {
+		o.byType = map[string]int{}
+	}
+	o.byType[collectionErrorType(o.ctx, apiErr)]++
+}
+
+// errorsByType returns a copy of the tolerated failures, counted by error.type.
+func (o *pollRequestObserver) errorsByType() map[string]int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return maps.Clone(o.byType)
 }
 
 func (o *pollRequestObserver) isPluginAbsent(endpoint string, apiErr *opnsense.APICallError) bool {
@@ -453,7 +474,7 @@ func (c *Collector) pollTimeout() time.Duration {
 // It shields the poll from panics, mirroring the old execute() path.
 func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 	client := c.Client.WithContext(ctx)
-	observer := &pollRequestObserver{collector: c, client: client}
+	observer := &pollRequestObserver{ctx: ctx, collector: c, client: client}
 	client.SetRequestObserver(observer)
 	begin := time.Now()
 
@@ -469,13 +490,14 @@ func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 
 	success := true
 	cancelled := false
-	var lastErr string
+	var lastErr, errorType string
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
 				cancelled = errors.Is(ctx.Err(), context.Canceled)
 				success = false
 				lastErr = fmt.Sprintf("panic: %v", r)
+				errorType = "panic"
 				c.endpointErrors.WithLabelValues("panic:"+coll.Name(), c.instanceLabel).Inc()
 				c.log.Error("panic in collector poll goroutine; skipping",
 					"component", "collector",
@@ -489,6 +511,7 @@ func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 		if apiErr != nil && !cancelled {
 			success = false
 			lastErr = apiErr.Error()
+			errorType = collectionErrorType(ctx, apiErr)
 			c.endpointErrors.WithLabelValues(apiErr.Endpoint, c.instanceLabel).Inc()
 			c.log.Error("failed to update",
 				"component", "collector",
@@ -509,6 +532,7 @@ func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 	}
 
 	dur := time.Since(begin)
+	c.recordCollection(coll.Name(), dur, success, observer.errorsByType(), errorType)
 	c.store.put(coll.Name(), buf, dur, success)
 	if c.statusTracker != nil {
 		c.statusTracker.Record(coll.Name(), begin, dur.Seconds()*1000, success, lastErr)
@@ -518,6 +542,37 @@ func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 		// second copy of that logic is exactly how the two would drift apart.
 		e := c.store.entry(coll.Name())
 		c.statusTracker.RecordClocks(coll.Name(), e.snapshotAt, e.lastSuccess)
+	}
+}
+
+// collectionErrorType is the error.type of a failed poll: a timeout, the HTTP
+// status, or one of two fixed classes, so the label stays bounded.
+func collectionErrorType(ctx context.Context, apiErr *opnsense.APICallError) string {
+	switch {
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return "timeout"
+	case apiErr.StatusCode == 0:
+		return "connection_error"
+	case apiErr.StatusCode >= 400:
+		return strconv.Itoa(apiErr.StatusCode)
+	default:
+		return "_OTHER"
+	}
+}
+
+// recordCollection books one finished poll in the shared duration histogram and
+// error counter. errorType is empty for a successful poll, whose tolerated API
+// failures still count as errors. A failed poll counts at least one.
+func (c *Collector) recordCollection(name string, dur time.Duration, success bool, tolerated map[string]int, errorType string) {
+	if c.collectionDuration.MetricVec == nil {
+		return // a Collector built without its metrics, as some tests do
+	}
+	c.collectionDuration.WithLabelValues(name, errorType, c.instanceLabel).Observe(dur.Seconds())
+	for kind, n := range tolerated {
+		c.collectionErrors.WithLabelValues(name, kind, c.instanceLabel).Add(float64(n))
+	}
+	if !success && len(tolerated) == 0 {
+		c.collectionErrors.WithLabelValues(name, errorType, c.instanceLabel).Inc()
 	}
 }
 

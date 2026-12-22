@@ -33,7 +33,7 @@ Run with `--log.level=debug` to see each API call and its failure reason.
 
 ## A collector's metrics are missing
 
-- **Disabled?** Check `opnsense_exporter_collector_enabled{collector="<name>"}` - `0`
+- **Disabled?** Check `opnsense_exporter_collector_enabled{io_m7kni_exporter_collector_name="<name>"}` - `0`
   means a `--exporter.disable-*` flag (or missing `--exporter.enable-*` flag for
   opt-in collectors) removed it. See [Configuration](configuration.md#collector-switches).
 - **Plugin absent?** Plugin-backed collectors (ACME, SMART, DynDNS, ISC DHCPv4) stay
@@ -53,7 +53,7 @@ Run with `--log.level=debug` to see each API call and its failure reason.
 - **Endpoint errors?** Check `opnsense_exporter_endpoint_errors_total` and the
   exporter logs for the failing endpoint.
 - **Configured static routes missing?** Check
-  `opnsense_exporter_partial_fetch_failures_total{collector="network_diag"}` and the
+  `opnsense_exporter_partial_fetch_failures_total{io_m7kni_exporter_collector_name="network_diag"}` and the
   `failed to fetch configured static routes` warning. An incomplete or invalid
   response is counted when the overall poll succeeds, even if its HTTP status is
   `200`. The collector can still emit installed routes. Check the static route
@@ -121,9 +121,10 @@ With ~82 collectors polling on independent schedules, use the per-collector cloc
 to isolate stale data or a background collector missing its schedule:
 
 - Check `opnsense_exporter_collector_snapshot_timestamp_seconds` and
-  `opnsense_exporter_collector_last_success_timestamp_seconds` for retained-data
-  age, then `opnsense_exporter_scrape_collector_duration_seconds` for the latest
-  scheduled poll duration. The `scrape_` prefix is retained for compatibility.
+  `io_m7kni_exporter_collector_last_success_timestamp_seconds` for retained-data
+  age, then the `io_m7kni_exporter_collector_duration_seconds` histogram for
+  poll durations and `io_m7kni_exporter_collector_errors_total` for the errors
+  each collector met.
 - Check `opnsense_exporter_endpoint_errors_total` and per-endpoint request latency
   to identify the slow or failing OPNsense call.
 - `--exporter.max-scrape-duration` is the outer deadline for one background

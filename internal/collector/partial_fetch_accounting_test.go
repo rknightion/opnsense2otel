@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
+	"github.com/rknightion/opnsense2otel/v5/internal/telemetry/sharednames"
 	"github.com/rknightion/opnsense2otel/v5/opnsense"
 )
 
@@ -58,6 +59,28 @@ func TestPartialFetchFailuresCountsSwallowedSubFetch(t *testing.T) {
 				t.Fatalf("partial_fetch_failures_total{collector=chrony} = %v, want 1", got)
 			}
 		})
+	}
+}
+
+// TestCollectionErrorsClassExpiredPollAsTimeout: a request cut off by the poll
+// deadline carries no HTTP status, so only the poll's context can tell it from a
+// connection failure. Both shared metrics must say timeout.
+func TestCollectionErrorsClassExpiredPollAsTimeout(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+
+	c, chrony := newPartialFetchTestCollector(t, newCollectorTestClient(t, server))
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	c.pollOnce(ctx, chrony)
+
+	if got := counterValue(t, c.collectionErrors.WithLabelValues("chrony", "connection_error", "test")); got != 0 {
+		t.Errorf("errors{error_type=connection_error} = %v, want 0", got)
+	}
+	if got := counterValue(t, c.collectionErrors.WithLabelValues("chrony", "timeout", "test")); got == 0 {
+		t.Error("errors{error_type=timeout} = 0, want the expired poll counted")
 	}
 }
 
@@ -184,7 +207,7 @@ func collectMetricValue(t *testing.T, c *Collector, fqName, collector string) fl
 	go func() {
 		defer close(done)
 		for metric := range ch {
-			if hasFqName(metric, fqName) && getMetricLabels(metric)["collector"] == collector {
+			if hasFqName(metric, fqName) && getMetricLabels(metric)[sharednames.CollectorLabel] == collector {
 				matches = append(matches, metric)
 			}
 		}
