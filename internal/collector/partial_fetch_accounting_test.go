@@ -62,6 +62,28 @@ func TestPartialFetchFailuresCountsSwallowedSubFetch(t *testing.T) {
 	}
 }
 
+// TestCollectionErrorsClassExpiredPollAsTimeout: a request cut off by the poll
+// deadline carries no HTTP status, so only the poll's context can tell it from a
+// connection failure. Both shared metrics must say timeout.
+func TestCollectionErrorsClassExpiredPollAsTimeout(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+
+	c, chrony := newPartialFetchTestCollector(t, newCollectorTestClient(t, server))
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	c.pollOnce(ctx, chrony)
+
+	if got := counterValue(t, c.collectionErrors.WithLabelValues("chrony", "connection_error", "test")); got != 0 {
+		t.Errorf("errors{error_type=connection_error} = %v, want 0", got)
+	}
+	if got := counterValue(t, c.collectionErrors.WithLabelValues("chrony", "timeout", "test")); got == 0 {
+		t.Error("errors{error_type=timeout} = 0, want the expired poll counted")
+	}
+}
+
 func TestPartialFetchFailuresCountsToleratedZeroTierInfo404(t *testing.T) {
 	server, mux, client := newZeroTierCollectorTestClient(t)
 	defer server.Close()
