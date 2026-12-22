@@ -58,7 +58,7 @@ github.com/mdlayher/vsock
 # github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822
 ## explicit
 github.com/munnerz/goautoneg
-# github.com/oschwald/maxminddb-golang/v2 v2.10.0
+# github.com/oschwald/maxminddb-golang/v2 v2.10.1
 ## explicit; go 1.26.0
 github.com/oschwald/maxminddb-golang/v2
 github.com/oschwald/maxminddb-golang/v2/internal/decoder
