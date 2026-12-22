@@ -44,6 +44,7 @@ func TestSemconvMetricAndAttributeParity(t *testing.T) {
 		{"ActionBlock", semconv.ActionBlock.Value.AsString(), "block"},
 		{"DeviceCategoryKey", string(semconv.DeviceCategoryKey), "opnsense.device_category"},
 		{"InterfaceKey", string(semconv.InterfaceKey), "opnsense.interface"},
+		{"SecurityTagKey", string(semconv.SecurityTagKey), "opnsense.security_tag"},
 	}
 	for _, tc := range attrCases {
 		if tc.got != tc.want {

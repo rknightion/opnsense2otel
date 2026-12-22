@@ -36,8 +36,8 @@ promoting `opnsense.*` costs the other exporters nothing and each gets its own 1
 
 What *is* shared is the tenant's `attributes_config` list. Adding entries to it is
 additive and cannot affect another exporter's streams, but it is one list, so edits to it
-are a coordinated change. The 30 is recorded from the self-serve API rather than
-re-verified on every read; the arithmetic below has enough headroom that it does not
+are a coordinated change. The 30 is the limit Grafana documents for
+the Database configuration app; the arithmetic below has enough headroom that it does not
 turn on the exact figure.
 
 ## Naming rules
@@ -72,9 +72,10 @@ no config at all. Dropping the defaults without re-listing them removes them as 
 and breaks every existing query against the tenant - a strictly worse outcome than the
 new labels simply failing to appear.
 
-**`PUT` fully replaces the tenant `otlp_config`.** GET, merge, PUT. Never a blind partial
-write. Changes return `pending` and can take a couple of business days to become
-`applied`.
+**A change request replaces the whole tenant `otlp_config`.** In the Database configuration
+app, start from the current config (**Import into form** if it was set through the old API)
+and add to it. Never submit a partial list. Requests stay `pending` for up to two business
+days before they become `applied`.
 
 **A key's presence in `series` output is proof of promotion**, because `series` returns
 stream labels only and structured metadata cannot appear there:
@@ -104,14 +105,14 @@ cost.
 
 | Exporter | Custom resource attributes | Promoted |
 | --- | --- | --- |
-| `opnsense2otel` | `opnsense.source`, `opnsense.subsystem`, `opnsense.action`, `opnsense.device_category`, `opnsense.interface` | all five |
+| `opnsense2otel` | `opnsense.source`, `opnsense.subsystem`, `opnsense.action`, `opnsense.device_category`, `opnsense.interface`, `opnsense.security_tag` | all six, by tenant opt-in |
 | `tailscale2otel` | none | none |
 | `graph2otel` | none | none |
 
 The siblings' domain attributes are **log** attributes, so they are unindexable as they
 stand. Neither is blocked on naming; both would need the hoisting work above first.
 
-Widest stream this exporter produces carries seven label names - the five above plus
+Widest stream this exporter produces carries eight label names - the six above plus
 `service_name` and `service_instance_id` - against a per-stream limit of 15.
 
 ## Decision record

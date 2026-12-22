@@ -304,6 +304,7 @@ func selfLogRecord(record slog.Record, bound []slog.Attr, group []string) Record
 	delete(attrs, AttrAction)
 	delete(attrs, AttrDeviceCategory)
 	delete(attrs, AttrInterface)
+	delete(attrs, AttrSecurityTag)
 	attrs[AttrSubsystem] = SelfLogSubsystem
 
 	return Record{

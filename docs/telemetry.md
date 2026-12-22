@@ -36,6 +36,11 @@ Type `string`, for example `laptop`.
 Resolved OPNsense interface description.
 Type `string`, for example `LAN`.
 
+### `opnsense.security_tag`
+
+First security tag Zenarmor assigned, clamped to its category list.
+Type `string`, for example `Malware/Virus`.
+
 ### `opnsense.source`
 
 Log source name that emitted the record.

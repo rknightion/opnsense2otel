@@ -23,6 +23,9 @@ const DeviceCategoryKey = attribute.Key("opnsense.device_category")
 // InterfaceKey is opnsense.interface: Resolved OPNsense interface description.
 const InterfaceKey = attribute.Key("opnsense.interface")
 
+// SecurityTagKey is opnsense.security_tag: First security tag Zenarmor assigned, clamped to its category list.
+const SecurityTagKey = attribute.Key("opnsense.security_tag")
+
 // SourceKey is opnsense.source: Log source name that emitted the record.
 const SourceKey = attribute.Key("opnsense.source")
 

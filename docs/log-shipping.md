@@ -496,23 +496,24 @@ them, whatever the tenant config says. Cardinality discipline therefore falls ou
 | `opnsense.action` | `pass`, `block` | no - opt in below |
 | `opnsense.device_category` | `laptop`, `camera`, `iot`, `server`, … (9) | no - opt in below |
 | `opnsense.interface` | the interface *descriptions* - `LAN`, `IOT`, `MGMT` | no - opt in below |
+| `opnsense.security_tag` | `Malware/Virus`, `Phishing`, `Newly Registered Sites`, … | no - opt in below |
 
 The 26 `opnsense.subsystem` values are the syslog receiver's 22-entry
 program→subsystem map (`internal/logship/syslog/registry.go`) plus the four
 Zenarmor-only families that don't overlap it: `flow`, `tls`, `web`, `voip` (its other
 two, `dns` and `ids`, already exist in the syslog map).
 
-The last two are Zenarmor-only: they are absent on every other source's records, and
+The last three are Zenarmor-only: they are absent on every other source's records, and
 absent rather than empty, so they never pool unrelated records into one empty-valued
-stream. `opnsense.device_category` is clamped to a code-defined vocabulary before it
-reaches the resource - the receiver is a push endpoint, so an unrecognised value is a
-sender minting streams rather than data, and it folds into Zenarmor's own `other`
-bucket. `opnsense.interface` needs no clamp because it is resolved from the exporter's
-own view of the firewall's interface config: an interface the box does not have simply
+stream. `opnsense.device_category` and `opnsense.security_tag` are clamped to
+code-defined vocabularies before they reach the resource - the receiver is a push
+endpoint, so an unrecognised value is a sender minting streams rather than data, and it
+folds into `other`. `opnsense.interface` needs no clamp because it is resolved from the
+exporter's own view of the firewall's interface config: an interface the box does not have simply
 does not resolve. Note it is the interface **description** space, not the kernel device
 space (`igb0`, `ixl0`) - the two are disjoint.
 
-Each lane's own verbatim keys (`device.category`, `interface.name`) stay on the record
+Each lane's own verbatim keys (`device.category`, `interface.name`, `security_tags`) stay on the record
 untouched, so queries already written against them keep working either way.
 
 `service.name` and `service.instance.id` are indexed because they are on Loki's
@@ -556,13 +557,16 @@ limits_config:
             - opnsense.action
             - opnsense.device_category
             - opnsense.interface
+            - opnsense.security_tag
 ```
 
-On **Grafana Cloud** there is no config file, but the same `otlp_config` is settable
-per-tenant through the [OTLP config self-serve API][gc-selfserve] - `PUT` the
-`resource_attributes` block above to
-`/loki/api/v1/config/limits/otlp_config` with your Loki write token. No support ticket.
-The change is queued and can take a couple of business days to apply.
+On **Grafana Cloud** there is no config file. A stack admin sets the same mapping in the
+[Database configuration app][gc-dbcfg]: **Administration → Database configurations → Logs →
+OTLP config**. Add an **Index Label** rule that lists the attributes, then submit the change
+request. If the page shows a **Legacy configuration found** banner, select **Import into
+form** first, so the attributes you already promote stay in the list. Grafana reviews each
+request, which can take up to two business days. The `/loki/api/v1/config/limits` API that
+used to do this has been decommissioned for changes.
 
 Then the same query becomes:
 
@@ -573,8 +577,9 @@ Then the same query becomes:
 Cost: bounded, because every one of these is a closed set. The combinations are a
 product, but most never occur - a printer does not appear on the WAN, a syslog record
 has no device at all - so the real figure is far below the theoretical one: **79
-distinct streams** per instance measured over an hour on a live box with all five
-promoted. Promoting fewer costs proportionally less: 16 with the original three.
+distinct streams** per instance measured over an hour on a live box with the first five
+promoted, plus 24 combinations carrying `opnsense.security_tag` over eight days.
+Promoting fewer costs proportionally less: 16 with the original three.
 
 Promotion does **not** reduce ingest cost. Loki bills on volume, and labels only change
 what a query has to scan.
@@ -588,7 +593,7 @@ Two different limits get conflated here, and conflating them invents a scarcity 
 there. `max_label_names_per_series` (default **15**) bounds the label names on a **single
 stream** - it is per stream, so another exporter writing to the same tenant does not consume
 any of it, because its streams never carry an `opnsense_*` label. The exporter's widest stream
-carries seven. Separately, the tenant's promoted-attribute **list** is one shared list, so
+carries eight. Separately, the tenant's promoted-attribute **list** is one shared list, so
 adding entries to it is a coordinated change - but adding another exporter's attributes cannot
 affect an `opnsense_*` stream. See [OTLP attribute contract](otlp-attribute-contract.md).
 
@@ -596,7 +601,7 @@ Do **not** promote anything else. `src_ip` as a label is one stream per address:
 classic Loki cardinality footgun, and the reason the exporter keeps it out of reach.
 
 [otlp-defaults]: https://grafana.com/docs/loki/latest/send-data/otel/
-[gc-selfserve]: https://grafana.com/docs/grafana-cloud/send-data/logs/config-self-serve-api/#otlp-label-mappings
+[gc-dbcfg]: https://grafana.com/docs/grafana-cloud/platform/security-and-account-management/account-management/cloud-stacks/grafana-dbcfg-app/logs/#otlp-label-mappings
 [loki-querier]: https://grafana.com/docs/loki/latest/configure/#querier
 [loki-ingester]: https://grafana.com/docs/loki/latest/configure/#ingester
 [loki-limits]: https://grafana.com/docs/loki/latest/configure/#limits_config
@@ -741,7 +746,7 @@ above as they land.
 ### Sink throughput
 
 The OTLP sink ships one **resource partition** per wire request — a partition being
-one distinct `(source, subsystem, action, device_category, interface)` tuple in the
+one distinct `(source, subsystem, action, device_category, interface, security_tag)` tuple in the
 batch. That is what makes a partial-success rejection attributable to a single
 source, and it is not negotiable. It does mean a batch costs one round-trip per
 distinct partition, so throughput is governed by round-trips rather than by record

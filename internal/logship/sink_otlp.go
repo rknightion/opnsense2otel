@@ -45,11 +45,11 @@ import (
 // cardinality.
 //
 // It is NOT set by arithmetic over the vocabularies. The key count is the product of
-// five dimensions, but the OBSERVED product is far smaller than the theoretical one,
+// six dimensions, but the OBSERVED product is far smaller than the theoretical one,
 // because most combinations never occur — a printer does not appear on the WAN, a
 // syslog record has no device at all. So the number is anchored to measurement: 79
-// distinct keys over an hour on the live box (#473), pinned as
-// observedResourceCombos, and the cap is 3x that. The headroom absorbs normal churn
+// distinct keys over an hour on the live box (#473) plus 24 that carry a security tag
+// over eight days, pinned as observedResourceCombos, and the cap is just over 3x that. The headroom absorbs normal churn
 // — a new VLAN, a device category Zenarmor has not classified before — without
 // walking into the degrade path.
 //
@@ -58,7 +58,7 @@ import (
 // attributes at all. So a cap set too low does not merely fail to add the two new
 // labels, it destroys the three that already work. Raising this alongside a new key
 // is not optional; TestOTLPSink_ResourceKeyBudgetHasHeadroomOverObserved enforces it.
-const maxLogResources = 256
+const maxLogResources = 320
 
 // otlpMaxRequestBytes is the serialized-request ceiling we PIN on the HTTP exporter
 // rather than inheriting (#506). It is the SDK's own current default
@@ -188,7 +188,7 @@ type otlpSink struct {
 // resourceKey identifies one OTLP resource. Every field is a closed set — see
 // AttrSubsystem, AttrAction and shape_attrs.go for what "closed" rests on in each
 // case. Adding a field multiplies the key count against maxLogResources.
-type resourceKey struct{ source, subsystem, action, deviceCategory, iface string }
+type resourceKey struct{ source, subsystem, action, deviceCategory, iface, securityTag string }
 
 type resourceLogger struct {
 	provider *sdklog.LoggerProvider
@@ -337,6 +337,7 @@ func (s *otlpSink) Emit(ctx context.Context, batch []Entry) SinkResult {
 			action:         e.Record.Attributes[AttrAction],
 			deviceCategory: e.Record.Attributes[AttrDeviceCategory],
 			iface:          e.Record.Attributes[AttrInterface],
+			securityTag:    e.Record.Attributes[AttrSecurityTag],
 		})
 		if err != nil {
 			// Building the resource failed locally — nothing reached the wire, so this
@@ -464,7 +465,7 @@ func (s *otlpSink) Emit(ctx context.Context, batch []Entry) SinkResult {
 				// `device.category`, `interface.name` — are a different key space and are
 				// deliberately left alone, so queries against them keep working.
 				if k == AttrSubsystem || k == attrSource || k == AttrAction ||
-					k == AttrDeviceCategory || k == AttrInterface {
+					k == AttrDeviceCategory || k == AttrInterface || k == AttrSecurityTag {
 					continue
 				}
 				r.AddAttributes(attribute.String(k, v))
@@ -540,7 +541,10 @@ func sortResourceKeys(keys []resourceKey) {
 		if a.deviceCategory != b.deviceCategory {
 			return a.deviceCategory < b.deviceCategory
 		}
-		return a.iface < b.iface
+		if a.iface != b.iface {
+			return a.iface < b.iface
+		}
+		return a.securityTag < b.securityTag
 	})
 }
 
@@ -653,7 +657,7 @@ func (s *otlpSink) loggerFor(ctx context.Context, key resourceKey) (*resourceLog
 		}
 	}
 
-	attrs := make([]attribute.KeyValue, 0, len(s.base)+5)
+	attrs := make([]attribute.KeyValue, 0, len(s.base)+6)
 	attrs = append(attrs, s.base...)
 	if key.source != "" {
 		attrs = append(attrs, semconv.SourceKey.String(key.source))
@@ -661,7 +665,7 @@ func (s *otlpSink) loggerFor(ctx context.Context, key resourceKey) (*resourceLog
 	if key.subsystem != "" {
 		attrs = append(attrs, semconv.SubsystemKey.String(key.subsystem))
 	}
-	// Only when set, for all three below: an absent value must stay ABSENT rather
+	// Only when set, for all four below: an absent value must stay ABSENT rather
 	// than become opnsense.action="" / opnsense.interface="". An empty string reads
 	// as a real value in LogQL, so present-and-empty is a lie — an unknown firewall
 	// disposition would match {opnsense_action=""} as if it were a classification,
@@ -675,6 +679,9 @@ func (s *otlpSink) loggerFor(ctx context.Context, key resourceKey) (*resourceLog
 	}
 	if key.iface != "" {
 		attrs = append(attrs, semconv.InterfaceKey.String(key.iface))
+	}
+	if key.securityTag != "" {
+		attrs = append(attrs, semconv.SecurityTagKey.String(key.securityTag))
 	}
 	res, err := resource.New(ctx, resource.WithAttributes(attrs...))
 	if err != nil {

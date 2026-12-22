@@ -26,6 +26,11 @@ groups:
         stability: development
         brief: "Resolved OPNsense interface description."
         examples: ["LAN"]
+      - id: opnsense.security_tag
+        type: string
+        stability: development
+        brief: "First security tag Zenarmor assigned, clamped to its category list."
+        examples: ["Malware/Virus"]
       - id: opnsense.source
         type: string
         stability: development

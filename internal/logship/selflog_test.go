@@ -350,3 +350,22 @@ func TestStartRejectsSelfLogsWithStdout(t *testing.T) {
 		t.Fatalf("Start error = %v, want sink dependency", err)
 	}
 }
+
+// A process logger must not be able to mint resource partitions: every hoisted key it
+// passes is stripped, and the subsystem is always the fixed self-log one.
+func TestSelfLogRecordStripsHoistedKeys(t *testing.T) {
+	record := slog.NewRecord(time.Unix(0, 0), slog.LevelInfo, "m", 0)
+	hoisted := []string{attrSource, AttrAction, AttrDeviceCategory, AttrInterface, AttrSecurityTag}
+	for _, key := range append(hoisted, AttrSubsystem) {
+		record.AddAttrs(slog.String(key, "spoofed"))
+	}
+	got := selfLogRecord(record, nil, nil).Attributes
+	for _, key := range hoisted {
+		if v, present := got[key]; present {
+			t.Errorf("%s = %q survived on a self-log record", key, v)
+		}
+	}
+	if got[AttrSubsystem] != SelfLogSubsystem {
+		t.Errorf("%s = %q, want %q", AttrSubsystem, got[AttrSubsystem], SelfLogSubsystem)
+	}
+}
