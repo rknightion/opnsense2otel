@@ -242,6 +242,63 @@ func resolveInstanceLabel(explicit, addr string, useHostname bool, lookup func()
 	return hostname, nil
 }
 
+// collectorSwitchOptions turns the resolved switches into collector options and
+// logs them. Every switch comes from its description in options.CollectorFlags;
+// only the detail switches need an option of their own, listed here because
+// internal/options cannot import internal/collector.
+func collectorSwitchOptions(sw options.CollectorsDisableSwitch, logger *slog.Logger) []collector.Option {
+	detail := map[string]collector.Option{
+		"exporter.enable-arp-details":              collector.WithArpDetails(),
+		"exporter.enable-ndp-details":              collector.WithNdpDetails(),
+		"exporter.enable-ipsec-lease-details":      collector.WithIPsecLeaseDetails(),
+		"exporter.enable-unbound-infra":            collector.WithUnboundInfra(),
+		"exporter.enable-unbound-qstats":           collector.WithUnboundQStats(),
+		"exporter.enable-openvpn-details":          collector.WithOpenVPNDetails(),
+		"exporter.enable-firewall-nat-counts":      collector.WithFirewallNATCounts(),
+		"exporter.enable-firmware-package-details": collector.WithFirmwarePackageDetails(),
+		"exporter.enable-dnsmasq-details":          collector.WithDnsmasqDetails(),
+		"exporter.enable-firewall-rules-details":   collector.WithFirewallRulesDetails(),
+		"exporter.enable-kea-details":              collector.WithKeaDetails(),
+		"exporter.disable-netisr-percpu":           collector.WithoutNetisrPerCPU(),
+		"exporter.enable-dhcpv4-details":           collector.WithDhcpv4Details(),
+		"exporter.enable-tailscale-peer-details":   collector.WithTailscalePeerDetails(),
+		"exporter.enable-alias-details":            collector.WithAliasDetails(),
+		"exporter.enable-frr-routes":               collector.WithFRRRoutesEnabled(),
+		"exporter.enable-dhcpv6-details":           collector.WithDhcpv6Details(),
+		"exporter.enable-ids-alerts":               collector.WithIDSAlerts(*options.IDSAlertLookback),
+		"exporter.enable-netbird-details":          collector.WithNetbirdPeerDetails(),
+	}
+
+	var opts []collector.Option
+	for _, f := range options.CollectorFlags {
+		on := *f.Field(&sw)
+		message := f.OffLog
+		if on {
+			message = f.OnLog
+		}
+		if message != "" {
+			logger.Info(message)
+		}
+		switch {
+		case !f.Detail:
+			if !on {
+				opts = append(opts, collector.Without(f.Subsystem))
+			}
+		case on == f.OptIn():
+			// A detail switch changes its collector only when it departs from its default.
+			opts = append(opts, detail[f.Flag])
+		}
+	}
+	if sw.IDSAlerts {
+		logger.Info("ids recent-alerts enabled", "lookback", options.IDSAlertLookback.String())
+	}
+	// Not a collector switch of its own: it only applies to a running interfaces collector.
+	if sw.Interfaces && sw.InterfaceIPv6States {
+		opts = append(opts, collector.WithInterfaceIPv6States())
+	}
+	return opts
+}
+
 // collectorNames returns the name of every registered collector (enabled or
 // not), so the web UI can show which collectors are disabled/skipped.
 func collectorNames() []string {
@@ -816,48 +873,7 @@ func main() {
 		collector.WithStatusTracker(statusTracker),
 	}
 
-	if !collectorsSwitches.Unbound {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutUnboundCollector())
-		logger.Info("unbound collector disabled")
-	}
-	if !collectorsSwitches.Wireguard {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutWireguardCollector())
-		logger.Info("wireguard collector disabled")
-	}
-	if !collectorsSwitches.IPsec {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutIPsecCollector())
-		logger.Info("ipsec collector disabled")
-	}
-	if collectorsSwitches.IPsecLeaseDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithIPsecLeaseDetails())
-		logger.Info("ipsec per-lease details enabled")
-	}
-	if !collectorsSwitches.Cron {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCronCollector())
-		logger.Info("cron collector disabled")
-	}
-	if !collectorsSwitches.ARP {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutArpTableCollector())
-		logger.Info("arp collector disabled")
-	}
-	if !collectorsSwitches.Interfaces {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutInterfacesCollector())
-		logger.Info("interfaces collector disabled")
-	} else if collectorsSwitches.InterfaceIPv6States {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithInterfaceIPv6States())
-	}
-	if !collectorsSwitches.Protocol {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutProtocolCollector())
-		logger.Info("protocol collector disabled")
-	}
-	if !collectorsSwitches.Services {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutServicesCollector())
-		logger.Info("services collector disabled")
-	}
-	if !collectorsSwitches.LogEvents {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutLogEventsCollector())
-		logger.Info("log_events collector disabled")
-	}
+	collectorOptionFuncs = append(collectorOptionFuncs, collectorSwitchOptions(collectorsSwitches, logger)...)
 	// Flow rollups (#346). SIZED HERE, before collector.New and therefore before
 	// StartPolling launches a poller per collector. ConfigureFlow is safe to call at
 	// any time — it retunes under the accumulator's own mutex rather than replacing
@@ -874,10 +890,7 @@ func main() {
 	// Built once here so both see the same answers; nil (and a safe no-op) when flow is
 	// off or --flow.dns-cache.size=0.
 	var flowDNSCache *flow.DNSCache
-	if !collectorsSwitches.Flow {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFlowCollector())
-		logger.Info("flow collector disabled")
-	} else if flowCfg.Enabled {
+	if collectorsSwitches.Flow && flowCfg.Enabled {
 		collector.ConfigureFlow(flowCfg.TopN, flowCfg.MaxKeys)
 		logger.Info("flow rollups enabled", "top_n", flowCfg.TopN, "max_keys", flowCfg.MaxKeys)
 
@@ -967,371 +980,6 @@ func main() {
 					"window", flowCfg.CorrelateWindow)
 			}
 		}
-	}
-	if !collectorsSwitches.Firewall {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFirewallCollector())
-		logger.Info("firewall collector disabled")
-	}
-	if collectorsSwitches.FirewallNATCounts {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithFirewallNATCounts())
-		logger.Info("firewall NAT rule inventory counts enabled")
-	}
-	if !collectorsSwitches.FirewallRules {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFirewallRulesCollector())
-		logger.Info("firewall rules collector disabled")
-	}
-	if !collectorsSwitches.Firmware {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFirmwareCollector())
-		logger.Info("firmware collector disabled")
-	}
-	if collectorsSwitches.FirmwarePackageDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithFirmwarePackageDetails())
-		logger.Info("firmware per-package details enabled")
-	}
-	if !collectorsSwitches.OpenVPN {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutOpenVPNCollector())
-		logger.Info("openvpn collector disabled")
-	}
-	if !collectorsSwitches.Gateways {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutGatewaysCollector())
-		logger.Info("gateways collector disabled")
-	}
-	if !collectorsSwitches.GatewayGroups {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutGatewayGroupsCollector())
-		logger.Info("gateway groups collector disabled")
-	}
-	if !collectorsSwitches.FirewallMigration {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFirewallMigrationCollector())
-		logger.Info("firewall migration collector disabled")
-	}
-	if collectorsSwitches.OpenVPNDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithOpenVPNDetails())
-		logger.Info("openvpn per-session details enabled")
-	}
-	if collectorsSwitches.UnboundInfra {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithUnboundInfra())
-		logger.Info("unbound per-upstream infra cache metrics enabled")
-	}
-	if collectorsSwitches.UnboundQStats {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithUnboundQStats())
-		logger.Info("unbound DNSBL query-stats totals and blocklist size metrics enabled")
-	}
-	if !collectorsSwitches.Dnsmasq {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutDnsmasqCollector())
-		logger.Info("dnsmasq collector disabled")
-	}
-	if !collectorsSwitches.System {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSystemCollector())
-		logger.Info("system collector disabled")
-	}
-	if !collectorsSwitches.Temperature {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutTemperatureCollector())
-		logger.Info("temperature collector disabled")
-	}
-	if !collectorsSwitches.Mbuf {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutMbufCollector())
-		logger.Info("mbuf collector disabled")
-	}
-	if !collectorsSwitches.KernelMemory {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutKernelMemoryCollector())
-		logger.Info("kernel memory collector disabled")
-	}
-	if !collectorsSwitches.NTP {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNTPCollector())
-		logger.Info("ntp collector disabled")
-	}
-	if !collectorsSwitches.Certificates {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCertificatesCollector())
-		logger.Info("certificates collector disabled")
-	}
-	if collectorsSwitches.DnsmasqDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithDnsmasqDetails())
-		logger.Info("dnsmasq per-lease details enabled")
-	}
-	if !collectorsSwitches.CARP {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCARPCollector())
-		logger.Info("carp collector disabled")
-	}
-	if !collectorsSwitches.Activity {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutActivityCollector())
-		logger.Info("activity collector disabled")
-	}
-	if !collectorsSwitches.CPU {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCPUCollector())
-		logger.Info("cpu collector disabled")
-	}
-	if !collectorsSwitches.Kea {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutKeaCollector())
-		logger.Info("kea collector disabled")
-	}
-	if collectorsSwitches.KeaDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithKeaDetails())
-		logger.Info("kea per-lease details enabled")
-	}
-	if collectorsSwitches.FirewallRulesDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithFirewallRulesDetails())
-		logger.Info("firewall rules per-rule details enabled")
-	}
-	if !collectorsSwitches.NetworkDiagnostics {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNetworkDiagnosticsCollector())
-	} else {
-		logger.Info("network diagnostics collector enabled")
-	}
-	if !collectorsSwitches.NetisrPerCPU {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNetisrPerCPU())
-		logger.Info("netisr per-CPU series disabled")
-	}
-	if !collectorsSwitches.Netflow {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNetflowCollector())
-	} else {
-		logger.Info("netflow collector enabled")
-	}
-	if !collectorsSwitches.Pftop {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutPftopCollector())
-	} else {
-		logger.Info("pftop collector enabled")
-	}
-	if !collectorsSwitches.PFStats {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutPFStatsCollector())
-		logger.Info("pf stats collector disabled")
-	}
-	if !collectorsSwitches.NDP {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNDPCollector())
-		logger.Info("ndp collector disabled")
-	}
-	if !collectorsSwitches.Dhcpv4 {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutDhcpv4Collector())
-		logger.Info("dhcpv4 collector disabled")
-	}
-	if collectorsSwitches.Dhcpv4Details {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithDhcpv4Details())
-		logger.Info("dhcpv4 per-lease details enabled")
-	}
-	if !collectorsSwitches.ACME {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutACMECollector())
-		logger.Info("acme collector disabled")
-	}
-	if !collectorsSwitches.SMART {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSMARTCollector())
-		logger.Info("smart collector disabled (opt-in via --exporter.enable-smart)")
-	}
-	if !collectorsSwitches.Tor {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutTorCollector())
-		logger.Info("tor collector disabled (opt-in via --exporter.enable-tor)")
-	} else {
-		logger.Info("tor collector enabled")
-	}
-	if !collectorsSwitches.DynDNS {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutDynDNSCollector())
-		logger.Info("dyndns collector disabled")
-	}
-	if !collectorsSwitches.Syslog {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSyslogCollector())
-		logger.Info("syslog collector disabled")
-	}
-	if !collectorsSwitches.QFeeds {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutQFeedsCollector())
-		logger.Info("qfeeds collector disabled")
-	}
-	if !collectorsSwitches.Tailscale {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutTailscaleCollector())
-		logger.Info("tailscale collector disabled")
-	}
-	if collectorsSwitches.TailscalePeerDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithTailscalePeerDetails())
-		logger.Info("tailscale per-peer details enabled")
-	}
-	if !collectorsSwitches.Alias {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutAliasCollector())
-		logger.Info("alias collector disabled")
-	}
-	if collectorsSwitches.AliasDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithAliasDetails())
-		logger.Info("alias per-table details enabled")
-	}
-	if !collectorsSwitches.HAProxy {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutHAProxyCollector())
-		logger.Info("haproxy collector disabled")
-	}
-	if !collectorsSwitches.Nginx {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNginxCollector())
-		logger.Info("nginx collector disabled")
-	}
-	if !collectorsSwitches.FRR {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFRRCollector())
-		logger.Info("frr collector disabled")
-	}
-	if collectorsSwitches.FRRRoutes {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithFRRRoutesEnabled())
-		logger.Info("frr routing-state volume gauges enabled")
-	}
-	if !collectorsSwitches.Monit {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutMonitCollector())
-		logger.Info("monit collector disabled")
-	}
-	if !collectorsSwitches.CrowdSec {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCrowdSecCollector())
-		logger.Info("crowdsec collector disabled")
-	}
-	if !collectorsSwitches.NUT {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNUTCollector())
-		logger.Info("nut collector disabled")
-	}
-	if !collectorsSwitches.Apcupsd {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutApcupsdCollector())
-		logger.Info("apcupsd collector disabled")
-	}
-	if !collectorsSwitches.CaptivePortal {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCaptivePortalCollector())
-		logger.Info("captiveportal collector disabled")
-	}
-	if !collectorsSwitches.TrafficShaper {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutTrafficShaperCollector())
-		logger.Info("trafficshaper collector disabled")
-	}
-	if !collectorsSwitches.Hasync {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutHasyncCollector())
-		logger.Info("hasync collector disabled (opt-in via --exporter.enable-hasync)")
-	}
-	if !collectorsSwitches.Chrony {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutChronyCollector())
-		logger.Info("chrony collector disabled")
-	}
-	if !collectorsSwitches.Dhcpv6 {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutDhcpv6Collector())
-		logger.Info("dhcpv6 collector disabled")
-	}
-	if collectorsSwitches.Dhcpv6Details {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithDhcpv6Details())
-		logger.Info("dhcpv6 per-lease details enabled")
-	}
-	if collectorsSwitches.ArpDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithArpDetails())
-		logger.Info("arp per-entry details enabled")
-	}
-	if collectorsSwitches.NdpDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithNdpDetails())
-		logger.Info("ndp per-entry details enabled")
-	}
-	if !collectorsSwitches.BPF {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutBPFCollector())
-		logger.Info("bpf collector disabled")
-	}
-	if !collectorsSwitches.Backup {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutBackupCollector())
-		logger.Info("backup collector disabled")
-	}
-	if !collectorsSwitches.Snapshots {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSnapshotsCollector())
-		logger.Info("snapshots collector disabled")
-	}
-	if !collectorsSwitches.ClamAV {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutClamAVCollector())
-		logger.Info("clamav collector disabled")
-	}
-	if !collectorsSwitches.IDS {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutIDSCollector())
-		logger.Info("ids collector disabled")
-	}
-	if collectorsSwitches.IDSAlerts {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithIDSAlerts(*options.IDSAlertLookback))
-		logger.Info("ids recent-alerts enabled", "lookback", options.IDSAlertLookback.String())
-	}
-	if !collectorsSwitches.LLDPD {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutLLDPCollector())
-		logger.Info("lldpd collector disabled")
-	}
-	if !collectorsSwitches.Hardware {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutHardwareCollector())
-		logger.Info("hardware collector disabled")
-	}
-	if !collectorsSwitches.Vnstat {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutVnstatCollector())
-		logger.Info("vnstat collector disabled (opt-in via --exporter.enable-vnstat)")
-	}
-	if !collectorsSwitches.Netbird {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNetbirdCollector())
-		logger.Info("netbird collector disabled")
-	}
-	if collectorsSwitches.NetbirdDetails {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithNetbirdPeerDetails())
-		logger.Info("netbird per-peer details enabled")
-	}
-	if !collectorsSwitches.Beats {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutBeatsCollector())
-		logger.Info("beats collector disabled")
-	}
-	if !collectorsSwitches.Collectd {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutCollectdCollector())
-		logger.Info("collectd collector disabled")
-	}
-	if !collectorsSwitches.MuninNode {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutMuninNodeCollector())
-		logger.Info("munin-node collector disabled")
-	}
-	if !collectorsSwitches.NetSNMP {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNetSNMPCollector())
-		logger.Info("net-snmp collector disabled")
-	}
-	if !collectorsSwitches.Netdata {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNetdataCollector())
-		logger.Info("netdata collector disabled")
-	}
-	if !collectorsSwitches.NodeExporter {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNodeExporterCollector())
-		logger.Info("node-exporter collector disabled")
-	}
-	if !collectorsSwitches.NRPE {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutNRPECollector())
-		logger.Info("nrpe collector disabled")
-	}
-	if !collectorsSwitches.PuppetAgent {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutPuppetAgentCollector())
-		logger.Info("puppet-agent collector disabled")
-	}
-	if !collectorsSwitches.QemuGuestAgent {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutQemuGuestAgentCollector())
-		logger.Info("qemu-guest-agent collector disabled")
-	}
-	if !collectorsSwitches.Telegraf {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutTelegrafCollector())
-		logger.Info("telegraf collector disabled")
-	}
-	if !collectorsSwitches.WazuhAgent {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutWazuhAgentCollector())
-		logger.Info("wazuh-agent collector disabled")
-	}
-	if !collectorsSwitches.ZabbixAgent {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutZabbixAgentCollector())
-		logger.Info("zabbix-agent collector disabled")
-	}
-	if !collectorsSwitches.ZabbixProxy {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutZabbixProxyCollector())
-		logger.Info("zabbix-proxy collector disabled")
-	}
-	if !collectorsSwitches.ZeroTier {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutZeroTierCollector())
-		logger.Info("zerotier collector disabled")
-	}
-	if !collectorsSwitches.Auth {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutAuthCollector())
-		logger.Info("auth collector disabled")
-	}
-	if !collectorsSwitches.HostDiscovery {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutHostDiscoveryCollector())
-		logger.Info("hostdiscovery collector disabled")
-	}
-	if !collectorsSwitches.Relayd {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutRelaydCollector())
-		logger.Info("relayd collector disabled")
-	}
-	if !collectorsSwitches.Siproxd {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSiproxdCollector())
-		logger.Info("siproxd collector disabled")
-	}
-	if !collectorsSwitches.FeatureAvailability {
-		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutFeatureAvailabilityCollector())
-		logger.Info("feature-availability collector disabled")
 	}
 	// The feature-availability collector's "enabled" and observed-route inputs are
 	// wired inside collector.New, from collectorStates and the Collector's own

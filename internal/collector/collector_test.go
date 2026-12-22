@@ -38,22 +38,22 @@ func TestCollector(t *testing.T) {
 	}
 
 	collectOpts := []Option{
-		WithoutArpTableCollector(),
-		WithoutCronCollector(),
-		WithoutUnboundCollector(),
-		WithoutWireguardCollector(),
-		WithoutFirewallCollector(),
-		WithoutFirewallRulesCollector(),
-		WithoutDnsmasqCollector(),
-		WithoutSystemCollector(),
-		WithoutIPsecCollector(),
-		WithoutOpenVPNCollector(),
-		WithoutFirmwareCollector(),
-		WithoutTemperatureCollector(),
-		WithoutMbufCollector(),
-		WithoutNTPCollector(),
-		WithoutCertificatesCollector(),
-		WithoutNetworkDiagnosticsCollector(),
+		Without(ArpTableSubsystem),
+		Without(CronTableSubsystem),
+		Without(UnboundDNSSubsystem),
+		Without(WireguardSubsystem),
+		Without(FirewallSubsystem),
+		Without(FirewallRulesSubsystem),
+		Without(DnsmasqSubsystem),
+		Without(SystemSubsystem),
+		Without(IPsecSubsystem),
+		Without(OpenVPNSubsystem),
+		Without(FirmwareSubsystem),
+		Without(TemperatureSubsystem),
+		Without(MbufSubsystem),
+		Without(NTPSubsystem),
+		Without(CertificatesSubsystem),
+		Without(NetworkDiagSubsystem),
 	}
 
 	collector, err := New(&client, promslog.NewNopLogger(), "test", collectOpts...)
@@ -287,7 +287,7 @@ func TestWithoutGatewaysCollector(t *testing.T) {
 		collectors: []CollectorInstance{gc},
 	}
 
-	opt := WithoutGatewaysCollector()
+	opt := Without(GatewaysSubsystem)
 	if err := opt(c); err != nil {
 		t.Fatalf("expected no error applying option, got %v", err)
 	}
@@ -673,7 +673,7 @@ func TestWithoutInterfacesProtocolServices(t *testing.T) {
 		t.Fatalf("client: %v", err)
 	}
 	c, err := New(&client, promslog.NewNopLogger(), "test",
-		WithoutInterfacesCollector(), WithoutProtocolCollector(), WithoutServicesCollector())
+		Without(InterfacesSubsystem), Without(ProtocolSubsystem), Without(ServicesSubsystem))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

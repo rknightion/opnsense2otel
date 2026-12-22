@@ -1,6 +1,6 @@
 # Adding a collector
 
-The registration contract is the nine steps below. Most steps have a unit test that fails when
+The registration contract is the eight steps below. Most steps have a unit test that fails when
 skipped, so a partial job fails loudly rather than shipping a dead flag; the two that do not are
 marked.
 
@@ -30,15 +30,14 @@ marked.
    (`opnsense/capture_requests.go`). These feed the on-demand live-box schema canary (`cmd/apidrift`,
    `.github/workflows/live-canary.yml`). Golden schemas are structure-only, key paths and JSON types:
    never commit response values.
-7. Add a `<Subsystem>Subsystem` const and a `Without<Subsystem>Collector()` option in
-   `internal/collector/collector.go`, plus the display name in `SubsystemDisplayNames`.
-8. Add the flag, the `CollectorsDisableSwitch` field, the switch entry and the `CollectorFlags`
-   binding in `internal/options/collectors.go`. Use `exporter.disable-*` (default-on) for
-   low-cardinality collectors; reserve `exporter.enable-*` (default-off) for collectors with extra
-   per-scrape API cost or high cardinality.
-9. Wire it in `main.go` (`if !collectorsSwitches.<X> { ... WithoutXCollector() }`).
-   `TestEveryDisableSwitchWiredInMain` reflects every switch field against `main.go`, so a documented
-   flag cannot silently be a no-op.
+7. Add a `<Subsystem>Subsystem` const in `internal/collector/collector.go`, plus the display name in
+   `SubsystemDisplayNames`.
+8. In `internal/options/collectors.go`, add the `CollectorsDisableSwitch` field and one
+   `CollectorFlags` entry. The flag, its env var and the wiring in `main.go` come from that entry.
+   Use `exporter.disable-*` (default-on) for low-cardinality collectors; reserve `exporter.enable-*`
+   (default-off) for collectors with extra per-scrape API cost or high cardinality. A detail flag
+   sets `Detail: true` and also needs its option in `collectorSwitchOptions` in `main.go`.
+   `TestEveryDisableSwitchWiredInMain` fails if any switch field changes nothing.
 
 ## Two 404 lists, two different questions
 

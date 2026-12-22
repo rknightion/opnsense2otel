@@ -156,7 +156,7 @@ script. Failed or bounded-out scans omit counts and publish collection health, n
 ## Deeper references
 
 - `reference/adding-a-collector.md` - read before adding a collector, a `Fetch*` method or a new
-  OPNsense endpoint. Holds the nine-step registration contract and the two 404 caching rules.
+  OPNsense endpoint. Holds the eight-step registration contract and the two 404 caching rules.
 - `reference/canary-triage.md` - read before acting on a `cmd/apidrift` finding or editing
   `opnsense/testdata/schemas/exemptions.json`.
 - `grafana/tabs/AUTHORING.md` and `grafana/README.md` - read before adding dashboard panels or

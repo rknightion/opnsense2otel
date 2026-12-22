@@ -153,17 +153,15 @@ For a plugin-gated GET or POST, add its endpoint to `NegativeCacheable404Endpoin
 
 Add the response struct to `schemaRegistry` in `opnsense/schema_registry.go` and run `just schemas`; `TestSchemaRegistryComplete` checks coverage. POST endpoints also need a request body in `captureRequests` in `opnsense/capture_requests.go`. These feed the on-demand, dispatch-only live schema canary. Golden schemas contain structure only, never response values.
 
-## Step 7: Add the subsystem and option
+## Step 7: Add the subsystem
 
-Add the subsystem constant, `Without<Subsystem>Collector()` option and `SubsystemDisplayNames` entry in `internal/collector/collector.go`. Temperature's corresponding entries are in that file. `TestSubsystemDisplayNamesComplete` checks display-name coverage; `TestEveryCollectorHasDisableSwitch` checks registered collectors against switches.
+Add the subsystem constant and its `SubsystemDisplayNames` entry in `internal/collector/collector.go`. Temperature's corresponding entries are in that file. `TestSubsystemDisplayNamesComplete` checks display-name coverage.
 
-## Step 8: Add the switch
+## Step 8: Describe the switch
 
-Add the flag, `CollectorsDisableSwitch` field, switch entry and `CollectorFlags` binding in `internal/options/collectors.go`. Use a default-on disable flag for low-cardinality collectors; reserve a default-off enable flag for extra API cost or high cardinality. `TestCollectorFlagsCoverAllSwitchFlags` and `TestEveryCollectorHasDisableSwitch` check the bindings.
+In `internal/options/collectors.go`, add a `CollectorsDisableSwitch` field and one `CollectorFlags` entry: flag name, subsystem, help text, the field it sets and the startup log message. The flag, its environment variable and the wiring in `main.go` come from that entry. Use a default-on disable flag for low-cardinality collectors; reserve a default-off enable flag for extra API cost or high cardinality. `TestCollectorFlagsCoverAllSwitchFlags`, `TestEveryCollectorHasDisableSwitch` and `TestEveryDisableSwitchWiredInMain` check the entry.
 
-## Step 9: Wire the switch
-
-Wire the switch in `main.go` to the collector's `Without` option. `TestEveryDisableSwitchWiredInMain` checks that switch fields are wired.
+A flag that adds detail to a collector also sets `Detail: true` and needs its option in `collectorSwitchOptions` in `main.go`.
 
 ## Two 404 lists
 

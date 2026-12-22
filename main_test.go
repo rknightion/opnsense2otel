@@ -14,13 +14,16 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/alecthomas/kingpin/v2"
+	"github.com/rknightion/opnsense2otel/v5/internal/collector"
 	"github.com/rknightion/opnsense2otel/v5/internal/options"
+	"github.com/rknightion/opnsense2otel/v5/opnsense"
 )
 
 func quietLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
@@ -145,54 +148,73 @@ func astExprName(expr ast.Expr) string {
 	return fmt.Sprintf("%T", expr)
 }
 
-// TestEveryDisableSwitchWiredInMain guards the fourth "Adding a New Collector" step that
-// no other test covered (#153): each CollectorsDisableSwitch struct field must be
-// referenced as `collectorsSwitches.<Field>` in main.go, otherwise the documented
-// --exporter.disable-*/--exporter.enable-* flag is generated but silently does nothing at
-// runtime (the collector self-registers via init() and would never be gated). It parses
-// main.go's AST for the references and diffs them against the reflected struct fields in
-// both directions — a field with no reference (unwired flag), and a reference to a field
-// that no longer exists (stale block left after a rename/removal).
+// TestEveryDisableSwitchWiredInMain guards against a switch that is documented but
+// does nothing (#153): flipping any one CollectorsDisableSwitch field away from a
+// fully enabled, no-detail baseline must change the options main hands the
+// collector, and switching a whole collector off must remove exactly that one.
 func TestEveryDisableSwitchWiredInMain(t *testing.T) {
-	structFields := map[string]bool{}
-	st := reflect.TypeOf(options.CollectorsDisableSwitch{})
-	for i := 0; i < st.NumField(); i++ {
-		structFields[st.Field(i).Name] = true
+	logger := quietLogger()
+	baseline := options.CollectorsDisableSwitch{}
+	owners := map[string]int{}
+	for _, f := range options.CollectorFlags {
+		// Default position of each switch: collectors on, details at their default.
+		*f.Field(&baseline) = !f.Detail || !f.OptIn()
 	}
-	if len(structFields) == 0 {
-		t.Fatal("CollectorsDisableSwitch has no fields — reflection failed")
+	enabled := func(sw options.CollectorsDisableSwitch) []string {
+		t.Helper()
+		c, err := collector.New(&opnsense.Client{}, logger, "test", collectorSwitchOptions(sw, logger)...)
+		if err != nil {
+			t.Fatalf("collector.New: %v", err)
+		}
+		return c.EnabledCollectorNames()
+	}
+	all := enabled(baseline)
+	base := len(collectorSwitchOptions(baseline, logger))
+
+	for _, f := range options.CollectorFlags {
+		sw := baseline
+		field := f.Field(&sw)
+		*field = !*field
+		v := reflect.ValueOf(sw)
+		for i := range v.NumField() {
+			if v.Field(i).Bool() != reflect.ValueOf(baseline).Field(i).Bool() {
+				owners[v.Type().Field(i).Name]++
+			}
+		}
+		opts := collectorSwitchOptions(sw, logger)
+		if len(opts) != base+1 {
+			t.Errorf("--%s: got %d options, want %d", f.Flag, len(opts), base+1)
+			continue
+		}
+		for _, opt := range opts {
+			if opt == nil {
+				t.Fatalf("--%s: no option for this detail switch", f.Flag)
+			}
+		}
+		want := all
+		if !f.Detail {
+			want = slices.DeleteFunc(slices.Clone(all), func(name string) bool { return name == f.Subsystem })
+			if len(want) != len(all)-1 {
+				t.Errorf("--%s: subsystem %q is not a registered collector", f.Flag, f.Subsystem)
+			}
+		}
+		if got := enabled(sw); !slices.Equal(got, want) {
+			t.Errorf("--%s: enabled collectors = %v, want %v", f.Flag, got, want)
+		}
 	}
 
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "main.go", nil, 0)
-	if err != nil {
-		t.Fatalf("parse main.go: %v", err)
+	// The one switch without a CollectorFlag of its own.
+	ipv6 := baseline
+	ipv6.InterfaceIPv6States = true
+	if got := len(collectorSwitchOptions(ipv6, logger)); got != base+1 {
+		t.Errorf("InterfaceIPv6States: got %d options, want %d", got, base+1)
 	}
-	referenced := map[string]bool{}
-	ast.Inspect(file, func(n ast.Node) bool {
-		sel, ok := n.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		if x, ok := sel.X.(*ast.Ident); ok && x.Name == "collectorsSwitches" {
-			referenced[sel.Sel.Name] = true
-		}
-		return true
-	})
-	if len(referenced) == 0 {
-		t.Fatal("no collectorsSwitches.<Field> references found in main.go — variable renamed?")
-	}
+	owners["InterfaceIPv6States"]++
 
-	// Forward drift: a struct field (documented flag) with no wiring in main.go is a no-op.
-	for field := range structFields {
-		if !referenced[field] {
-			t.Errorf("CollectorsDisableSwitch.%s is not wired in main.go: its --exporter.* flag would be documented but do nothing", field)
-		}
-	}
-	// Reverse drift: main.go references a field no longer on the struct (stale wiring).
-	for field := range referenced {
-		if !structFields[field] {
-			t.Errorf("main.go references collectorsSwitches.%s, which is not a CollectorsDisableSwitch field (stale wiring)", field)
+	st := reflect.TypeOf(baseline)
+	for i := range st.NumField() {
+		if name := st.Field(i).Name; owners[name] != 1 {
+			t.Errorf("CollectorsDisableSwitch.%s is set by %d switches, want 1", name, owners[name])
 		}
 	}
 }
