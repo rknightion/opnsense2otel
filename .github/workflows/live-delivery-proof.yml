@@ -34,6 +34,27 @@ jobs:
       - uses: rknightion/.github/.github/actions/setup-uv@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
       - run: uv sync --locked
 
+      # The testbed's tailnet identity cannot reach OpenBao, so this step joins with the shared CI
+      # identity first and the next one leaves the tailnet again. Nothing can revoke the token
+      # after that: it expires with its OpenBao login, 25 minutes after this step.
+      - name: Lease a Grafana token
+        uses: rknightion/.github/.github/actions/bao-grafana@4f7641dbb00320b5766144e777a444e2909ec022 # v1.62.0
+        with:
+          role: grafana-opnsense2otel-delivery
+          grafana-role: ci-opnsense2otel-delivery
+          env-name: GRAFANA_CAP_TOKEN
+          telemetry: "true"
+          bao-addr: ${{ secrets.BAO_ADDR }}
+          tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
+          tailscale-audience: ${{ secrets.TS_WIF_AUDIENCE }}
+
+      - name: Leave the tailnet
+        run: |
+          set -euo pipefail
+          rm -f -- "$RUNNER_TEMP/bao-grafana-token"
+          sudo tailscale logout
+          sudo pkill -x tailscaled
+
       - name: Join tailnet
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
@@ -53,9 +74,6 @@ jobs:
           DEVBOX_HOST: ${{ secrets.DEVBOX_HOST }}
           DEVBOX_API_KEY: ${{ secrets.DEVBOX_API_KEY }}
           DEVBOX_API_SECRET: ${{ secrets.DEVBOX_API_SECRET }}
-          GRAFANA_OTLP_USER: ${{ secrets.GRAFANA_OTLP_USER }}
-          GRAFANA_LOKI_USER: ${{ secrets.GRAFANA_LOKI_USER }}
-          GRAFANA_CAP_TOKEN: ${{ secrets.GRAFANA_CAP_TOKEN }}
         run: |
           set -euo pipefail
           just live-delivery-proof "$RUNNER_TEMP/opnsense2otel" "$RUNNER_TEMP/configredactionverify" | tee -a "$GITHUB_STEP_SUMMARY"
