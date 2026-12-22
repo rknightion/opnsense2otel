@@ -52,8 +52,8 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: rknightion/.github/.github/actions/setup-just@81621dda098024bcc3b8ef6045fe8117327520ba # v1.58.0
-      - uses: rknightion/.github/.github/actions/setup-uv@81621dda098024bcc3b8ef6045fe8117327520ba # v1.58.0
+      - uses: rknightion/.github/.github/actions/setup-just@6001fe94c1d4d38717d6e412712d7ff40577143f # v1.60.0
+      - uses: rknightion/.github/.github/actions/setup-uv@6001fe94c1d4d38717d6e412712d7ff40577143f # v1.60.0
       - run: uv sync --locked --group api-contract
 
       - name: Clone opnsense/docs (parser) at pinned SHA
