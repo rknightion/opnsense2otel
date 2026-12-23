@@ -269,9 +269,6 @@ type Listener struct {
 	// transports should compete at all. MaxConns is therefore per transport.
 	tcpSem chan struct{}
 	tlsSem chan struct{}
-	// slots reports the occupancy of the two budgets above. Nil when no registerer
-	// was supplied; every call site goes through the nil-safe methods.
-	slots *slotGauges
 
 	conns sync.WaitGroup
 	// connMu orders a conns.Add against Close's conns.Wait. Close closes closing
@@ -330,17 +327,7 @@ func NewListener(cfg Config, handle func(line []byte, peer netip.Addr), m *logsh
 	if log == nil {
 		log = slog.Default()
 	}
-	// Only the connection-oriented transports that are actually configured get slot
-	// series. UDP is absent by nature — it is connectionless and holds no slot — and a
-	// transport with no socket would publish a budget that can never be spent.
-	var slotTransports []string
-	if cfg.TCPAddr != "" {
-		slotTransports = append(slotTransports, "tcp")
-	}
-	if cfg.TLSAddr != "" && cfg.TLSConfig != nil {
-		slotTransports = append(slotTransports, "tls")
-	}
-	return &Listener{
+	l := &Listener{
 		cfg:     cfg,
 		handle:  handle,
 		m:       m,
@@ -349,11 +336,18 @@ func NewListener(cfg Config, handle func(line []byte, peer netip.Addr), m *logsh
 		tlsSem:  make(chan struct{}, cfg.MaxConns),
 		udpQ:    make(chan udpJob, cfg.UDPQueueSize),
 		udpM:    newUDPMetrics(cfg.Registerer, cfg.UDPAddr != ""),
-		slots:   newSlotGauges(cfg.Registerer, cfg.MaxConns, slotTransports),
 		closing: make(chan struct{}),
 
 		refusalLast: make(map[refusalLogKey]time.Time, 7),
 	}
+	// Only configured stream transports have a budget that can be used.
+	if cfg.TCPAddr != "" {
+		registerSlotGauges(cfg.Registerer, "tcp", l.tcpSem)
+	}
+	if l.tlsEnabled() {
+		registerSlotGauges(cfg.Registerer, "tls", l.tlsSem)
+	}
+	return l
 }
 
 // Start binds both sockets EAGERLY, so a bad or in-use port is a startup error
@@ -651,7 +645,6 @@ func (l *Listener) serveTCP() {
 
 		select {
 		case l.tcpSem <- struct{}{}:
-			l.slots.observe("tcp", len(l.tcpSem))
 		default:
 			// At the connection cap: refuse rather than fork an unbounded goroutine.
 			// Counted, not merely logged (#399) — a capacity attack is exactly the
@@ -669,13 +662,12 @@ func (l *Listener) serveTCP() {
 
 		if !l.trackConn() {
 			<-l.tcpSem
-			l.slots.observe("tcp", len(l.tcpSem))
 			_ = conn.Close()
 			return
 		}
 		go func() {
 			defer l.conns.Done()
-			defer func() { <-l.tcpSem; l.slots.observe("tcp", len(l.tcpSem)) }()
+			defer func() { <-l.tcpSem }()
 			defer func() { _ = conn.Close() }()
 			l.serveConn(conn, peer)
 		}()
@@ -719,7 +711,6 @@ func (l *Listener) serveTLS() {
 
 		select {
 		case l.tlsSem <- struct{}{}:
-			l.slots.observe("tls", len(l.tlsSem))
 		default:
 			// At the connection cap: refuse rather than fork an unbounded goroutine.
 			// Counted under the SAME conn_limit reason as plaintext: the budgets are
@@ -737,13 +728,12 @@ func (l *Listener) serveTLS() {
 
 		if !l.trackConn() {
 			<-l.tlsSem
-			l.slots.observe("tls", len(l.tlsSem))
 			_ = conn.Close()
 			return
 		}
 		go func() {
 			defer l.conns.Done()
-			defer func() { <-l.tlsSem; l.slots.observe("tls", len(l.tlsSem)) }()
+			defer func() { <-l.tlsSem }()
 			defer func() { _ = conn.Close() }()
 			if !l.handshake(conn, peer) {
 				return
