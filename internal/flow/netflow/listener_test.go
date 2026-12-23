@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/prometheus/common/promslog"
+
+	"github.com/rknightion/opnsense2otel/v6/internal/udpbuffer"
 )
 
 type fakeUDPBufferSocket struct {
@@ -53,10 +55,10 @@ func TestConfigureUDPReceiveBufferWarnsWhenClamped(t *testing.T) {
 
 func TestMinimumEffectiveUDPReceiveBufferAccountsForLinuxDoubling(t *testing.T) {
 	const requested = 4 * 1024 * 1024
-	if got := minimumEffectiveUDPReceiveBuffer(requested, "linux"); got != 2*requested {
+	if got := udpbuffer.MinimumEffectiveSize(requested, "linux"); got != 2*requested {
 		t.Fatalf("Linux minimum effective buffer = %d, want %d", got, 2*requested)
 	}
-	if got := minimumEffectiveUDPReceiveBuffer(requested, "darwin"); got != requested {
+	if got := udpbuffer.MinimumEffectiveSize(requested, "darwin"); got != requested {
 		t.Fatalf("Darwin minimum effective buffer = %d, want %d", got, requested)
 	}
 }

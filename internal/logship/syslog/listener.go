@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"net"
 	"net/netip"
 	"os"
@@ -18,6 +17,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/rknightion/opnsense2otel/v6/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/udpbuffer"
 )
 
 const (
@@ -139,33 +139,9 @@ type udpBufferSocket interface {
 	ReadBuffer() (int, error)
 }
 
-type netUDPBufferSocket struct {
-	conn *net.UDPConn
-}
-
-func (s netUDPBufferSocket) SetReadBuffer(size int) error {
-	return s.conn.SetReadBuffer(size)
-}
-
-func (s netUDPBufferSocket) ReadBuffer() (int, error) {
-	return effectiveUDPReceiveBuffer(s.conn)
-}
-
-// configureUDPReceiveBuffer requests and verifies the kernel receive buffer. A
-// successful SetReadBuffer call alone is not enough: kernels may silently clamp
-// the request, so read the effective value back and make the loss of headroom
-// visible to operators. Linux doubles SO_RCVBUF on read-back, including after a
-// clamp, so its comparison threshold must be doubled too.
-func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.Logger) error {
-	_, err := configureUDPReceiveBufferObserved(socket, requested, log)
-	return err
-}
-
-// configureUDPReceiveBufferObserved is configureUDPReceiveBuffer's value-returning
-// form. Start uses the effective value it read from the kernel to populate the
-// receive-buffer gauge; the compatibility wrapper above keeps the existing helper
-// contract for tests and callers that only need the startup error.
-func configureUDPReceiveBufferObserved(socket udpBufferSocket, requested int, log *slog.Logger) (int, error) {
+// configureUDPReceiveBuffer requests the kernel receive buffer, falling back if
+// refused. It returns the effective size for the receive-buffer gauge.
+func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.Logger) (int, error) {
 	if requested <= 0 {
 		requested = defaultUDPReceiveBuffer
 	}
@@ -214,7 +190,7 @@ func configureUDPReceiveBufferObserved(socket udpBufferSocket, requested int, lo
 	if err != nil {
 		return 0, fmt.Errorf("read effective UDP receive buffer after requesting %d bytes: %w", requested, err)
 	}
-	if effective < minimumEffectiveUDPReceiveBuffer(accepted, runtime.GOOS) {
+	if effective < udpbuffer.MinimumEffectiveSize(accepted, runtime.GOOS) {
 		attrs := []any{
 			"requested_bytes", accepted,
 			"effective_bytes", effective,
@@ -228,19 +204,8 @@ func configureUDPReceiveBufferObserved(socket udpBufferSocket, requested int, lo
 }
 
 // minUDPReceiveBufferFallback is the smallest SO_RCVBUF size the fallback loop
-// in configureUDPReceiveBufferObserved will try before giving up and returning
-// the kernel's original refusal.
+// will try before giving up and returning the kernel's original refusal.
 const minUDPReceiveBufferFallback = 64 * 1024
-
-func minimumEffectiveUDPReceiveBuffer(requested int, goos string) int {
-	if goos != "linux" {
-		return requested
-	}
-	if requested > math.MaxInt/2 {
-		return math.MaxInt
-	}
-	return requested * 2
-}
 
 // Listener is a hardened UDP + TCP syslog receiver. TCP hands each framed line to
 // handle on its connection goroutine. UDP first copies each datagram into a bounded
@@ -364,7 +329,7 @@ func (l *Listener) Start() error {
 			return fmt.Errorf("syslog: listen UDP %q: %w", l.cfg.UDPAddr, err)
 		}
 		l.udp = conn
-		effective, err := configureUDPReceiveBufferObserved(netUDPBufferSocket{conn: conn}, l.cfg.UDPReceiveBuffer, l.log)
+		effective, err := configureUDPReceiveBuffer(udpbuffer.Socket{UDPConn: conn}, l.cfg.UDPReceiveBuffer, l.log)
 		if err != nil {
 			_ = l.closeSockets()
 			return fmt.Errorf("syslog: configure UDP receive buffer: %w", err)
