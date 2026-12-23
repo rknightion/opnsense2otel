@@ -25,32 +25,16 @@ const (
 	connSlotsLimitName = "opnsense_exporter_logs_syslog_conn_slots_limit"
 )
 
-// slotGauges reports per-transport connection-slot occupancy against its ceiling.
-// A nil *slotGauges is a no-op, so a listener built with no registerer (self-metrics
-// off, or any test that does not care) behaves exactly as it did before.
-type slotGauges struct {
-	inUse *prometheus.GaugeVec
-	limit *prometheus.GaugeVec
-}
-
-// newSlotGauges registers the pair and seeds one series per transport in transports,
-// which must be the transports actually LISTENING — not every transport the listener
-// has a semaphore for.
-//
-// That distinction is the whole reason this takes a list. NewListener allocates both
-// tcpSem and tlsSem unconditionally, so seeding off semaphore capacity would publish a
-// TLS budget on a listener with no TLS socket: a series pinned at zero for the life of
-// the process, claiming we are watching something that cannot happen. Same rule the
-// pipeline's sourceNames split exists for (#280) — pre-initialise a zero only where
-// the zero is honest and the series can actually move.
-//
-// reg may be nil, giving a nil *slotGauges.
-func newSlotGauges(reg prometheus.Registerer, maxConns int, transports []string) *slotGauges {
-	if reg == nil || len(transports) == 0 {
-		return nil
+// registerSlotGauges reports a configured transport's budget directly from its
+// semaphore. Reading occupancy at observation time avoids publishing a sample
+// that a concurrent acquire or release has already made stale.
+func registerSlotGauges(reg prometheus.Registerer, transport string, slots <-chan struct{}) {
+	if reg == nil {
+		return
 	}
-	g := &slotGauges{
-		inUse: prometheus.NewGaugeVec(prometheus.GaugeOpts{
+	labels := prometheus.Labels{"transport": transport}
+	reg.MustRegister(
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{
 			Name: connSlotsInUseName,
 			Help: "Syslog receiver connection slots currently held, by transport. Each accepted " +
 				"connection holds one slot for as long as it is served; a TLS connection holds one " +
@@ -58,32 +42,15 @@ func newSlotGauges(reg prometheus.Registerer, maxConns int, transports []string)
 				"exists. Read against logs_syslog_conn_slots_limit for headroom: this reaching the " +
 				"limit is the point at which new senders start being refused and " +
 				"logs_rejected_total{reason=\"conn_limit\"} begins to climb.",
-		}, []string{"transport"}),
-		limit: prometheus.NewGaugeVec(prometheus.GaugeOpts{
+			ConstLabels: labels,
+		}, func() float64 { return float64(len(slots)) }),
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{
 			Name: connSlotsLimitName,
 			Help: "Syslog receiver connection-slot ceiling, by transport (--logs.syslog.max-conns). " +
 				"The budget is PER TRANSPORT, not a shared pool: plain TCP and TLS hold separate " +
 				"budgets of this size, so an unauthenticated plaintext flood cannot starve the mTLS " +
 				"senders an operator trusts.",
-		}, []string{"transport"}),
-	}
-	reg.MustRegister(g.inUse, g.limit)
-	for _, transport := range transports {
-		g.limit.WithLabelValues(transport).Set(float64(maxConns))
-		g.inUse.WithLabelValues(transport).Set(0)
-	}
-	return g
-}
-
-// observe records the transport's current occupancy. Callers pass len(sem), which is a
-// SAMPLE of the semaphore's true depth rather than an accumulator this type maintains.
-// That is deliberate: an Inc/Dec pair can be unbalanced by any future early return and
-// then reads wrong forever, whereas a sample can at worst be momentarily stale — and
-// since every acquire and every release samples, it is exact at rest and self-correcting
-// under load.
-func (g *slotGauges) observe(transport string, inUse int) {
-	if g == nil {
-		return
-	}
-	g.inUse.WithLabelValues(transport).Set(float64(inUse))
+			ConstLabels: labels,
+		}, func() float64 { return float64(cap(slots)) }),
+	)
 }
