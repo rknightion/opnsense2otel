@@ -63,7 +63,7 @@ ports:
 | `--logs.syslog.tls-key-file` | *(none)* | PEM private key for the TLS listener. |
 | `--logs.syslog.tls-client-ca-file` | *(none)* | PEM CA bundle to verify sender client certificates. When set, a sender must present a cert signed by this CA - the only real sender authentication syslog has. |
 | `--logs.syslog.allowed-peers` | *(any)* | CIDR allowlist of permitted senders. |
-| `--logs.syslog.max-conns` | `64` | Cap on concurrent TCP connections. |
+| `--logs.syslog.max-conns` | `64` | Cap on concurrent connections, applied separately to TCP and TLS. |
 | `--logs.syslog.enrich` | `true` | Enrich records from the OPNsense API. |
 | `--logs.syslog.exclude-programs` | *(none)* | Programs to drop, e.g. `radvd,cron`. |
 | `--logs.syslog.include-programs` | *(none)* | If set, ship ONLY these. Mutually exclusive with exclude. |
@@ -403,7 +403,7 @@ implementation.
 - On a shared network, set `--logs.syslog.allowed-peers` to the firewall's address
   (`--logs.syslog.allowed-peers=10.0.0.254/32`). Senders outside the list are dropped
   and counted in `opnsense_exporter_logs_rejected_total{reason="peer"}`.
-- Messages are capped at 64KB, concurrent TCP connections at `--logs.syslog.max-conns`,
+- Messages are capped at 64KB, concurrent TCP and TLS connections at `--logs.syslog.max-conns` per transport,
   and idle connections time out - a peer cannot exhaust memory or goroutines.
 
 ## Migrating from the poll lanes
@@ -422,6 +422,13 @@ their environment variables) are still set.
 
 For the shared reject, parse, and delivery checks, see
 [Push receivers: nothing arrives](troubleshooting.md#push-receivers-nothing-arrives).
+
+To check connection headroom, compare `opnsense_exporter_logs_syslog_conn_slots_in_use`
+with `opnsense_exporter_logs_syslog_conn_slots_limit` for each `transport` (`tcp` or
+`tls`). The in-use gauge reads occupied slots at scrape time, including TLS handshakes.
+Only configured stream transports have these series. At the limit, new connections on
+that transport are refused and `opnsense_exporter_logs_rejected_total{source="syslog",reason="conn_limit"}`
+increases.
 
 **Nothing arrives.** Check `opnsense_exporter_logs_shipped_total{source="syslog"}` is
 climbing. If it is flat: confirm the port is published for *both* UDP and TCP, confirm
