@@ -11,13 +11,10 @@ import (
 type dhcpv6Collector struct {
 	log *slog.Logger
 
-	leasesTotal   *prometheus.Desc
-	leasesByIface *prometheus.Desc
-	reservedTotal *prometheus.Desc
-	dynamicTotal  *prometheus.Desc
-	leaseInfo     *prometheus.Desc
-	pdTotal       *prometheus.Desc
-	pdActive      *prometheus.Desc
+	leaseGauges dhcpLeaseGauges
+	leaseInfo   *prometheus.Desc
+	pdTotal     *prometheus.Desc
+	pdActive    *prometheus.Desc
 
 	subsystem      string
 	instance       string
@@ -39,19 +36,19 @@ func (c *dhcpv6Collector) Register(namespace, instanceLabel string, log *slog.Lo
 	c.instance = instanceLabel
 	c.log.Debug("Registering collector", "collector", c.Name())
 
-	c.leasesTotal = buildPrometheusDesc(c.subsystem, "leases",
+	c.leaseGauges.total = buildPrometheusDesc(c.subsystem, "leases",
 		"Current number of ISC DHCPv6 leases",
 		nil,
 	)
-	c.leasesByIface = buildPrometheusDesc(c.subsystem, "leases_by_interface",
+	c.leaseGauges.byInterface = buildPrometheusDesc(c.subsystem, "leases_by_interface",
 		"Number of ISC DHCPv6 leases per interface",
 		[]string{"interface"},
 	)
-	c.reservedTotal = buildPrometheusDesc(c.subsystem, "leases_reserved",
+	c.leaseGauges.reserved = buildPrometheusDesc(c.subsystem, "leases_reserved",
 		"Current number of reserved (static) ISC DHCPv6 leases",
 		nil,
 	)
-	c.dynamicTotal = buildPrometheusDesc(c.subsystem, "leases_dynamic",
+	c.leaseGauges.dynamic = buildPrometheusDesc(c.subsystem, "leases_dynamic",
 		"Current number of dynamic ISC DHCPv6 leases",
 		nil,
 	)
@@ -79,10 +76,10 @@ func (c *dhcpv6Collector) SetDetailsEnabled(enabled bool) {
 }
 
 func (c *dhcpv6Collector) Describe(ch chan<- *prometheus.Desc) {
-	ch <- c.leasesTotal
-	ch <- c.leasesByIface
-	ch <- c.reservedTotal
-	ch <- c.dynamicTotal
+	ch <- c.leaseGauges.total
+	ch <- c.leaseGauges.byInterface
+	ch <- c.leaseGauges.reserved
+	ch <- c.leaseGauges.dynamic
 	ch <- c.leaseInfo
 	ch <- c.pdTotal
 	ch <- c.pdActive
@@ -102,34 +99,7 @@ func (c *dhcpv6Collector) Update(ctx context.Context, client *opnsense.Client, c
 		return nil
 	}
 
-	ch <- prometheus.MustNewConstMetric(
-		c.leasesTotal,
-		prometheus.GaugeValue,
-		float64(leases.TotalLeases),
-		c.instance,
-	)
-	ch <- prometheus.MustNewConstMetric(
-		c.reservedTotal,
-		prometheus.GaugeValue,
-		float64(leases.ReservedCount),
-		c.instance,
-	)
-	ch <- prometheus.MustNewConstMetric(
-		c.dynamicTotal,
-		prometheus.GaugeValue,
-		float64(leases.DynamicCount),
-		c.instance,
-	)
-
-	for iface, count := range leases.LeasesByInterface {
-		ch <- prometheus.MustNewConstMetric(
-			c.leasesByIface,
-			prometheus.GaugeValue,
-			float64(count),
-			iface,
-			c.instance,
-		)
-	}
+	c.leaseGauges.emit(ch, c.instance, leases.TotalLeases, leases.ReservedCount, leases.DynamicCount, leases.LeasesByInterface)
 
 	if c.detailsEnabled {
 		for _, lease := range leases.Leases {
