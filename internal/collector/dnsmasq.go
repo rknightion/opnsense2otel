@@ -11,10 +11,7 @@ import (
 type dnsmasqCollector struct {
 	log *slog.Logger
 
-	leasesTotal    *prometheus.Desc
-	leasesByIface  *prometheus.Desc
-	reservedTotal  *prometheus.Desc
-	dynamicTotal   *prometheus.Desc
+	leaseGauges    dhcpLeaseGauges
 	leaseInfo      *prometheus.Desc
 	serviceRunning *prometheus.Desc
 	poolSize       *prometheus.Desc
@@ -39,19 +36,19 @@ func (c *dnsmasqCollector) Register(namespace, instanceLabel string, log *slog.L
 	c.instance = instanceLabel
 	c.log.Debug("Registering collector", "collector", c.Name())
 
-	c.leasesTotal = buildPrometheusDesc(c.subsystem, "leases",
+	c.leaseGauges.total = buildPrometheusDesc(c.subsystem, "leases",
 		"Current number of DHCP leases",
 		nil,
 	)
-	c.leasesByIface = buildPrometheusDesc(c.subsystem, "leases_by_interface",
+	c.leaseGauges.byInterface = buildPrometheusDesc(c.subsystem, "leases_by_interface",
 		"Number of DHCP leases per interface",
 		[]string{"interface"},
 	)
-	c.reservedTotal = buildPrometheusDesc(c.subsystem, "leases_reserved",
+	c.leaseGauges.reserved = buildPrometheusDesc(c.subsystem, "leases_reserved",
 		"Current number of reserved (static) DHCP leases",
 		nil,
 	)
-	c.dynamicTotal = buildPrometheusDesc(c.subsystem, "leases_dynamic",
+	c.leaseGauges.dynamic = buildPrometheusDesc(c.subsystem, "leases_dynamic",
 		"Current number of dynamic DHCP leases",
 		nil,
 	)
@@ -81,10 +78,10 @@ func (c *dnsmasqCollector) SetDetailsEnabled(enabled bool) {
 }
 
 func (c *dnsmasqCollector) Describe(ch chan<- *prometheus.Desc) {
-	ch <- c.leasesTotal
-	ch <- c.leasesByIface
-	ch <- c.reservedTotal
-	ch <- c.dynamicTotal
+	ch <- c.leaseGauges.total
+	ch <- c.leaseGauges.byInterface
+	ch <- c.leaseGauges.reserved
+	ch <- c.leaseGauges.dynamic
 	ch <- c.leaseInfo
 	ch <- c.serviceRunning
 	ch <- c.poolSize
@@ -96,34 +93,7 @@ func (c *dnsmasqCollector) Update(ctx context.Context, client *opnsense.Client, 
 		return err
 	}
 
-	ch <- prometheus.MustNewConstMetric(
-		c.leasesTotal,
-		prometheus.GaugeValue,
-		float64(data.TotalLeases),
-		c.instance,
-	)
-	ch <- prometheus.MustNewConstMetric(
-		c.reservedTotal,
-		prometheus.GaugeValue,
-		float64(data.ReservedCount),
-		c.instance,
-	)
-	ch <- prometheus.MustNewConstMetric(
-		c.dynamicTotal,
-		prometheus.GaugeValue,
-		float64(data.DynamicCount),
-		c.instance,
-	)
-
-	for iface, count := range data.LeasesByInterface {
-		ch <- prometheus.MustNewConstMetric(
-			c.leasesByIface,
-			prometheus.GaugeValue,
-			float64(count),
-			iface,
-			c.instance,
-		)
-	}
+	c.leaseGauges.emit(ch, c.instance, data.TotalLeases, data.ReservedCount, data.DynamicCount, data.LeasesByInterface)
 
 	if c.detailsEnabled {
 		for _, lease := range data.Leases {
