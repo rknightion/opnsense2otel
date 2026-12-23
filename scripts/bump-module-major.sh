@@ -70,7 +70,7 @@ OLD="$BASE/v$FROM"
 NEW="$BASE/v$TO"
 echo "==> rewriting module path: $OLD -> $NEW"
 
-# CHANGELOG.md is deliberately excluded: it is the historical record of past
+# CHANGELOG.md and docs/upgrading.md are deliberately excluded: they record past
 # releases, and those releases really were published under the old path. Rewriting
 # it would make the history lie about what shipped.
 # Deliberately no `mapfile`/`readarray` here: macOS still ships bash 3.2, where they
@@ -79,7 +79,7 @@ FILELIST=$(mktemp)
 trap 'rm -f "$FILELIST"' EXIT
 git ls-files -z |
   xargs -0 grep -l -F "$OLD" 2>/dev/null |
-  grep -v '^CHANGELOG.md$' >"$FILELIST" || true
+  grep -vE '^(CHANGELOG|docs/upgrading)\.md$' >"$FILELIST" || true
 
 COUNT=$(wc -l <"$FILELIST" | tr -d ' ')
 if [ "$COUNT" -eq 0 ]; then
@@ -95,7 +95,9 @@ while IFS= read -r f; do
   # LC_ALL=C + a temp file keeps this identical on BSD (macOS) and GNU sed, whose
   # -i flags are incompatible.
   LC_ALL=C sed "s|${OLD}|${NEW}|g" "$f" >"$f.tmp"
-  mv "$f.tmp" "$f"
+  # Write through the file, not over it: a rename would drop its executable bit.
+  cat "$f.tmp" >"$f"
+  rm -f "$f.tmp"
 done <"$FILELIST"
 
 echo "==> go mod tidy (all modules)"
