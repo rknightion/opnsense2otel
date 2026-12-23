@@ -19,6 +19,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/rknightion/opnsense2otel/v6/internal/logship"
+	"github.com/rknightion/opnsense2otel/v6/internal/udpbuffer"
 )
 
 // failingAcceptListener simulates a persistent local accept failure.
@@ -128,7 +129,7 @@ func TestConfigureUDPReceiveBufferWarnsWhenClamped(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 
-	if err := configureUDPReceiveBuffer(socket, 4*1024*1024, logger); err != nil {
+	if _, err := configureUDPReceiveBuffer(socket, 4*1024*1024, logger); err != nil {
 		t.Fatalf("configureUDPReceiveBuffer: %v", err)
 	}
 	if socket.requested != 4*1024*1024 {
@@ -144,10 +145,10 @@ func TestConfigureUDPReceiveBufferWarnsWhenClamped(t *testing.T) {
 
 func TestMinimumEffectiveUDPReceiveBufferAccountsForLinuxDoubling(t *testing.T) {
 	const requested = 4 * 1024 * 1024
-	if got := minimumEffectiveUDPReceiveBuffer(requested, "linux"); got != 2*requested {
+	if got := udpbuffer.MinimumEffectiveSize(requested, "linux"); got != 2*requested {
 		t.Fatalf("Linux minimum effective buffer = %d, want %d", got, 2*requested)
 	}
-	if got := minimumEffectiveUDPReceiveBuffer(requested, "darwin"); got != requested {
+	if got := udpbuffer.MinimumEffectiveSize(requested, "darwin"); got != requested {
 		t.Fatalf("Darwin minimum effective buffer = %d, want %d", got, requested)
 	}
 }
@@ -157,7 +158,7 @@ func TestConfigureUDPReceiveBufferDoesNotWarnWhenEffectiveSizeMeetsRequest(t *te
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 
-	if err := configureUDPReceiveBuffer(socket, 4*1024*1024, logger); err != nil {
+	if _, err := configureUDPReceiveBuffer(socket, 4*1024*1024, logger); err != nil {
 		t.Fatalf("configureUDPReceiveBuffer: %v", err)
 	}
 	if logs.Len() != 0 {
@@ -167,7 +168,7 @@ func TestConfigureUDPReceiveBufferDoesNotWarnWhenEffectiveSizeMeetsRequest(t *te
 
 func TestConfigureUDPReceiveBufferReturnsSetError(t *testing.T) {
 	socket := &fakeUDPBufferSocket{setErr: errors.New("set failed")}
-	if err := configureUDPReceiveBuffer(socket, 4*1024*1024, testLogger()); err == nil {
+	if _, err := configureUDPReceiveBuffer(socket, 4*1024*1024, testLogger()); err == nil {
 		t.Fatal("configureUDPReceiveBuffer succeeded after SetReadBuffer failed")
 	}
 }
@@ -177,9 +178,9 @@ func TestConfigureUDPReceiveBufferFallsBackWhenKernelRefusesRequest(t *testing.T
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 
-	effective, err := configureUDPReceiveBufferObserved(socket, 4<<20, logger)
+	effective, err := configureUDPReceiveBuffer(socket, 4<<20, logger)
 	if err != nil {
-		t.Fatalf("configureUDPReceiveBufferObserved: %v", err)
+		t.Fatalf("configureUDPReceiveBuffer: %v", err)
 	}
 	if effective != 2<<20 {
 		t.Fatalf("effective receive buffer = %d, want %d", effective, 2<<20)
@@ -198,9 +199,9 @@ func TestConfigureUDPReceiveBufferFallsBackWhenKernelRefusesRequest(t *testing.T
 
 func TestConfigureUDPReceiveBufferFallsBackToFloorThenFails(t *testing.T) {
 	socket := &fakeUDPBufferSocket{refuseAbove: 1}
-	_, err := configureUDPReceiveBufferObserved(socket, 4<<20, testLogger())
+	_, err := configureUDPReceiveBuffer(socket, 4<<20, testLogger())
 	if err == nil {
-		t.Fatal("configureUDPReceiveBufferObserved succeeded when even the floor size was refused")
+		t.Fatal("configureUDPReceiveBuffer succeeded when even the floor size was refused")
 	}
 	wantAttempts := []int{4 << 20, 2 << 20, 1 << 20, 512 << 10, 256 << 10, 128 << 10, 64 << 10}
 	if !slices.Equal(socket.attempts, wantAttempts) {
@@ -212,9 +213,9 @@ func TestConfigureUDPReceiveBufferReturnsReadErrorWithoutObservation(t *testing.
 	socket := &fakeUDPBufferSocket{readErr: errors.New("read failed")}
 	reg := prometheus.NewRegistry()
 	m := newUDPMetrics(reg, true)
-	effective, err := configureUDPReceiveBufferObserved(socket, 4*1024*1024, testLogger())
+	effective, err := configureUDPReceiveBuffer(socket, 4*1024*1024, testLogger())
 	if err == nil {
-		t.Fatal("configureUDPReceiveBufferObserved succeeded after ReadBuffer failed")
+		t.Fatal("configureUDPReceiveBuffer succeeded after ReadBuffer failed")
 	}
 	if effective != 0 {
 		t.Fatalf("effective receive buffer after read-back failure = %d, want 0", effective)
@@ -262,7 +263,7 @@ func TestListenerUDPReceiveBufferReportsEffectiveReadback(t *testing.T) {
 		Registerer:       reg,
 	}, func([]byte, netip.Addr) {}, nil)
 
-	effective, err := effectiveUDPReceiveBuffer(l.udp)
+	effective, err := udpbuffer.Socket{UDPConn: l.udp}.ReadBuffer()
 	if err != nil {
 		t.Fatalf("read effective UDP receive buffer: %v", err)
 	}

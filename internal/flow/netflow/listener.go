@@ -4,13 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"net"
 	"net/netip"
 	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/rknightion/opnsense2otel/v6/internal/udpbuffer"
 )
 
 // maxDatagram is the largest UDP payload there can be. The read buffer is sized to
@@ -69,23 +70,8 @@ type udpBufferSocket interface {
 	ReadBuffer() (int, error)
 }
 
-type netUDPBufferSocket struct {
-	conn *net.UDPConn
-}
-
-func (s netUDPBufferSocket) SetReadBuffer(size int) error {
-	return s.conn.SetReadBuffer(size)
-}
-
-func (s netUDPBufferSocket) ReadBuffer() (int, error) {
-	return effectiveUDPReceiveBuffer(s.conn)
-}
-
-// configureUDPReceiveBuffer requests and verifies the kernel receive buffer. A
-// successful SetReadBuffer call alone is not enough: kernels may silently clamp
-// the request, so read the effective value back and make the loss of headroom
-// visible to operators. Linux doubles SO_RCVBUF on read-back, including after a
-// clamp, so its comparison threshold must be doubled too.
+// configureUDPReceiveBuffer requests the kernel receive buffer and warns if
+// read-back shows the kernel clamped it.
 func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.Logger) error {
 	if requested <= 0 {
 		requested = defaultUDPReceiveBuffer
@@ -97,7 +83,7 @@ func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.
 	if err != nil {
 		return fmt.Errorf("read effective UDP receive buffer after requesting %d bytes: %w", requested, err)
 	}
-	if effective < minimumEffectiveUDPReceiveBuffer(requested, runtime.GOOS) {
+	if effective < udpbuffer.MinimumEffectiveSize(requested, runtime.GOOS) {
 		if log == nil {
 			log = slog.Default()
 		}
@@ -111,16 +97,6 @@ func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.
 		log.Warn("UDP receive buffer was clamped; raise the host socket receive-buffer limit", attrs...)
 	}
 	return nil
-}
-
-func minimumEffectiveUDPReceiveBuffer(requested int, goos string) int {
-	if goos != "linux" {
-		return requested
-	}
-	if requested > math.MaxInt/2 {
-		return math.MaxInt
-	}
-	return requested * 2
 }
 
 // ListenerStats counts everything the listener discarded. Each becomes a metric:
@@ -201,7 +177,7 @@ func (l *Listener) Start() error {
 		return fmt.Errorf("netflow: listen %q: %w", l.cfg.Addr, err)
 	}
 	l.conn = conn
-	if err := configureUDPReceiveBuffer(netUDPBufferSocket{conn: conn}, l.cfg.UDPReceiveBuffer, l.log); err != nil {
+	if err := configureUDPReceiveBuffer(udpbuffer.Socket{UDPConn: conn}, l.cfg.UDPReceiveBuffer, l.log); err != nil {
 		_ = l.conn.Close()
 		l.conn = nil
 		return fmt.Errorf("netflow: configure UDP receive buffer: %w", err)
