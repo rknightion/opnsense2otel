@@ -19,11 +19,12 @@ package main
 // declaration cannot hide from an AST walk, however it is later wired.
 //
 // WHY UNRESOLVABLE IS A HARD ERROR. The scan resolves Namespace/Subsystem/Name to
-// constant strings. If it cannot, and the resolvable parts do not rule out the
-// opnsense_exporter namespace, docgen FAILS rather than omitting the metric. Skipping
-// what it cannot understand would leave a bypass: build the name from a variable and
-// the gate stops seeing you. The error names the file and line so the fix is either to
-// use a constant or to widen this resolver deliberately.
+// constant strings. If it cannot, and the resolvable parts do not rule out a
+// self-metric prefix (opnsense_exporter_ or the shared io_m7kni_), docgen FAILS rather
+// than omitting the metric. Skipping what it cannot understand would leave a bypass:
+// build the name from a variable and the gate stops seeing you. The error names the
+// file and line so the fix is either to use a constant or to widen this resolver
+// deliberately.
 
 import (
 	"fmt"
@@ -39,10 +40,10 @@ import (
 	"strings"
 )
 
-// selfMetricNamespace is the prefix that makes a metric the EXPORTER's own rather than
-// the firewall's. internal/collector uses namespace "opnsense" for firewall data and
-// this prefix for its own meta metrics; everything else in internal/ that registers a
-// metric at all registers a self-metric.
+// selfMetricNamespace is the exporter's own namespace, which makes a metric the
+// EXPORTER's rather than the firewall's. internal/collector uses namespace "opnsense"
+// for firewall data and this one for its own meta metrics. The names all exporters
+// share start with sharedMetricPrefix instead; see selfMetricPrefixes.
 const selfMetricNamespace = "opnsense_exporter"
 
 // selfMetricPrefixes are the starts of every self-metric name: the exporter's own
@@ -67,12 +68,11 @@ type SelfMetric struct {
 // looked unresolvable and the hard-error rule below failed the build on the exporter's
 // most ordinary metric declaration. Flattening function-local consts in is imprecise
 // under shadowing but cannot produce a WRONG name — it would take two different string
-// constants sharing an identifier in one package, and every namespace constant in this
-// tree is the literal "opnsense_exporter".
+// constants sharing an identifier in one package.
 type constScope map[string]string
 
 // collectSelfMetrics walks dir for non-test Go files and returns every declared metric
-// in the exporter's own namespace, sorted by name.
+// that starts with one of selfMetricPrefixes, sorted by name.
 func collectSelfMetrics(repoRoot, dir string) ([]SelfMetric, error) {
 	var found []SelfMetric
 	fset := token.NewFileSet()
@@ -195,7 +195,7 @@ func scanFileForSelfMetrics(fset *token.FileSet, file *ast.File, rel string, sco
 			}
 			name, ok := resolveString(node.Args[0], scope)
 			if !ok {
-				// Only an error if the exporter namespace is still in play. A desc
+				// Only an error if a self-metric prefix is still in play. A desc
 				// built by a generic helper from function parameters names a
 				// FIREWALL metric (namespace "opnsense"), and those already reach
 				// the catalogue through docgen's collector walk.
@@ -245,7 +245,7 @@ func resolveOptsName(lit *ast.CompositeLit, scope constScope, fset *token.FileSe
 		}
 	}
 
-	// Only a resolved prefix that CANNOT extend into our namespace settles it. The
+	// Only a resolved prefix that CANNOT extend into one of ours settles it. The
 	// naive test — namespace != "opnsense_exporter" — was wrong and silently lost
 	// seven metrics: internal/collector declares its meta family as
 	// Namespace "opnsense" + Subsystem "exporter", which composes to exactly the
@@ -275,7 +275,7 @@ func joinNonEmpty(parts ...string) string {
 }
 
 // couldNameSelfMetric reports whether a metric name beginning with the given resolved
-// prefix could still land in the exporter's own namespace once its remaining parts are
+// prefix could still land under one of selfMetricPrefixes once its remaining parts are
 // appended. An empty prefix rules nothing out.
 func couldNameSelfMetric(prefix string) bool {
 	if prefix == "" {
@@ -305,7 +305,7 @@ var dynamicNameSites = map[string]bool{
 }
 
 // mayBeSelfMetric reports whether an unresolvable NewDesc argument could still name a
-// metric in the exporter's namespace.
+// metric under one of selfMetricPrefixes.
 func mayBeSelfMetric(arg ast.Expr, scope constScope) bool {
 	call, ok := arg.(*ast.CallExpr)
 	if !ok || !isPrometheusCall(call.Fun, "BuildFQName") || len(call.Args) == 0 {
