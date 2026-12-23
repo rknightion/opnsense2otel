@@ -105,11 +105,12 @@ type DeviceRow struct {
 
 // Server owns the resolved Deps and serves the console's HTTP handlers.
 type Server struct {
-	deps      Deps
-	growth    *growthSampler
-	runtime   *runtimeSampler
-	trend     *trendSampler
-	admission chan struct{}
+	deps         Deps
+	growth       *growthSampler
+	runtime      *runtimeSampler
+	trend        *trendSampler
+	admission    chan struct{}
+	devicesCache devicesCache
 
 	samplingMu   sync.Mutex
 	samplingStop chan struct{}
@@ -136,6 +137,11 @@ func NewServer(d Deps) *Server {
 		runtime:   newRuntimeSampler(sampleRingSize),
 		trend:     trend,
 		admission: make(chan struct{}, consoleMaxConcurrent),
+		devicesCache: devicesCache{
+			ttl:        devicesCacheTTL,
+			failureTTL: devicesFailureTTL,
+			timeout:    devicesFetchTimeout,
+		},
 	}
 }
 

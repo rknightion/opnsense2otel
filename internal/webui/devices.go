@@ -75,23 +75,8 @@ const (
 	devicesFetchTimeout = 20 * time.Second
 )
 
-// devicesCaches holds one devicesCache per Server. It is keyed off the Server
-// rather than stored as a Server field so the devices route owns its caching
-// policy end to end, and so tests get natural per-Server isolation. There is
-// exactly one Server per process, so the map holds one entry in practice.
-var devicesCaches sync.Map // *Server -> *devicesCache
-
-func (s *Server) devicesCache() *devicesCache {
-	if v, ok := devicesCaches.Load(s); ok {
-		return v.(*devicesCache)
-	}
-	v, _ := devicesCaches.LoadOrStore(s, &devicesCache{ttl: devicesCacheTTL, failureTTL: devicesFailureTTL, timeout: devicesFetchTimeout, now: time.Now})
-	return v.(*devicesCache)
-}
-
-// devicesCache is a short-TTL cache of the last SUCCESSFUL device report with
-// single-flight on misses. It is local to this route by design (see the const
-// block) and holds no reference to the API client.
+// devicesCache holds the last device response for one server, with a shorter
+// TTL for failures and single-flight on misses. It holds no API client.
 type devicesCache struct {
 	ttl        time.Duration
 	failureTTL time.Duration
@@ -146,11 +131,8 @@ func (c *devicesCache) get(ctx context.Context, fetch func(context.Context) devi
 	}
 }
 
-// run performs the one upstream fetch under the route deadline, publishes the
-// result to the cache (successes only — caching a failure would pin an error
-// callout on the tab for the whole TTL after a transient blip) and then releases
-// the waiters. The cache is updated BEFORE done is closed so a request arriving
-// at that instant sees the fresh entry rather than starting a second fetch.
+// run fetches under the route deadline and updates the cache before releasing
+// waiters, so a request arriving then sees a fresh entry, not a second fetch.
 func (c *devicesCache) run(f *devicesFetch, fetch func(context.Context) devicesView) {
 	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
 	defer cancel()
@@ -178,7 +160,7 @@ func (s *Server) devicesReport(ctx context.Context) devicesView {
 	if s.deps.Devices == nil {
 		return devicesView{}
 	}
-	return s.devicesCache().get(ctx, s.fetchDevices)
+	return s.devicesCache.get(ctx, s.fetchDevices)
 }
 
 // fetchDevices is the uncached upstream read, wrapped into the view envelope.
