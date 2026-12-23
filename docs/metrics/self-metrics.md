@@ -21,10 +21,13 @@ library's own collectors rather than from this codebase, they carry no
 `opnsense_instance` label, and they are charted from the Exporter Runtime row behind
 the `has_go_runtime` sentinel.
 
-Total: 60 self-metrics.
+Total: 63 self-metrics.
 
 | Metric | Type | Declared in |
 | --- | --- | --- |
+| io_m7kni_exporter_collector_duration_seconds | Histogram | `internal/collector` |
+| io_m7kni_exporter_collector_errors_total | Counter | `internal/collector` |
+| io_m7kni_exporter_collector_last_success_timestamp_seconds | Desc | `internal/collector` |
 | opnsense_exporter_annotations_failed_total | Counter | `internal/annotations` |
 | opnsense_exporter_annotations_last_success_timestamp_seconds | Gauge | `internal/annotations` |
 | opnsense_exporter_annotations_rate_limited_total | Counter | `internal/annotations` |

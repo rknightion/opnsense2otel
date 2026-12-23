@@ -33,6 +33,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,6 +44,10 @@ import (
 // this prefix for its own meta metrics; everything else in internal/ that registers a
 // metric at all registers a self-metric.
 const selfMetricNamespace = "opnsense_exporter"
+
+// selfMetricPrefixes are the starts of every self-metric name: the exporter's own
+// namespace and the names all exporters share.
+var selfMetricPrefixes = []string{selfMetricNamespace + "_", sharedMetricPrefix}
 
 // SelfMetric is one metric the exporter emits about itself, as declared in source.
 type SelfMetric struct {
@@ -154,7 +159,7 @@ func scanFileForSelfMetrics(fset *token.FileSet, file *ast.File, rel string, sco
 	var scanErr error
 
 	record := func(name, typ string, pos token.Pos) {
-		if !strings.HasPrefix(name, selfMetricNamespace+"_") {
+		if !slices.ContainsFunc(selfMetricPrefixes, func(p string) bool { return strings.HasPrefix(name, p) }) {
 			return
 		}
 		found = append(found, SelfMetric{
@@ -276,11 +281,12 @@ func couldNameSelfMetric(prefix string) bool {
 	if prefix == "" {
 		return true
 	}
-	full := selfMetricNamespace + "_"
 	p := prefix + "_"
-	// Either the prefix is a step along the way to our namespace ("opnsense_"), or it
+	// Either the prefix is a step along the way to one of ours ("opnsense_"), or it
 	// is already inside it ("opnsense_exporter_logs_").
-	return strings.HasPrefix(full, p) || strings.HasPrefix(p, full)
+	return slices.ContainsFunc(selfMetricPrefixes, func(full string) bool {
+		return strings.HasPrefix(full, p) || strings.HasPrefix(p, full)
+	})
 }
 
 // dynamicNameSites are the declaration sites permitted to build a metric name from
