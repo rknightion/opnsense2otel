@@ -97,6 +97,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # Page kinds, links and headings. This job runs on every pull request.
+      - name: Check the docs
+        uses: rknightion/.github/.github/actions/docs-check@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+
       - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
         with:
           scope: test
