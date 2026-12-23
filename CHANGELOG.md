@@ -1,5 +1,65 @@
 # Changelog
 
+## [6.0.0](https://github.com/rknightion/opnsense2otel/compare/v5.6.1...v6.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* use the shared exporter names for collector metrics ([#1568](https://github.com/rknightion/opnsense2otel/issues/1568))
+
+### Features
+
+* **logship:** label Zenarmor records with their security tag ([#1548](https://github.com/rknightion/opnsense2otel/issues/1548)) ([209dbe8](https://github.com/rknightion/opnsense2otel/commit/209dbe843467f6294d0e6811d3f1587a2983eb57))
+* use the shared exporter names for collector metrics ([#1568](https://github.com/rknightion/opnsense2otel/issues/1568)) ([e013aed](https://github.com/rknightion/opnsense2otel/commit/e013aedecc214a50a835a7edc9191f427a322fa1))
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/oschwald/maxminddb-golang/v2 to v2.10.1 ([#1556](https://github.com/rknightion/opnsense2otel/issues/1556)) ([ec6df81](https://github.com/rknightion/opnsense2otel/commit/ec6df81d2e6b42bddfd76df93bec632cd8f8838a))
+
+
+### Refactoring
+
+* describe each collector switch once ([#1559](https://github.com/rknightion/opnsense2otel/issues/1559)) ([3cdd7aa](https://github.com/rknightion/opnsense2otel/commit/3cdd7aae0a14d39fbf1bfb291cf87978ec15e3b0))
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.63.0 ([#1572](https://github.com/rknightion/opnsense2otel/issues/1572)) ([dd0dfcf](https://github.com/rknightion/opnsense2otel/commit/dd0dfcf997152161fbfd28bda34e8637e5b78a54))
+* **deps:** update dependency rknightion/.github to v1.64.0 ([#1579](https://github.com/rknightion/opnsense2otel/issues/1579)) ([998ea0a](https://github.com/rknightion/opnsense2otel/commit/998ea0a37b5518d82ce4313cd757b765563ba469))
+* **deps:** update module github.com/goreleaser/goreleaser/v2 to v2.20.7 ([#1555](https://github.com/rknightion/opnsense2otel/issues/1555)) ([daffe99](https://github.com/rknightion/opnsense2otel/commit/daffe999f2eefe89e58ff0bbb26a552fe1ce2a0e))
+* **deps:** update opnsense-docs digest to 0dc8d99 ([#1550](https://github.com/rknightion/opnsense2otel/issues/1550)) ([da7b426](https://github.com/rknightion/opnsense2otel/commit/da7b4261ab859ed7192a435866b9983d499dd854))
+* **deps:** update rknightion/.github action to v1.54.0 ([#1543](https://github.com/rknightion/opnsense2otel/issues/1543)) ([0d7fdbf](https://github.com/rknightion/opnsense2otel/commit/0d7fdbffa8b00c01f1ec929b62e0e5494d81f6d4))
+* **deps:** update rknightion/.github action to v1.54.1 ([#1546](https://github.com/rknightion/opnsense2otel/issues/1546)) ([dfb4f42](https://github.com/rknightion/opnsense2otel/commit/dfb4f42fb7dc8e44be5b8c1e346d268c5c254c4e))
+* **deps:** update rknightion/.github action to v1.54.2 ([#1547](https://github.com/rknightion/opnsense2otel/issues/1547)) ([8fecc32](https://github.com/rknightion/opnsense2otel/commit/8fecc32ce07521c844b88d03bb60c0cb1147c32d))
+* **deps:** update rknightion/.github action to v1.56.0 ([#1552](https://github.com/rknightion/opnsense2otel/issues/1552)) ([d12293c](https://github.com/rknightion/opnsense2otel/commit/d12293c26ab6cf830822b84aee41227379e1f34d))
+* **deps:** update rknightion/.github action to v1.58.0 ([#1563](https://github.com/rknightion/opnsense2otel/issues/1563)) ([7c20b5e](https://github.com/rknightion/opnsense2otel/commit/7c20b5e3af6adfed3b4a9be8ecda90ca3bb60d57))
+* **deps:** update rknightion/.github action to v1.60.0 ([#1565](https://github.com/rknightion/opnsense2otel/issues/1565)) ([9d0300e](https://github.com/rknightion/opnsense2otel/commit/9d0300e208b3866cbccc5407513cb580d7789a0b))
+* **deps:** update rknightion/.github action to v1.61.0 ([#1567](https://github.com/rknightion/opnsense2otel/issues/1567)) ([a4e114d](https://github.com/rknightion/opnsense2otel/commit/a4e114dae36647f13d8a8ca1aade72f40f8b8b81))
+* move the Go module path to v6 ([#1569](https://github.com/rknightion/opnsense2otel/issues/1569)) ([2a73b0a](https://github.com/rknightion/opnsense2otel/commit/2a73b0afc59abea315f1d6c1d927b2382ebe0ec6))
+* **vended:** sync from rknightion/.github main ([#1544](https://github.com/rknightion/opnsense2otel/issues/1544)) ([dc8e32c](https://github.com/rknightion/opnsense2otel/commit/dc8e32cf06d4191a5c035b927d67e0e62592d618))
+* **vended:** sync from rknightion/.github main ([#1551](https://github.com/rknightion/opnsense2otel/issues/1551)) ([c41a4fc](https://github.com/rknightion/opnsense2otel/commit/c41a4fcaf90fa2d57fd97f3134a4cd40342d6fbf))
+* **vended:** sync from rknightion/.github main ([#1553](https://github.com/rknightion/opnsense2otel/issues/1553)) ([43c1765](https://github.com/rknightion/opnsense2otel/commit/43c1765d468434b6485a5f46782a31fcd3632880))
+* **vended:** sync from rknightion/.github main ([#1558](https://github.com/rknightion/opnsense2otel/issues/1558)) ([d2125be](https://github.com/rknightion/opnsense2otel/commit/d2125be34eda617e59b9668b87ff179e448c7a8e))
+* **vended:** sync from rknightion/.github main ([#1560](https://github.com/rknightion/opnsense2otel/issues/1560)) ([e21b90d](https://github.com/rknightion/opnsense2otel/commit/e21b90d8d7ecf8244122da4782868a00776fa1ff))
+* **vended:** sync from rknightion/.github main ([#1566](https://github.com/rknightion/opnsense2otel/issues/1566)) ([661db4f](https://github.com/rknightion/opnsense2otel/commit/661db4f449d93bc4bf792f3a705f43a68b4dcc5a))
+* **vended:** sync from rknightion/.github main ([#1578](https://github.com/rknightion/opnsense2otel/issues/1578)) ([5210a0d](https://github.com/rknightion/opnsense2otel/commit/5210a0df9ec91bd2aed694692e77096190129e17))
+
+
+### Documentation
+
+* give every page a kind and a reader ([#1580](https://github.com/rknightion/opnsense2otel/issues/1580)) ([c968568](https://github.com/rknightion/opnsense2otel/commit/c968568831ec4c6d0bc6521b7fe2fdce61fe9109))
+* refresh documentation for changes since 3cdd7aae0a14 ([#1577](https://github.com/rknightion/opnsense2otel/issues/1577)) ([41badde](https://github.com/rknightion/opnsense2otel/commit/41badde9f21f221e2747354bfcd2d8771951043e))
+* refresh documentation for changes since v5.6.1 ([#1549](https://github.com/rknightion/opnsense2otel/issues/1549)) ([1dc5705](https://github.com/rknightion/opnsense2otel/commit/1dc5705e5641124bec5ee1915516fc32c19add22))
+* restore the v4 and v5 module paths in the upgrade notes ([#1576](https://github.com/rknightion/opnsense2otel/issues/1576)) ([e1c39ba](https://github.com/rknightion/opnsense2otel/commit/e1c39ba1f59e8f1989dd7f974a93ff8c137a8633))
+
+
+### CI/CD
+
+* lease the Grafana token of the live delivery proof ([#1571](https://github.com/rknightion/opnsense2otel/issues/1571)) ([b9cc47a](https://github.com/rknightion/opnsense2otel/commit/b9cc47a87e7f67e85fff20f334233c65c4b066ac))
+* publish to Grafana with a leased token ([#1562](https://github.com/rknightion/opnsense2otel/issues/1562)) ([286f663](https://github.com/rknightion/opnsense2otel/commit/286f663caaec7dfa6b6596277d153c6798c8b5d7))
+* use the shared Go setup action and a registry layer cache ([#1570](https://github.com/rknightion/opnsense2otel/issues/1570)) ([28cf302](https://github.com/rknightion/opnsense2otel/commit/28cf302685334ce57a503603c4101e956f6796f1))
+
 ## [5.6.1](https://github.com/rknightion/opnsense2otel/compare/v5.6.0...v5.6.1) (2026-12-21)
 
 

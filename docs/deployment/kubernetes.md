@@ -26,12 +26,12 @@ release namespace before installing the chart. Its default keys are `key` and `s
 `opnsense.secretKeys.apiSecret`. After rotating the Secret, change `opnsense.secretRevision` to a
 non-secret revision string and upgrade to roll the pod.
 
-Choose a published release and replace `5.6.1` below with its version without the leading `v`: <!-- x-release-please-version -->
+Choose a published release and replace `6.0.0` below with its version without the leading `v`: <!-- x-release-please-version -->
 
 <!-- x-release-please-start-version -->
 ```sh
 helm upgrade --install edge-fw oci://ghcr.io/rknightion/charts/opnsense2otel \
-  --version 5.6.1 --namespace monitoring \
+  --version 6.0.0 --namespace monitoring \
   --set opnsense.address=edge-fw.example.net \
   --set opnsense.existingSecret=edge-fw-api
 ```
@@ -97,7 +97,7 @@ spec:
       # working pod. --config.check performs no API call and binds no listener.
       initContainers:
         - name: config-check
-          image: ghcr.io/rknightion/opnsense2otel:5.6.1 # x-release-please-version
+          image: ghcr.io/rknightion/opnsense2otel:6.0.0 # x-release-please-version
           imagePullPolicy: IfNotPresent
           args:
             - "--log.level=info"
@@ -142,7 +142,7 @@ spec:
           # each release by release-please via the x-release-please-version marker below;
           # keep that marker on the image line or the tag stops updating. Published tags
           # carry no leading "v" (the git tag is v2.2.1, the image tag is 2.2.1).
-          image: ghcr.io/rknightion/opnsense2otel:5.6.1 # x-release-please-version
+          image: ghcr.io/rknightion/opnsense2otel:6.0.0 # x-release-please-version
           imagePullPolicy: IfNotPresent
           # In pod, mount OPNSense API credentials as files
           volumeMounts:
