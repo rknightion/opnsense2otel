@@ -19,8 +19,8 @@ import (
 // query string (`<base>?iface=`). Derived by AST from the package source rather than
 // hand-listed, so a new one cannot be added without this guard seeing it.
 //
-// It matches the shape `EndpointPath(string(<var>) + …)` where <var> was assigned
-// from `c.endpoints[<literal>]` anywhere in the same function.
+// It matches `EndpointPath(string(<var>) + …)` where <var> was assigned from
+// `c.requiredEndpoint(<literal>)` or `c.endpoints[<literal>]` in the same function.
 func derivedPathEndpoints(t *testing.T) map[string]string {
 	t.Helper()
 
@@ -46,18 +46,14 @@ func derivedPathEndpoints(t *testing.T) map[string]string {
 				continue
 			}
 
-			// var name -> endpoint key, for every `v, ok := c.endpoints["k"]` in the func.
+			// Map each assigned URL variable to its literal endpoint key.
 			varKey := map[string]string{}
 			ast.Inspect(fd.Body, func(n ast.Node) bool {
 				as, ok := n.(*ast.AssignStmt)
 				if !ok || len(as.Rhs) != 1 || len(as.Lhs) == 0 {
 					return true
 				}
-				idx, ok := as.Rhs[0].(*ast.IndexExpr)
-				if !ok || !isSelector(idx.X, "c", "endpoints") {
-					return true
-				}
-				lit, ok := idx.Index.(*ast.BasicLit)
+				lit, ok := endpointKeyExpr(as.Rhs[0]).(*ast.BasicLit)
 				if !ok {
 					return true
 				}

@@ -61,15 +61,8 @@ func TestPostEndpointsMatchCallSites(t *testing.T) {
 			if !ok {
 				return true
 			}
-			switch rhs := as.Rhs[0].(type) {
-			case *ast.IndexExpr:
-				if isSelector(rhs.X, "c", "endpoints") {
-					varKey[id.Name] = rhs.Index
-				}
-			case *ast.CallExpr:
-				if isSelector(rhs.Fun, "c", "requiredEndpoint") && len(rhs.Args) == 1 {
-					varKey[id.Name] = rhs.Args[0]
-				}
+			if key := endpointKeyExpr(as.Rhs[0]); key != nil {
+				varKey[id.Name] = key
 			}
 			return true
 		})
@@ -148,6 +141,21 @@ func TestPostEndpointsMatchCallSites(t *testing.T) {
 	for _, k := range missing {
 		t.Errorf("endpoint %q is called via POST/doForm but is missing from postEndpoints (add it in contract.go + bump the golden count)", k)
 	}
+}
+
+// endpointKeyExpr returns the key expression from a client endpoint lookup.
+func endpointKeyExpr(e ast.Expr) ast.Expr {
+	switch e := e.(type) {
+	case *ast.IndexExpr:
+		if isSelector(e.X, "c", "endpoints") {
+			return e.Index
+		}
+	case *ast.CallExpr:
+		if isSelector(e.Fun, "c", "requiredEndpoint") && len(e.Args) == 1 {
+			return e.Args[0]
+		}
+	}
+	return nil
 }
 
 // isSelector reports whether e is `<x>.<sel>` (e.g. c.doForm).
