@@ -100,6 +100,7 @@ A scrape taken during cold start replays only the collectors that have already p
 - **Health poll failure:** Sets `opnsense_up=0` (the only condition that does so). A transport-level failure also pauses collector polls until the box is reachable again; the last-good snapshot keeps serving in the meantime.
 - **Collector poll failure:** Logs the error, increments `opnsense_exporter_endpoint_errors_total` for the failing endpoint, and records `scrape_collector_success=0` for that collector. A partial result replaces the previous buffer; if the poll emitted nothing, the previous buffer is retained. Other collectors are unaffected.
 - **Partial failure tolerance:** Several collectors (system info, mbuf memory stats, firewall interface hits, network diagnostics pfsync) are partially failure tolerant - if an optional supplementary API call fails, the collector still emits metrics from successful calls.
+- **Recovered panic after an API failure:** The [collector error counter](metrics/metrics.md) counts a tolerated API failure and a subsequent panic separately, with their respective `error_type` labels. A 404 from a plugin-gated endpoint is excluded.
 
 ## Metric namespace
 
