@@ -56,7 +56,7 @@ wrong for something.
 **Data age is a first-class metric, separately from liveness.** Three timestamps exist
 because they answer different questions: `..._last_poll_timestamp_seconds` (the scheduler
 tried), `..._snapshot_timestamp_seconds` (the buffer was actually replaced — the true age of
-what a scrape replays), and `..._last_success_timestamp_seconds` (a fully clean poll). A
+what a scrape replays), and `io_m7kni_exporter_collector_last_success_timestamp_seconds` (a fully clean poll). A
 collector failing every poll while replaying stale data keeps advancing the first and not the
 others, so "refreshed but degraded" is distinguishable from "healthy" and from "stuck". This
 is the failure mode that a single `up`-style gauge cannot express.

@@ -205,7 +205,7 @@ sequenceDiagram
 
 1. A collector's timer fires. If the last health poll found the box unreachable, an API-dependent collector's poll is skipped and the previous snapshot entry is retained (#127). Collectors that make no API call are polled regardless of reachability.
 2. Otherwise the collector's `Update()` runs under the concurrency cap and the per-poll timeout (`--exporter.max-scrape-duration`, now a per-poll bound), emitting metrics into a buffer. API-dependent collectors invoke one or more `Fetch*()` methods.
-3. The buffer, its duration, and its success flag are stored under the collector's name (`snapshot.put`), replacing that collector's previous entry.
+3. The poll result and its success flag are recorded under the collector's name. A successful or partial poll replaces the stored buffer; a failed poll that emitted nothing retains the last buffer.
 4. The health goroutine polls the system status API on the global interval and sets the persistent health gauges: `opnsense_up` (API reachability), `opnsense_system_status_code`, the `opnsense_firewall_status` / `opnsense_crash_reporter_status` gauges, and `opnsense_system_subsystem_status_code` (one series per subsystem the payload reports - disk space, root lock, plugin overrides, and anything beyond the two dedicated gauges). A transport-level failure flags the box unreachable, which pauses API-dependent collector polls until it recovers.
 
 ### Serve lifecycle
@@ -220,12 +220,12 @@ A scrape taken during cold start replays only the collectors that have already p
 ### Error handling
 
 - **Health poll failure:** Sets `opnsense_up=0` (the only condition that does so). A transport-level failure also pauses collector polls until the box is reachable again; the last-good snapshot keeps serving in the meantime.
-- **Collector poll failure:** Logs the error, increments `opnsense_exporter_endpoint_errors_total` for the failing endpoint, and records `scrape_collector_success=0` for that collector. Its previous snapshot entry is replaced with the (empty or partial) result of the failed poll; other collectors are unaffected.
+- **Collector poll failure:** Logs the error, increments `opnsense_exporter_endpoint_errors_total` for the failing endpoint, and records `scrape_collector_success=0` for that collector. A partial result replaces the previous buffer; if the poll emitted nothing, the previous buffer is retained. Other collectors are unaffected.
 - **Partial failure tolerance:** Several collectors (system info, mbuf memory stats, firewall interface hits, network diagnostics pfsync) are partially failure tolerant - if an optional supplementary API call fails, the collector still emits metrics from successful calls.
 
 ## Metric namespace
 
-All metrics use the `opnsense` namespace prefix. See the [generated collector reference](collectors/reference.md) for collector subsystem names.
+Most firewall metrics use the `opnsense` namespace prefix. Shared collector self-metrics use the `io_m7kni_exporter_` prefix in Prometheus; see [Metrics overview](metrics/overview.md#naming-convention). See the [generated collector reference](collectors/reference.md) for collector subsystem names.
 
 ## Profiling
 

@@ -12,13 +12,17 @@ This page covers the naming conventions, label schemas, and metric types opnsens
 
 ## Naming convention
 
-All metrics follow the pattern:
+Most firewall metrics follow the pattern:
 
 ```text
 opnsense_<subsystem>_<metric_name>
 ```
 
 Where `<subsystem>` corresponds to a collector (e.g., `gateways`, `firewall`, `unbound_dns`, `system`) and `<metric_name>` describes what is being measured.
+
+Shared collector self-metrics use the `io_m7kni_exporter_` prefix in Prometheus. See the
+[metrics reference](metrics.md) for their names and labels and [Telemetry](../telemetry.md)
+for their OTLP names.
 
 Examples:
 
