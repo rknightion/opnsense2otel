@@ -71,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+      - uses: rknightion/.github/.github/actions/setup-uv@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
       - run: uv sync --locked
 
       # The default GITHUB_TOKEN cannot write to another repository. This used to be
@@ -84,7 +84,7 @@ jobs:
       # note this lane pushes commits rather than firing a repository_dispatch.
       - name: Mint a scoped GitSync token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+        uses: rknightion/.github/.github/actions/broker-token@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
         with:
           permission-set: gitsync
           # One shared permission set — all three publisher repos target the same hub
@@ -158,7 +158,7 @@ jobs:
       # A token of this repository's own service account, for this job only.
       - name: Lease a Grafana token
         if: steps.push.outputs.ref != ''
-        uses: rknightion/.github/.github/actions/bao-grafana@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+        uses: rknightion/.github/.github/actions/bao-grafana@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
         with:
           role: grafana-opnsense2otel
           grafana-role: ci-opnsense2otel
@@ -179,7 +179,7 @@ jobs:
 
       - name: Revoke the Grafana token
         if: always()
-        uses: rknightion/.github/.github/actions/bao-revoke@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+        uses: rknightion/.github/.github/actions/bao-revoke@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
         with:
           token-file: ${{ runner.temp }}/bao-grafana-token
 
@@ -199,7 +199,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+      - uses: rknightion/.github/.github/actions/setup-uv@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
       - run: uv sync --locked
 
       - name: install gcx
@@ -235,7 +235,7 @@ jobs:
 
       # A token of this repository's own service account, for this job only.
       - name: Lease a Grafana token
-        uses: rknightion/.github/.github/actions/bao-grafana@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+        uses: rknightion/.github/.github/actions/bao-grafana@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
         with:
           role: grafana-opnsense2otel
           grafana-role: ci-opnsense2otel
@@ -257,6 +257,6 @@ jobs:
 
       - name: Revoke the Grafana token
         if: always()
-        uses: rknightion/.github/.github/actions/bao-revoke@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
+        uses: rknightion/.github/.github/actions/bao-revoke@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
         with:
           token-file: ${{ runner.temp }}/bao-grafana-token
