@@ -62,6 +62,29 @@ func TestPartialFetchFailuresCountsSwallowedSubFetch(t *testing.T) {
 	}
 }
 
+// TestCollectionErrorsCountReturnedAPIErrorOnce: the error that fails a poll is
+// one of the calls the poll observed, so it must not be booked a second time.
+func TestCollectionErrorsCountReturnedAPIErrorOnce(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/chrony/service/chronytracking" {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte(`{"status":"running"}`))
+	}))
+	defer server.Close()
+
+	c, chrony := newPartialFetchTestCollector(t, newCollectorTestClient(t, server))
+	c.pollOnce(context.Background(), chrony)
+
+	if got := collectMetricValue(t, c, "opnsense_exporter_scrape_collector_success", "chrony"); got != 0 {
+		t.Fatalf("scrape_collector_success{collector=chrony} = %v, want 0: the poll must have failed", got)
+	}
+	if got := counterValue(t, c.collectionErrors.WithLabelValues("chrony", "500", "test")); got != 1 {
+		t.Errorf("errors{error_type=500} = %v, want 1", got)
+	}
+}
+
 // TestCollectionErrorsClassExpiredPollAsTimeout: a request cut off by the poll
 // deadline carries no HTTP status, so only the poll's context can tell it from a
 // connection failure. Both shared metrics must say timeout.
