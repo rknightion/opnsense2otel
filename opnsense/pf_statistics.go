@@ -161,44 +161,10 @@ func (c *Client) fetchPFStatsTimeouts(data *PFStatistics) *APICallError {
 func (c *Client) FetchPFStatistics() (PFStatistics, *APICallError) {
 	var data PFStatistics
 
-	type fetchResult struct {
-		name string
-		err  *APICallError
-	}
-
-	// The three sub-fetches hit independent endpoints and write disjoint fields of data
-	// (Info/StateTable/Counters, MemoryLimits, Timeouts), so run them concurrently —
-	// wall time is bounded by the slowest single call, not the sum (#129).
-	names := []string{"pfStatsInfo", "pfStatsMemory", "pfStatsTimeouts"}
-	errs := runConcurrentFetches(
-		func() *APICallError { return c.fetchPFStatsInfo(&data) },
-		func() *APICallError { return c.fetchPFStatsMemory(&data) },
-		func() *APICallError { return c.fetchPFStatsTimeouts(&data) },
+	err := c.runPartialSuccessFetches("pf statistics sub-call failed",
+		namedFetch{"pfStatsInfo", func() *APICallError { return c.fetchPFStatsInfo(&data) }},
+		namedFetch{"pfStatsMemory", func() *APICallError { return c.fetchPFStatsMemory(&data) }},
+		namedFetch{"pfStatsTimeouts", func() *APICallError { return c.fetchPFStatsTimeouts(&data) }},
 	)
-	results := make([]fetchResult, len(names))
-	for i, name := range names {
-		results[i] = fetchResult{name, errs[i]}
-	}
-
-	var firstErr *APICallError
-	failCount := 0
-
-	for _, r := range results {
-		if r.err != nil {
-			failCount++
-			if firstErr == nil {
-				firstErr = r.err
-			}
-			c.log.Warn("pf statistics sub-call failed",
-				"endpoint", r.name,
-				"error", r.err.Error(),
-			)
-		}
-	}
-
-	if failCount == len(results) {
-		return data, firstErr
-	}
-
-	return data, nil
+	return data, err
 }
