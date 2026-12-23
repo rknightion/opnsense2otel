@@ -733,19 +733,6 @@ func main() {
 			"problems", len(cfgErrs), "hint", "run with --config.check to validate without starting")
 		os.Exit(1)
 	}
-	// --exporter.enable-all-available (#517): log every collector switch it
-	// turned on, individually and with its reason, so the blanket switch is
-	// never a silent convenience toggle - plus a --exporter.series-budget
-	// reminder once more than 5 are enabled in one run.
-	for _, f := range cfg.AutoEnabledFeatures {
-		logger.Info("collector switch enabled by --exporter.enable-all-available",
-			"flag", "--"+f.Flag, "collector", f.Subsystem, "reason", f.Reason)
-	}
-	if len(cfg.AutoEnabledFeatures) > enableAllAvailableBudgetReminderThreshold {
-		logger.Info("--exporter.enable-all-available turned on several collectors at once; "+
-			"check --exporter.series-budget against the resulting series count",
-			"enabled", len(cfg.AutoEnabledFeatures), "series_budget", *options.SeriesBudget)
-	}
 
 	opnsConfig := cfg.OPNsense
 	collectorsSwitches := cfg.Collectors
@@ -844,6 +831,18 @@ func main() {
 				"left_off_plugin_absent", skipped,
 				"probed", len(available))
 		}
+	}
+
+	// Report only the collector switches the blanket flag actually enabled, after
+	// the availability probe has either narrowed the selection or failed open.
+	for _, f := range cfg.AutoEnabledFeatures {
+		logger.Info("collector switch enabled by --exporter.enable-all-available",
+			"flag", "--"+f.Flag, "collector", f.Subsystem, "reason", f.Reason)
+	}
+	if len(cfg.AutoEnabledFeatures) > enableAllAvailableBudgetReminderThreshold {
+		logger.Info("--exporter.enable-all-available turned on several collectors at once; "+
+			"check --exporter.series-budget against the resulting series count",
+			"enabled", len(cfg.AutoEnabledFeatures), "series_budget", *options.SeriesBudget)
 	}
 
 	// Everything is resolved by here — file-based secrets, the blanket enable switch
