@@ -292,7 +292,7 @@ def build(b: Builder):
     )
     kea4_pool = b.bargauge(
         "DHCPv4 Pool Size by Subnet",
-        [(sel("opnsense_kea_dhcp4_pool_size"), "{{subnet}} ({{interface}})")],
+        [(sel("opnsense_kea_dhcp4_pool_size"), "{{subnet}}")],
         unit="short",
         w=8,
         h=8,
@@ -301,37 +301,40 @@ def build(b: Builder):
     )
     kea6_pool = b.bargauge(
         "DHCPv6 Pool Size by Subnet",
-        [(sel("opnsense_kea_dhcp6_pool_size"), "{{subnet}} ({{interface}})")],
+        [(sel("opnsense_kea_dhcp6_pool_size"), "{{subnet}}")],
         unit="short",
         w=8,
         h=8,
         orient="horizontal",
         desc="Configured DHCPv6 address pool size per subnet.",
     )
-    kea_util = b.ts(
-        "Kea Pool Utilization % by Interface",
+    kea_free = b.ts(
+        "Kea Free Addresses by Subnet",
         [
             (
                 (
-                    f"100 * {sel('opnsense_kea_dhcp4_leases_by_interface')} "
-                    f"/ on(interface, opnsense_instance) group_left() "
-                    f"sum by(interface, opnsense_instance)({sel('opnsense_kea_dhcp4_pool_size')})"
+                    f"{sel('opnsense_kea_dhcp4_pool_size')} "
+                    f"- on(subnet, opnsense_instance) "
+                    f"{sel('opnsense_kea_dhcp4_pool_used')}"
                 ),
-                "v4 {{interface}}",
+                "v4 {{subnet}}",
             ),
             (
                 (
-                    f"100 * {sel('opnsense_kea_dhcp6_leases_by_interface')} "
-                    f"/ on(interface, opnsense_instance) group_left() "
-                    f"sum by(interface, opnsense_instance)({sel('opnsense_kea_dhcp6_pool_size')})"
+                    f"{sel('opnsense_kea_dhcp6_pool_size')} "
+                    f"- on(subnet, opnsense_instance) "
+                    f"{sel('opnsense_kea_dhcp6_pool_used')}"
                 ),
-                "v6 {{interface}}",
+                "v6 {{subnet}}",
             ),
         ],
-        unit="percent",
+        unit="short",
         w=8,
         h=8,
-        desc="Kea DHCP pool utilization per interface (leases / pool size).",
+        desc=(
+            "Configured pool addresses minus current leases, per subnet. Kea reports pools by "
+            "subnet and leases by interface, so a pool share per interface cannot be computed."
+        ),
     )
     kea4_pool_used = b.bargauge(
         "DHCPv4 Pool Used by Subnet",
@@ -722,7 +725,7 @@ def build(b: Builder):
                     kea_svc,
                     kea4_pool,
                     kea6_pool,
-                    kea_util,
+                    kea_free,
                     kea4_pool_used,
                     kea6_pool_used,
                     kea_subnet_util,
