@@ -1,6 +1,8 @@
 package syslog
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"net"
 	"testing"
 	"time"
@@ -120,6 +122,75 @@ func TestListenerSlotsInUseTracksOccupancy(t *testing.T) {
 
 	_ = conn.Close()
 	awaitGauge(t, reg, connSlotsInUseName, "tcp", 0)
+}
+
+func TestListenerSlotsInUseReadsLiveOccupancy(t *testing.T) {
+	reg := prometheus.NewRegistry()
+	l := NewListener(Config{TCPAddr: "127.0.0.1:0", MaxConns: 2, Registerer: reg}, nil, nil, nil)
+
+	// Model the interval after a slot changes hands but before any observer on the
+	// connection goroutine can run. The scrape must not depend on that goroutine.
+	l.tcpSem <- struct{}{}
+	l.tcpSem <- struct{}{}
+	<-l.tcpSem
+	got, ok := gaugeValue(t, reg, connSlotsInUseName, "tcp")
+	if !ok || got != 1 {
+		t.Errorf("TCP slot gauge = %v (present=%v) with one slot still occupied, want 1", got, ok)
+	}
+	<-l.tcpSem
+	got, ok = gaugeValue(t, reg, connSlotsInUseName, "tcp")
+	if !ok || got != 0 {
+		t.Errorf("TCP slot gauge = %v (present=%v) after both slots released, want 0", got, ok)
+	}
+}
+
+func TestListenerSlotsInUseWithOverlappingConnections(t *testing.T) {
+	reg := prometheus.NewPedanticRegistry()
+	c := newCollector()
+	cert, _, srvCert := selfSignedCert(t, "syslog-server")
+	l := startListener(t, Config{
+		TCPAddr:    "127.0.0.1:0",
+		TLSAddr:    "127.0.0.1:0",
+		TLSConfig:  &tls.Config{Certificates: []tls.Certificate{srvCert}, MinVersion: tls.VersionTLS12},
+		MaxConns:   2,
+		Registerer: reg,
+	}, c.handle, nil)
+
+	dialer := &net.Dialer{Timeout: 3 * time.Second}
+	hold := func(conn net.Conn, err error) net.Conn {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("dial: %v", err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		if err := conn.SetWriteDeadline(time.Now().Add(3 * time.Second)); err != nil {
+			t.Fatalf("set write deadline: %v", err)
+		}
+		if _, err := conn.Write([]byte("<134>held\n")); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+		c.await(t, 3*time.Second)
+		return conn
+	}
+	firstTCP := hold(dialer.Dial("tcp", l.TCPAddr()))
+	secondTCP := hold(dialer.Dial("tcp", l.TCPAddr()))
+	pool := x509.NewCertPool()
+	pool.AddCert(cert)
+	tlsConn := hold(tls.DialWithDialer(dialer, "tcp", l.TLSAddr(), &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}))
+
+	awaitGauge(t, reg, connSlotsLimitName, "tcp", 2)
+	awaitGauge(t, reg, connSlotsLimitName, "tls", 2)
+	awaitGauge(t, reg, connSlotsInUseName, "tcp", 2)
+	awaitGauge(t, reg, connSlotsInUseName, "tls", 1)
+
+	_ = firstTCP.Close()
+	awaitGauge(t, reg, connSlotsInUseName, "tcp", 1)
+	awaitGauge(t, reg, connSlotsInUseName, "tls", 1)
+
+	_ = secondTCP.Close()
+	_ = tlsConn.Close()
+	awaitGauge(t, reg, connSlotsInUseName, "tcp", 0)
+	awaitGauge(t, reg, connSlotsInUseName, "tls", 0)
 }
 
 // TestListenerNilRegistererIsANoOp: an exporter run with self-metrics off hands the
