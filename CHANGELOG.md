@@ -1,5 +1,29 @@
 # Changelog
 
+## [6.0.1](https://github.com/rknightion/opnsense2otel/compare/v6.0.0...v6.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* count panics after API errors and list shared self-metrics ([#1581](https://github.com/rknightion/opnsense2otel/issues/1581)) ([14f97ec](https://github.com/rknightion/opnsense2otel/commit/14f97eca6b54681628cc4022ca517478266eafd0))
+* **dashboards:** show free Kea addresses by subnet ([#1587](https://github.com/rknightion/opnsense2otel/issues/1587)) ([e01fc59](https://github.com/rknightion/opnsense2otel/commit/e01fc5971b804c5ca6a391db32edb4fcea14288e))
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.64.2 ([#1585](https://github.com/rknightion/opnsense2otel/issues/1585)) ([1069122](https://github.com/rknightion/opnsense2otel/commit/1069122e3872d42880b8f189989a4a41041899b7))
+
+
+### Documentation
+
+* make the architecture page operator text and move the package layout out of the site ([#1582](https://github.com/rknightion/opnsense2otel/issues/1582)) ([1c6de89](https://github.com/rknightion/opnsense2otel/commit/1c6de891799483f2e1354a15a28be1fb45d14f90))
+* refresh documentation for changes since v6.0.0 ([#1584](https://github.com/rknightion/opnsense2otel/issues/1584)) ([ea8b33c](https://github.com/rknightion/opnsense2otel/commit/ea8b33ce2af5674da61b8b38e3c930d09685e862))
+
+
+### Tests
+
+* count a returned API error once in the collector error counter ([#1586](https://github.com/rknightion/opnsense2otel/issues/1586)) ([4ab47d1](https://github.com/rknightion/opnsense2otel/commit/4ab47d1fe4787fdd63744777a3ce4f27bd96c48a))
+
 ## [6.0.0](https://github.com/rknightion/opnsense2otel/compare/v5.6.1...v6.0.0) (2026-12-23)
 
 
