@@ -41,7 +41,7 @@ func TestPublicDocumentationContracts(t *testing.T) {
 		t.Error("Getting Started must not retain historical supported-release text")
 	}
 
-	release := read("docs/development/release-process.md")
+	release := read("reference/release-process.md")
 	if leadingVContainerTag(release) {
 		t.Error("release-process.md must show no-leading-v container tags")
 	}

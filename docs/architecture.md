@@ -3,6 +3,8 @@ title: Architecture
 description: Internal architecture of opnsense2otel including package structure, data flow, and collector interface
 tags:
   - Monitoring
+kind: explanation
+reader: contributor
 ---
 
 # Architecture

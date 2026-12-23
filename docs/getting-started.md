@@ -4,6 +4,8 @@ description: Quick start guide for deploying opnsense2otel and scraping your fir
 tags:
   - Deployment
   - Configuration
+kind: guide
+reader: operator
 ---
 
 # Getting Started

@@ -146,7 +146,7 @@ func isUnboundBlocklistShortCode(value string) bool {
 // returns the newest UnboundSearchQueriesRowCap DNS query rows, in the order
 // the backend returns them (time descending, newest first).
 //
-// CRITICAL ACCEPTED-LOSS BEHAVIOUR (#233, docs/development/api-landmines.md):
+// CRITICAL ACCEPTED-LOSS BEHAVIOUR (#233, reference/api-landmines.md):
 // without a client filter, this DuckDB-backed endpoint only ever exposes the
 // latest 1000 rows total — the client+timeStart+timeEnd form is the only mode
 // that gets a genuine time range, and per-client polling does not scale to a

@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # GeoIP enrichment
 
 Purely **local** geolocation and autonomous-system enrichment of flow records **and

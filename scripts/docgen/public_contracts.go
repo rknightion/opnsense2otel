@@ -66,7 +66,7 @@ func injectReleaseAssetsDoc(out *output) {
 	if err != nil {
 		fatal("deriving release assets: %v", err)
 	}
-	path := filepath.Join(out.repoRoot, "docs", "development", "release-process.md")
+	path := filepath.Join(out.repoRoot, "reference", "release-process.md")
 	doc, err := os.ReadFile(path)
 	if err != nil {
 		fatal("reading release-process docs: %v", err)
@@ -354,7 +354,7 @@ func verifyPublicContracts(repoRoot string, stats docStats) error {
 	if err != nil {
 		problems = append(problems, err.Error())
 	} else {
-		release := read("docs/development/release-process.md")
+		release := read("reference/release-process.md")
 		if err := validateDocumentedReleaseAssets(release, assets); err != nil {
 			problems = append(problems, err.Error())
 		}

@@ -13,8 +13,7 @@ facts is edited here; changes to the rest go to that repository.
 <!-- vended:repo-facts:begin -->
 opnsense2otel is a Go exporter for OPNsense firewalls (Prometheus `/metrics`, OTLP, and syslog, Zenarmor and
 NetFlow receivers). The full contribution guide, with the complete test, lint, docs and Grafana gate, is
-[docs/development/contributing.md](docs/development/contributing.md), rendered at
-<https://m7kni.io/opnsense2otel/development/contributing/>.
+[reference/contributing.md](reference/contributing.md).
 
 - Tools: Go 1.27, `just` 1.59 or newer and `golangci-lint` (`just setup` installs the pinned release tools
   into `.tools/` and warms the module cache; it does not install `golangci-lint`). Docker is optional.

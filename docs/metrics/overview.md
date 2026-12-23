@@ -4,6 +4,8 @@ description: Naming conventions, common labels, metric types, and PromQL example
 tags:
   - Prometheus
   - Monitoring
+kind: explanation
+reader: user
 ---
 
 # Metrics Overview

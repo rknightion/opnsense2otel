@@ -3,6 +3,8 @@ title: Systemd
 description: Install and operate opnsense2otel as a hardened systemd service on Linux, including configuration and log checks.
 tags:
   - Deployment
+kind: guide
+reader: operator
 ---
 
 # Systemd Deployment

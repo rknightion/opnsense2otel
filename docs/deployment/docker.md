@@ -4,6 +4,8 @@ description: Deploy opnsense2otel using Docker or Docker Compose with environmen
 tags:
   - Deployment
   - Docker
+kind: guide
+reader: operator
 ---
 
 # Docker & Compose

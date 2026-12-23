@@ -4,6 +4,8 @@ The registration contract is the eight steps below. Most steps have a unit test 
 skipped, so a partial job fails loudly rather than shipping a dead flag; the two that do not are
 marked.
 
+For each step with the temperature collector's code, see the [worked example](adding-a-collector-example.md).
+
 ## Code
 
 1. Create `internal/collector/<subsystem>.go` implementing `CollectorInstance` (`Name()`,

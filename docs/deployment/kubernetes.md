@@ -4,6 +4,8 @@ description: Deploy opnsense2otel on Kubernetes with secrets, Deployment manifes
 tags:
   - Deployment
   - Kubernetes
+kind: guide
+reader: operator
 ---
 
 # Kubernetes Deployment

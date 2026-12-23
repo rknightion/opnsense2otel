@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: operator
+---
+
 # Log shipping
 
 The exporter can ship structured OPNsense **events** (firewall log lines, IDS

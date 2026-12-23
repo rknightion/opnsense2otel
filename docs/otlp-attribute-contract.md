@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # OTLP attribute contract
 
 Rules for naming and placing custom OTLP attributes, written to be referenced by every

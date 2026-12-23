@@ -5,6 +5,8 @@ tags:
   - Deployment
   - Docker
   - Reference
+kind: reference
+reader: operator
 ---
 
 # Docker Compose Reference

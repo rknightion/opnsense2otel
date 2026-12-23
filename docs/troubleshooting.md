@@ -3,6 +3,8 @@ title: Troubleshooting
 description: Diagnosing common opnsense2otel problems - opnsense_up=0, missing metrics, permission errors, slow scrapes, and TLS failures
 tags:
   - troubleshooting
+kind: guide
+reader: operator
 ---
 
 # Troubleshooting

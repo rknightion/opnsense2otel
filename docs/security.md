@@ -4,6 +4,8 @@ description: Security guide covering OPNsense API key management, TLS configurat
 tags:
   - Configuration
   - Deployment
+kind: guide
+reader: operator
 ---
 
 # Security

@@ -1,6 +1,8 @@
 ---
 title: Zenarmor receiver
 description: Receive Zenarmor's per-flow, DNS, TLS, HTTP and alert reporting data by posing as an Elasticsearch node, enriched and shipped through the log pipeline
+kind: guide
+reader: operator
 ---
 
 # Zenarmor receiver

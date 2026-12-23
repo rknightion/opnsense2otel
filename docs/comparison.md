@@ -5,6 +5,8 @@ tags:
   - comparison
   - architecture
   - OPNsense
+kind: explanation
+reader: operator
 ---
 
 # Why This Exporter
@@ -100,8 +102,8 @@ small deployment does not have.
 
 **You need something the API does not expose.** The API is the ceiling here. Where OPNsense
 does not expose a thing, no exporter can; the
-[API Landmines](development/api-landmines.md) and
-[API-Absent Telemetry](development/api-absent-telemetry.md) notes are honest about where
+[API Landmines](https://github.com/rknightion/opnsense2otel/blob/main/reference/api-landmines.md) and
+[API-Absent Telemetry](api-absent-telemetry.md) notes are honest about where
 those edges are.
 
 **You are on an OPNsense version outside the supported range.** See

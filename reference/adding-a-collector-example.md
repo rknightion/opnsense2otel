@@ -1,13 +1,6 @@
----
-title: Adding a Collector
-description: Add an opnsense2otel collector across the API client, collector registry, metric definitions, tests, and documentation.
-tags:
-  - OPNsense
----
-
 # Adding a Collector
 
-This guide follows the registration contract using the temperature collector as a concrete example. The maintained reference is `reference/adding-a-collector.md`.
+This guide follows the registration contract using the temperature collector as a concrete example. The maintained reference is [Adding a collector](adding-a-collector.md).
 
 ## Step 1: Implement and register the collector
 
