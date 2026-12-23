@@ -641,13 +641,9 @@ func (c *Client) FetchFirmwareInfo() (FirmwareInfo, *APICallError) {
 	var resp firmwareInfoResponse
 	var data FirmwareInfo
 
-	url, ok := c.endpoints["firmwareInfo"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "firmwareInfo",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("firmwareInfo")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Copy both clients rather than mutating the shared HTTP client: firmware

@@ -475,13 +475,9 @@ func (c *Client) FetchUnboundOverview() (UnboundDNSOverview, *APICallError) {
 		data     UnboundDNSOverview
 	)
 
-	url, ok := c.endpoints["unboundDNSStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "unboundDNSStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("unboundDNSStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	if err := c.do("GET", url, nil, &response); err != nil {
 		return data, err
@@ -718,13 +714,9 @@ func (c *Client) FetchUnboundInfra() (UnboundInfra, *APICallError) {
 	var resp unboundInfraResponse
 	var data UnboundInfra
 
-	url, ok := c.endpoints["unboundInfra"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "unboundInfra",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("unboundInfra")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -790,13 +782,9 @@ func (m *unboundPoliciesResponse) UnmarshalJSON(data []byte) error {
 func (c *Client) FetchUnboundBlockListStatus() (bool, *APICallError) {
 	var resp unboundPoliciesResponse
 
-	url, ok := c.endpoints["unboundBlocklistPolicies"]
-	if !ok {
-		return false, &APICallError{
-			Endpoint:   "unboundBlocklistPolicies",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("unboundBlocklistPolicies")
+	if endpointErr != nil {
+		return false, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -985,13 +973,9 @@ type UnboundQueryStats struct {
 func (c *Client) FetchUnboundQueryStats() (UnboundQueryStats, *APICallError) {
 	var data UnboundQueryStats
 
-	enabledURL, ok := c.endpoints["unboundQueryStatsEnabled"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "unboundQueryStatsEnabled",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	enabledURL, endpointErr := c.requiredEndpoint("unboundQueryStatsEnabled")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	var enabledResp unboundIsEnabledResponse
 	if err := c.do("GET", enabledURL, nil, &enabledResp); err != nil {
@@ -1002,13 +986,9 @@ func (c *Client) FetchUnboundQueryStats() (UnboundQueryStats, *APICallError) {
 		return data, nil
 	}
 
-	totalsURL, ok := c.endpoints["unboundQueryStatsTotals"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "unboundQueryStatsTotals",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	totalsURL, endpointErr := c.requiredEndpoint("unboundQueryStatsTotals")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	var totals unboundOverviewTotalsResponse
 	if err := c.do("GET", totalsURL, nil, &totals); err != nil {
@@ -1132,9 +1112,9 @@ func (c *Client) FetchUnboundLocalData() (UnboundLocalData, *APICallError) {
 	}
 
 	fetchZones := func() *APICallError {
-		url, ok := c.endpoints["unboundLocalZones"]
-		if !ok {
-			return &APICallError{Endpoint: "unboundLocalZones", Message: "endpoint not found in client endpoints"}
+		url, endpointErr := c.requiredEndpoint("unboundLocalZones")
+		if endpointErr != nil {
+			return endpointErr
 		}
 		var resp unboundLocalZonesResponse
 		if err := c.do("GET", url, nil, &resp); err != nil {
@@ -1150,9 +1130,9 @@ func (c *Client) FetchUnboundLocalData() (UnboundLocalData, *APICallError) {
 	}
 
 	fetchLocalData := func() *APICallError {
-		url, ok := c.endpoints["unboundLocalData"]
-		if !ok {
-			return &APICallError{Endpoint: "unboundLocalData", Message: "endpoint not found in client endpoints"}
+		url, endpointErr := c.requiredEndpoint("unboundLocalData")
+		if endpointErr != nil {
+			return endpointErr
 		}
 		var resp unboundLocalDataResponse
 		if err := c.do("GET", url, nil, &resp); err != nil {
@@ -1166,9 +1146,9 @@ func (c *Client) FetchUnboundLocalData() (UnboundLocalData, *APICallError) {
 	}
 
 	fetchInsecure := func() *APICallError {
-		url, ok := c.endpoints["unboundInsecureDomains"]
-		if !ok {
-			return &APICallError{Endpoint: "unboundInsecureDomains", Message: "endpoint not found in client endpoints"}
+		url, endpointErr := c.requiredEndpoint("unboundInsecureDomains")
+		if endpointErr != nil {
+			return endpointErr
 		}
 		var resp unboundInsecureDomainsResponse
 		if err := c.do("GET", url, nil, &resp); err != nil {

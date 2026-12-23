@@ -100,13 +100,9 @@ func (client *Client) FetchFirewallStates() (FirewallStates, *APICallError) {
 	var resp firewallStatesResponse
 	var data FirewallStates
 
-	path, ok := c.endpoints["firewallStates"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "firewallStates",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("firewallStates")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("POST", path, strings.NewReader(fetchFirewallStatesPayload), &resp); err != nil {

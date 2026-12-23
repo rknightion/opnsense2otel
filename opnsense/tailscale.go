@@ -128,13 +128,9 @@ func (c *Client) FetchTailscaleStatus() (TailscaleStatus, *APICallError) {
 	var resp tailscaleStatusResponse
 	var data TailscaleStatus
 
-	url, ok := c.endpoints["tailscaleStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "tailscaleStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("tailscaleStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

@@ -251,29 +251,17 @@ func haproxyMillisToSeconds(s string) *float64 {
 func (c *Client) FetchHAProxyStats() (HAProxyStats, *APICallError) {
 	var data HAProxyStats
 
-	countersURL, ok := c.endpoints["haproxyCounters"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "haproxyCounters",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	countersURL, endpointErr := c.requiredEndpoint("haproxyCounters")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	infoURL, ok := c.endpoints["haproxyInfo"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "haproxyInfo",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	infoURL, endpointErr := c.requiredEndpoint("haproxyInfo")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	tablesURL, ok := c.endpoints["haproxyTables"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "haproxyTables",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	tablesURL, endpointErr := c.requiredEndpoint("haproxyTables")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Fetch counters, info and tables concurrently — independent endpoints written to

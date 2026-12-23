@@ -201,13 +201,9 @@ func parseZeroTierNetworkInfo(message, networkID string) (zeroTierNetworkInfo, b
 // shells out with the network ID. The observer is collapsed back to the static
 // registered endpoint so UUIDs never become request self-metric labels.
 func (c *Client) fetchZeroTierNetworkInfo(uuid, networkID string) (string, int, bool, *APICallError) {
-	base, ok := c.endpoints["zerotierNetworkInfo"]
-	if !ok {
-		return "", 0, false, &APICallError{
-			Endpoint:   "zerotierNetworkInfo",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	base, endpointErr := c.requiredEndpoint("zerotierNetworkInfo")
+	if endpointErr != nil {
+		return "", 0, false, endpointErr
 	}
 	if strings.TrimSpace(uuid) == "" {
 		return "", 0, false, nil
@@ -247,13 +243,9 @@ func (c *Client) FetchZeroTierNetworks() (ZeroTierNetworks, *APICallError) {
 	var response zerotierNetworkSearchResponse
 	var data ZeroTierNetworks
 
-	path, ok := c.endpoints["zerotierNetworks"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "zerotierNetworks",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("zerotierNetworks")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	if err := c.do("GET", path, nil, &response); err != nil {
 		if err.StatusCode == http.StatusNotFound {

@@ -164,13 +164,9 @@ func (c *Client) FetchAuthUsers() (AuthPosture, *APICallError) {
 	var resp authUserSearchResponse
 	var data AuthPosture
 
-	url, ok := c.endpoints["authUsers"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "authUsers",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("authUsers")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -253,13 +249,9 @@ func authUserExpired(expires string, now time.Time) bool {
 func (c *Client) FetchAuthAPIKeyCount() (int, *APICallError) {
 	var resp authAPIKeySearchResponse
 
-	url, ok := c.endpoints["authAPIKeys"]
-	if !ok {
-		return 0, &APICallError{
-			Endpoint:   "authAPIKeys",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("authAPIKeys")
+	if endpointErr != nil {
+		return 0, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -282,13 +274,9 @@ type APIKeyOwner struct {
 func (c *Client) FetchAuthAPIKeyOwners() ([]APIKeyOwner, *APICallError) {
 	var resp authAPIKeyOwnerSearchResponse
 
-	url, ok := c.endpoints["authAPIKeys"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "authAPIKeys",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("authAPIKeys")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -313,13 +301,9 @@ func (c *Client) FetchAuthAPIKeyOwners() ([]APIKeyOwner, *APICallError) {
 func (c *Client) FetchAuthGroupCount() (int, *APICallError) {
 	var resp authGroupSearchResponse
 
-	url, ok := c.endpoints["authGroups"]
-	if !ok {
-		return 0, &APICallError{
-			Endpoint:   "authGroups",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("authGroups")
+	if endpointErr != nil {
+		return 0, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

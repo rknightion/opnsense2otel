@@ -73,13 +73,9 @@ func (c *Client) FetchPFTop() (PFTop, *APICallError) {
 	var resp pfTopSearchResponse
 	var data PFTop
 
-	path, ok := c.endpoints["pfTop"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "pfTop",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("pfTop")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	form := url.Values{
@@ -194,13 +190,9 @@ func (c *Client) FetchTrafficTop(identifiers []string) (TrafficTop, *APICallErro
 	}
 	sort.Strings(ids)
 
-	basePath, ok := c.endpoints["trafficTop"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "trafficTop",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	basePath, endpointErr := c.requiredEndpoint("trafficTop")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	// OPNsense's route takes a comma-separated list in one path segment. Escape
 	// each identifier, not the joined string, so commas remain separators while

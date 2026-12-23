@@ -55,13 +55,9 @@ type NUTStatus struct {
 func (c *Client) FetchNUTStatus() (NUTStatus, *APICallError) {
 	var data NUTStatus
 
-	url, ok := c.endpoints["nutUpsStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "nutUpsStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("nutUpsStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp nutUpsStatusResponse

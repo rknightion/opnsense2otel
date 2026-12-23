@@ -235,13 +235,9 @@ func (c *Client) FetchGateways() (Gateways, *APICallError) {
 	var resp gatewayConfigurationResponse
 	var data Gateways
 
-	url, ok := c.endpoints["gatewaysStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "gatewaysStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("gatewaysStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	err := c.do("GET", url, nil, &resp)
 	if err != nil {

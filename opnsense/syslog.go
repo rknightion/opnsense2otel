@@ -90,13 +90,9 @@ func (c *Client) FetchSyslogStats() (SyslogStats, *APICallError) {
 	var resp syslogStatsResponse
 	var data SyslogStats
 
-	url, ok := c.endpoints["syslogStats"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "syslogStats",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("syslogStats")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

@@ -207,13 +207,9 @@ func addressFamily(address string) string {
 func (c *Client) FetchInterfaceStatistics() (InterfaceStatistics, *APICallError) {
 	var data InterfaceStatistics
 
-	url, ok := c.endpoints["interfaceStatistics"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "interfaceStatistics",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("interfaceStatistics")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp interfaceStatisticsResponse
@@ -309,13 +305,9 @@ func (c *Client) FetchInterfaceStatistics() (InterfaceStatistics, *APICallError)
 // index", and silently returning that would let a caller derive an enumeration from
 // nothing.
 func (c *Client) FetchInterfaceIndexes() (map[string]uint32, *APICallError) {
-	url, ok := c.endpoints["interfaceStatistics"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "interfaceStatistics",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("interfaceStatistics")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var resp interfaceStatisticsResponse

@@ -14,13 +14,9 @@ func (c *Client) FetchPFStates() (PFStates, *APICallError) {
 	var resp pfStatesResponse
 	var data PFStates
 
-	url, ok := c.endpoints["pfStates"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "pfStates",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("pfStates")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

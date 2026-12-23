@@ -121,13 +121,9 @@ type HasyncStatus struct {
 //     states. Errors here are tolerated (warn-log, Services left nil) so a
 //     transient service-list failure does not discard the version metrics.
 func (c *Client) FetchHasyncStatus() (HasyncStatus, *APICallError) {
-	versionURL, ok := c.endpoints["hasyncVersion"]
-	if !ok {
-		return HasyncStatus{}, &APICallError{
-			Endpoint:   "hasyncVersion",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	versionURL, endpointErr := c.requiredEndpoint("hasyncVersion")
+	if endpointErr != nil {
+		return HasyncStatus{}, endpointErr
 	}
 
 	var rawVersion hasyncVersionResponse

@@ -100,13 +100,9 @@ func (c *Client) FetchFirewallGeoIPStatus() (GeoIPStatus, *APICallError) {
 	var resp geoIPAliasResponse
 	var data GeoIPStatus
 
-	path, ok := c.endpoints["firewallGeoIP"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "firewallGeoIP",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("firewallGeoIP")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", path, nil, &resp); err != nil {

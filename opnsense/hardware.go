@@ -67,13 +67,9 @@ func (c *Client) FetchDMIInfo() (DMIInfo, *APICallError) {
 	var resp dmidecodeServiceGetResponse
 	var data DMIInfo
 
-	url, ok := c.endpoints["dmidecodeInfo"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dmidecodeInfo",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dmidecodeInfo")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -164,13 +160,9 @@ func (c *Client) FetchDechwPowerStatus() (PSUStatus, *APICallError) {
 	var resp dechwPowerStatusResponse
 	var data PSUStatus
 
-	url, ok := c.endpoints["dechwPowerStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dechwPowerStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dechwPowerStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

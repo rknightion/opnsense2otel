@@ -98,13 +98,9 @@ func (c *Client) FetchCARPStatus() (CARPStatus, *APICallError) {
 	var resp carpStatusResponse
 	var data CARPStatus
 
-	url, ok := c.endpoints["carpStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "carpStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("carpStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

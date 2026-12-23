@@ -11,13 +11,9 @@ type serviceStatusResponse struct {
 func (c *Client) FetchServiceStatus(endpointName EndpointName) (string, *APICallError) {
 	var resp serviceStatusResponse
 
-	url, ok := c.endpoints[endpointName]
-	if !ok {
-		return "", &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return "", endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -34,13 +30,9 @@ func (c *Client) FetchServiceStatus(endpointName EndpointName) (string, *APICall
 func (c *Client) FetchServiceStatusOptional(endpointName EndpointName) (string, bool, *APICallError) {
 	var resp serviceStatusResponse
 
-	url, ok := c.endpoints[endpointName]
-	if !ok {
-		return "", false, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return "", false, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

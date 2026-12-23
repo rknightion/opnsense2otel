@@ -175,13 +175,9 @@ func relaydTableDisplayName(rawName string) string {
 func (c *Client) FetchRelaydStatus() (RelaydStatus, *APICallError) {
 	var data RelaydStatus
 
-	url, ok := c.endpoints["relaydStatusSum"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "relaydStatusSum",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("relaydStatusSum")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp relaydStatusSumResponse

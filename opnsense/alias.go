@@ -93,13 +93,9 @@ func (c *Client) FetchAliasTables() (AliasTables, *APICallError) {
 	var resp aliasTableSizeResponse
 	var data AliasTables
 
-	url, ok := c.endpoints["aliasTableSize"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "aliasTableSize",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("aliasTableSize")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

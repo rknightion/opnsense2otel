@@ -585,6 +585,15 @@ func (c *Client) Endpoints() map[EndpointName]EndpointPath {
 	return c.endpoints
 }
 
+// requiredEndpoint resolves a registered endpoint or returns the local configuration error.
+func (c *Client) requiredEndpoint(name EndpointName) (EndpointPath, *APICallError) {
+	path, ok := c.endpoints[name]
+	if !ok {
+		return "", &APICallError{Endpoint: string(name), Message: "endpoint not found in client endpoints"}
+	}
+	return path, nil
+}
+
 // WithContext returns a shallow copy of the client whose requests are bound to
 // ctx (deadline and cancellation). The clone shares the underlying http.Client,
 // endpoint table and credentials; only the request context differs.

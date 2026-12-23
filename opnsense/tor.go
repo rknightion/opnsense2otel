@@ -190,13 +190,9 @@ type TorHiddenServices struct {
 func (c *Client) FetchTorCircuits() (TorCircuits, *APICallError) {
 	var data TorCircuits
 
-	url, ok := c.endpoints["torCircuits"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "torCircuits",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("torCircuits")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var env torCircuitsEnvelope
@@ -257,13 +253,9 @@ func (c *Client) FetchTorCircuits() (TorCircuits, *APICallError) {
 func (c *Client) FetchTorStreams() (TorStreams, *APICallError) {
 	var data TorStreams
 
-	url, ok := c.endpoints["torStreams"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "torStreams",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("torStreams")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var env torStreamsEnvelope
@@ -310,13 +302,9 @@ func (c *Client) FetchTorStreams() (TorStreams, *APICallError) {
 func (c *Client) FetchTorHiddenServices() (TorHiddenServices, *APICallError) {
 	var data TorHiddenServices
 
-	url, ok := c.endpoints["torHiddenServices"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "torHiddenServices",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("torHiddenServices")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp torHiddenServicesResponse

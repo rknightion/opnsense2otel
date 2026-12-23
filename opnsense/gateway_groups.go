@@ -198,13 +198,9 @@ func (c *Client) FetchGatewayGroups() (GatewayGroups, *APICallError) {
 	var resp gatewayGroupSearchResponse
 	var data GatewayGroups
 
-	path, ok := c.endpoints["gatewayGroups"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "gatewayGroups",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("gatewayGroups")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", path, nil, &resp); err != nil {

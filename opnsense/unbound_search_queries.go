@@ -164,13 +164,9 @@ func (c *Client) FetchUnboundSearchQueries() ([]UnboundSearchQueryRow, *APICallE
 	var resp unboundSearchQueriesResponse
 	decoder := unboundSearchQueriesResponseDecoder{response: &resp}
 
-	endpointURL, ok := c.endpoints["unboundSearchQueries"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "unboundSearchQueries",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("unboundSearchQueries")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	form := url.Values{"current": {"1"}, "rowCount": {strconv.Itoa(UnboundSearchQueriesRowCap)}}

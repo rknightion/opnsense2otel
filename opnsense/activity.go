@@ -374,13 +374,9 @@ func (c *Client) FetchActivity() (SystemActivity, *APICallError) {
 	var resp activityResponse
 	var data SystemActivity
 
-	url, ok := c.endpoints["systemActivity"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "systemActivity",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemActivity")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

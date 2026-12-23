@@ -82,13 +82,9 @@ func (c *Client) FetchDHCPv4Leases() (DHCPv4Leases, *APICallError) {
 	var resp dhcpv4LeaseResponse
 	var data DHCPv4Leases
 
-	url, ok := c.endpoints["dhcpv4"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dhcpv4",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dhcpv4")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

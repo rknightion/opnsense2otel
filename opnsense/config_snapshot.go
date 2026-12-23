@@ -53,9 +53,9 @@ func (c *Client) FetchFirewallConfigSnapshots() ([]ConfigSnapshotEntity, *APICal
 
 	var entities []ConfigSnapshotEntity
 	for _, endpoint := range endpoints {
-		path, ok := c.endpoints[endpoint.name]
-		if !ok {
-			return nil, &APICallError{Endpoint: string(endpoint.name), Message: "endpoint not found in client endpoints"}
+		path, endpointErr := c.requiredEndpoint(endpoint.name)
+		if endpointErr != nil {
+			return nil, endpointErr
 		}
 		var response configSnapshotSearchResponse
 		var body io.Reader

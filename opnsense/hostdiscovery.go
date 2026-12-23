@@ -134,13 +134,9 @@ func (c *Client) FetchHostDiscovery() (HostDiscoveryInventory, *APICallError) {
 	var resp hostDiscoverySearchResponse
 	var data HostDiscoveryInventory
 
-	path, ok := c.endpoints["hostdiscoverySearch"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "hostdiscoverySearch",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("hostdiscoverySearch")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", path, nil, &resp); err != nil {

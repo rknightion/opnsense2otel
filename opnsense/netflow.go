@@ -195,13 +195,9 @@ func (c *Client) FetchNetflowIsEnabled() (NetflowEnabled, *APICallError) {
 	var resp netflowIsEnabledResponse
 	var data NetflowEnabled
 
-	url, ok := c.endpoints["netflowIsEnabled"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "netflowIsEnabled",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("netflowIsEnabled")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -219,13 +215,9 @@ func (c *Client) FetchNetflowStatus() (NetflowStatus, *APICallError) {
 	var resp netflowStatusResponse
 	var data NetflowStatus
 
-	url, ok := c.endpoints["netflowStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "netflowStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("netflowStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -247,13 +239,9 @@ func (c *Client) FetchNetflowCacheStats() ([]NetflowCacheStats, *APICallError) {
 	var resp netflowCacheEntryMap
 	var data []NetflowCacheStats
 
-	url, ok := c.endpoints["netflowCacheStats"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "netflowCacheStats",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("netflowCacheStats")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -286,13 +274,9 @@ func (c *Client) FetchNetflowCaptureConfig() (NetflowCaptureConfig, *APICallErro
 	var resp netflowGetConfigResponse
 	data := NetflowCaptureConfig{Interfaces: map[string]bool{}, EgressOnly: map[string]bool{}}
 
-	url, ok := c.endpoints["netflowGetConfig"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "netflowGetConfig",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("netflowGetConfig")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

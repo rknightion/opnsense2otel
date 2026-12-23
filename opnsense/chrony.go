@@ -248,13 +248,9 @@ func parseChronySourceStats(raw string) []ChronySourceStats {
 // sourcestats are tolerated with a warn-log (partial data kept).
 func (c *Client) FetchChronyStatus() (ChronyStatus, *APICallError) {
 	var trackingEnv chronyResponseEnvelope
-	trackingURL, ok := c.endpoints["chronyTracking"]
-	if !ok {
-		return ChronyStatus{}, &APICallError{
-			Endpoint:   "chronyTracking",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	trackingURL, endpointErr := c.requiredEndpoint("chronyTracking")
+	if endpointErr != nil {
+		return ChronyStatus{}, endpointErr
 	}
 
 	if err := c.do("GET", trackingURL, nil, &trackingEnv); err != nil {

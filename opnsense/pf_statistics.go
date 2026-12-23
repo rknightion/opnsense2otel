@@ -65,13 +65,9 @@ type PFStatistics struct {
 func (c *Client) fetchPFStatsInfo(data *PFStatistics) *APICallError {
 	var resp pfStatsInfoResponse
 
-	url, ok := c.endpoints["pfStatsInfo"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "pfStatsInfo",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("pfStatsInfo")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -102,13 +98,9 @@ func (c *Client) fetchPFStatsInfo(data *PFStatistics) *APICallError {
 func (c *Client) fetchPFStatsMemory(data *PFStatistics) *APICallError {
 	var resp pfStatsMemoryResponse
 
-	url, ok := c.endpoints["pfStatsMemory"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "pfStatsMemory",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("pfStatsMemory")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -126,13 +118,9 @@ func (c *Client) fetchPFStatsMemory(data *PFStatistics) *APICallError {
 func (c *Client) fetchPFStatsTimeouts(data *PFStatistics) *APICallError {
 	var resp pfStatsTimeoutsResponse
 
-	url, ok := c.endpoints["pfStatsTimeouts"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "pfStatsTimeouts",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("pfStatsTimeouts")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

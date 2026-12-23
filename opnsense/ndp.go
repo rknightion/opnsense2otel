@@ -34,13 +34,9 @@ func (c *Client) FetchNDPTable() (NDPTable, *APICallError) {
 	var resp []ndpEntry
 	var data NDPTable
 
-	url, ok := c.endpoints["ndpTable"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ndpTable",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ndpTable")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

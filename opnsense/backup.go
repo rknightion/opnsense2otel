@@ -151,13 +151,9 @@ func (c *Client) FetchConfigBackupHistory() (ConfigBackupHistory, *APICallError)
 	var resp configBackupResponse
 	var data ConfigBackupHistory
 
-	path, ok := c.endpoints["backupHistory"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "backupHistory",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("backupHistory")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", path, nil, &resp); err != nil {
@@ -194,9 +190,9 @@ func (c *Client) FetchConfigBackupHistory() (ConfigBackupHistory, *APICallError)
 // Timestamp and ID because the upstream grid is normally newest-first.
 func (c *Client) FetchConfigBackupRevisions() ([]ConfigBackupRevision, *APICallError) {
 	var resp configBackupResponse
-	path, ok := c.endpoints["backupHistory"]
-	if !ok {
-		return nil, &APICallError{Endpoint: "backupHistory", Message: "endpoint not found in client endpoints"}
+	path, endpointErr := c.requiredEndpoint("backupHistory")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 	if err := c.do("GET", path, nil, &resp); err != nil {
 		return nil, err
@@ -218,9 +214,9 @@ func (c *Client) FetchConfigBackupRevisions() ([]ConfigBackupRevision, *APICallE
 // retained revisions. It intentionally returns the raw HTML-escaped lines: the
 // log source owns presentation unescaping immediately before emission.
 func (c *Client) FetchConfigBackupDiff(host, oldRevision, newRevision string) (string, *APICallError) {
-	base, ok := c.endpoints["backupDiff"]
-	if !ok {
-		return "", &APICallError{Endpoint: "backupDiff", Message: "endpoint not found in client endpoints"}
+	base, endpointErr := c.requiredEndpoint("backupDiff")
+	if endpointErr != nil {
+		return "", endpointErr
 	}
 	// BackupController::diffAction runs diff(backup2, backup1), so the newer
 	// revision must be the first route argument to produce old-to-new changes.

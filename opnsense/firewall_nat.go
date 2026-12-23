@@ -94,13 +94,9 @@ func (c *Client) FetchFirewallNATRuleCounts() ([]NATRuleCounts, *APICallError) {
 	counts := make([]NATRuleCounts, 0, len(enabledTypes)+1)
 
 	for _, t := range enabledTypes {
-		path, ok := c.endpoints[t.endpoint]
-		if !ok {
-			return nil, &APICallError{
-				Endpoint:   string(t.endpoint),
-				Message:    "endpoint not found in client endpoints",
-				StatusCode: 0,
-			}
+		path, endpointErr := c.requiredEndpoint(t.endpoint)
+		if endpointErr != nil {
+			return nil, endpointErr
 		}
 
 		var resp natSearchRuleResponse
@@ -119,13 +115,9 @@ func (c *Client) FetchFirewallNATRuleCounts() ([]NATRuleCounts, *APICallError) {
 		counts = append(counts, rc)
 	}
 
-	dNatPath, ok := c.endpoints["natDNATRules"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "natDNATRules",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	dNatPath, endpointErr := c.requiredEndpoint("natDNATRules")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var dNatResp natSearchRuleResponseDNAT

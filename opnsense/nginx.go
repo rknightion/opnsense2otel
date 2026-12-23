@@ -366,13 +366,9 @@ func nginxVtsCacheZoneResponsesToMap(r nginxVtsCacheZoneResponses) map[string]fl
 func (c *Client) FetchNginxVTS() (NginxVTS, *APICallError) {
 	var data NginxVTS
 
-	url, ok := c.endpoints["nginxVts"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "nginxVts",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("nginxVts")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var raw nginxVtsResponse
@@ -502,13 +498,9 @@ func (c *Client) FetchNginxBans() (NginxBans, *APICallError) {
 	var resp nginxBanSearchResponse
 	var data NginxBans
 
-	url, ok := c.endpoints["nginxBans"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "nginxBans",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("nginxBans")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

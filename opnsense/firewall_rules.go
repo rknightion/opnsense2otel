@@ -137,13 +137,9 @@ func (c *Client) FetchFirewallRuleStats(detailsEnabled bool) (FirewallRulesData,
 	var statsResp firewallRuleStatsResponse
 	var data FirewallRulesData
 
-	statsPath, ok := c.endpoints["firewallRuleStats"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "firewallRuleStats",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	statsPath, endpointErr := c.requiredEndpoint("firewallRuleStats")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", statsPath, nil, &statsResp); err != nil {
@@ -169,13 +165,9 @@ func (c *Client) FetchFirewallRuleStats(detailsEnabled bool) (FirewallRulesData,
 
 	var searchResp firewallRuleSearchResponse
 
-	searchPath, ok := c.endpoints["firewallRules"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "firewallRules",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	searchPath, endpointErr := c.requiredEndpoint("firewallRules")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("POST", searchPath, strings.NewReader(fetchFirewallRulesPayload), &searchResp); err != nil {
