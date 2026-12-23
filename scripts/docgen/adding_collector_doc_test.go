@@ -12,7 +12,7 @@ func TestAddingCollectorGuideMatchesInterface(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	guide, err := os.ReadFile(root + "/docs/development/adding-collector.md")
+	guide, err := os.ReadFile(root + "/reference/adding-a-collector-example.md")
 	if err != nil {
 		t.Fatal(err)
 	}

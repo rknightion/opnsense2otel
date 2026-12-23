@@ -1,11 +1,3 @@
----
-title: API Landmines
-description: Endpoints and modules the API-surface audit ruled out, so no future collector work rediscovers them the hard way
-tags:
-  - OPNsense
-  - development
----
-
 # API Landmines
 
 The [API-surface audit](https://github.com/rknightion/opnsense2otel/issues/227) walked every
@@ -118,8 +110,8 @@ entry off this list.
 
 ## See also
 
-- [API contract canary](../compatibility.md#how-drift-is-caught) - the automated checks that catch
+- [API contract canary](../docs/compatibility.md#how-drift-is-caught) - the automated checks that catch
   renamed or removed endpoints; this page is the manual counterpart for endpoints that are safe to
   reach but wrong to poll.
-- [Adding a Collector](adding-collector.md) - before wiring up a new endpoint, check it is not
+- [Adding a Collector](adding-a-collector.md) - before wiring up a new endpoint, check it is not
   listed above.

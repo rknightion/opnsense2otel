@@ -151,7 +151,10 @@ func loadAllowlist(repoRoot string) map[string]bool {
 
 // lintTargets returns every prose/config file that may mention flags/env vars.
 func lintTargets(repoRoot string) []string {
-	targets := []string{"README.md", "CONTRIBUTING.md", "AGENTS.md", "justfile", "grafana/README.md"}
+	targets := []string{"README.md", "CONTRIBUTING.md", "AGENTS.md", "justfile", "grafana/README.md",
+		// Contributor pages outside docs/ that keep the same token checks as published pages.
+		"reference/contributing.md", "reference/release-process.md", "reference/api-landmines.md",
+		"reference/adding-a-collector-example.md", "reference/udp-throughput-harness.md"}
 	// grafana/tabs/*.py panel descriptions reference flags (e.g. --exporter.enable-*-details)
 	// that must stay valid as flags are renamed (#151).
 	_ = filepath.WalkDir(filepath.Join(repoRoot, "grafana", "tabs"), func(path string, d os.DirEntry, err error) error {

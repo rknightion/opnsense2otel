@@ -70,8 +70,10 @@ Collectors = [
 "Log Shipping" = [
     "log-shipping.md",
     { "Syslog Receiver" = "syslog-receiver.md" },
+    { "Syslog Events by Program" = "syslog-events.md" },
     { "Zenarmor Receiver" = "zenarmor-receiver.md" },
     { "Flow Volume" = "flow.md" },
+    { "NetFlow Corrections" = "netflow-corrections.md" },
     { "GeoIP Enrichment" = "geoip.md" },
     { "Native Log Export" = "log-export-native.md" },
     { "OTLP Attribute Contract" = "otlp-attribute-contract.md" },
@@ -79,6 +81,12 @@ Collectors = [
 
 [[site.nav]]
 Troubleshooting = "troubleshooting.md"
+
+[[site.nav]]
+"API-Absent Telemetry" = [
+    "api-absent-telemetry.md",
+    { "Textfile Recipes" = "textfile-telemetry.md" },
+]
 
 [[site.nav]]
 FAQ = "faq.md"
@@ -97,15 +105,6 @@ Architecture = "architecture.md"
 
 [[site.nav]]
 Changelog = "changelog.md"
-
-[[site.nav]]
-Development = [
-    { Contributing = "development/contributing.md" },
-    { "Adding a Collector" = "development/adding-collector.md" },
-    { "Release Process" = "development/release-process.md" },
-    { "API Landmines" = "development/api-landmines.md" },
-    { "API-Absent Telemetry" = "development/api-absent-telemetry.md" },
-]
 
 [assets]
 social_image = "assets/social-card.png"

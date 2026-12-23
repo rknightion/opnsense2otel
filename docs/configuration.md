@@ -3,6 +3,8 @@ title: Configuration
 description: Complete reference for all opnsense2otel CLI flags, environment variables, and collector switches
 tags:
   - Configuration
+kind: reference
+reader: operator
 ---
 
 # Configuration

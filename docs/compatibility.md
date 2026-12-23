@@ -4,6 +4,8 @@ description: Which OPNsense releases the exporter supports, how it handles cross
 tags:
   - compatibility
   - upgrading
+kind: reference
+reader: operator
 ---
 
 # Compatibility

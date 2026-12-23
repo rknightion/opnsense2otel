@@ -5,6 +5,8 @@ tags:
   - faq
   - troubleshooting
   - configuration
+kind: explanation
+reader: operator
 ---
 
 # Frequently Asked Questions

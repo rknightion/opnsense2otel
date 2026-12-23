@@ -4,6 +4,8 @@ description: Breaking changes and migration notes for opnsense2otel releases, in
 tags:
   - upgrading
   - migration
+kind: guide
+reader: operator
 ---
 
 # Upgrading

@@ -1,10 +1,3 @@
----
-title: Release Process
-description: How releases are automated using release-please, conventional commits, and Docker image publishing
-tags:
-  - OPNsense
----
-
 # Release Process
 
 opnsense2otel uses automated release management powered by [release-please](https://github.com/googleapis/release-please) and conventional commit messages.

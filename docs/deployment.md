@@ -3,6 +3,8 @@ title: Deployment
 description: Deployment options for opnsense2otel including Docker, Kubernetes, and systemd
 tags:
   - Deployment
+kind: guide
+reader: operator
 ---
 
 # Deployment

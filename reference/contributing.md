@@ -1,10 +1,3 @@
----
-title: Contributing
-description: How to contribute to the opnsense2otel project, including build, test, and lint instructions
-tags:
-  - OPNsense
----
-
 # Contributing
 
 This guide covers the development workflow, tooling, and conventions for contributing to opnsense2otel.
@@ -117,7 +110,7 @@ Before submitting a PR, run `just check`. It is the bare-toolchain pre-commit ga
 - [ ] Generated artifacts are current: `just gen` was run when needed and its diff is committed — never hand-edit content between `<!-- docgen:begin/end -->` markers
 - [ ] Vendor is synced when dependencies changed: `just sync-vendor`
 - [ ] Conventional commit messages used
-- [ ] New collectors follow the [adding a collector](adding-collector.md) guide
+- [ ] New collectors follow the [adding a collector](adding-a-collector.md) guide
 
 CI additionally verifies the container image, its embedded version, Compose contracts, and a disposable
 kind cluster (`docker-build`); the local `just ci` superset runs the plain image and deployment legs.

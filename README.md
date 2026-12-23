@@ -220,7 +220,7 @@ Bug reports, questions and ideas are welcome in
 [discussions](https://github.com/rknightion/opnsense2otel/discussions).
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) and the
-[development docs](https://m7kni.io/opnsense2otel/development/contributing/). Docs for
+[development guide](reference/contributing.md). Docs for
 metrics and configuration are generated from code; run `just docs` after changing flags or
 collectors.
 

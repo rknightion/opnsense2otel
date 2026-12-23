@@ -4,6 +4,8 @@ description: Ship OPNsense logs to Loki with native syslog-ng and NetFlow instea
 tags:
   - logging
   - OPNsense
+kind: guide
+reader: operator
 ---
 
 # Native Log Export
@@ -226,7 +228,7 @@ alongside native syslog:
 
 - [Log shipping](log-shipping.md) - the exporter's own opt-in log pipeline
   (`--logs.enabled`), its Loki label model, and delivery semantics.
-- [API Landmines](development/api-landmines.md) - why `stream_log` and the
+- [API Landmines](https://github.com/rknightion/opnsense2otel/blob/main/reference/api-landmines.md) - why `stream_log` and the
   generic `/live` SSE endpoints are unsuitable as ingestion transports, native
   or exporter-side.
 - [API-surface roadmap (#227)](https://github.com/rknightion/opnsense2otel/issues/227) -

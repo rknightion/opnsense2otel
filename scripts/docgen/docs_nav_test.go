@@ -30,7 +30,6 @@ func TestEveryDocsPageIsInNav(t *testing.T) {
 	unlisted := map[string]string{
 		"404.md":                    "site error page, not a navigation destination",
 		"includes/abbreviations.md": "included abbreviation definitions, not a standalone page",
-		"udp-throughput-harness.md": "testbed measurement contract, not an operator guide",
 	}
 	docs := filepath.Join(root, "docs")
 	err = filepath.WalkDir(docs, func(path string, entry os.DirEntry, err error) error {
