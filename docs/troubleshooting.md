@@ -120,9 +120,9 @@ Prometheus scrapes replay an in-memory snapshot; they do not fan out to OPNsense
 With ~82 collectors polling on independent schedules, use the per-collector clocks
 to isolate stale data or a background collector missing its schedule:
 
-- Check `opnsense_exporter_collector_snapshot_timestamp_seconds` and
-  `io_m7kni_exporter_collector_last_success_timestamp_seconds` for retained-data
-  age, then the `io_m7kni_exporter_collector_duration_seconds` histogram for
+- Check `opnsense_exporter_collector_snapshot_timestamp_seconds` for retained-data
+  age and `io_m7kni_exporter_collector_last_success_timestamp_seconds` for the last
+  fully clean poll, then the `io_m7kni_exporter_collector_duration_seconds` histogram for
   poll durations and `io_m7kni_exporter_collector_errors_total` for the errors
   each collector met.
 - Check `opnsense_exporter_endpoint_errors_total` and per-endpoint request latency
