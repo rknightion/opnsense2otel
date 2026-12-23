@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
+	"weak"
 
 	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
@@ -214,6 +217,53 @@ func TestDevicesJSON_SecondRequestWithinTTLIsServedFromCache(t *testing.T) {
 	if !strings.Contains(second.Body.String(), "192.168.1.10") {
 		t.Fatalf("cached body missing row data: %s", second.Body.String())
 	}
+}
+
+func TestDevicesJSON_ReleasesRetiredServer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		newServer := func(hostname string) *Server {
+			return NewServer(Deps{Devices: func(context.Context) (DeviceReport, error) {
+				return DeviceReport{Devices: []DeviceRow{{Hostname: hostname}}, Generated: time.Now()}, nil
+			}})
+		}
+		request := func(handler http.Handler, hostname string) string {
+			t.Helper()
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/devices.json", nil))
+			var view devicesView
+			if err := json.Unmarshal(rec.Body.Bytes(), &view); err != nil {
+				t.Fatal(err)
+			}
+			if rows := view.Report.Devices; rec.Code != http.StatusOK || view.Error != "" || len(rows) != 1 || rows[0].Hostname != hostname {
+				t.Fatalf("%s: unexpected response (%d): %s", hostname, rec.Code, rec.Body)
+			}
+			return rec.Body.String()
+		}
+
+		active := newServer("active.example").Handler()
+		first := request(active, "active.example")
+		time.Sleep(time.Second)
+		retired := func() weak.Pointer[Server] {
+			srv := newServer("retired.example")
+			request(srv.Handler(), "retired.example")
+			srv.Close()
+			return weak.Make(srv)
+		}()
+
+		// The retired handler has gone out of scope; let its fetch finish too.
+		synctest.Wait()
+		runtime.GC()
+		if retired.Value() != nil {
+			t.Error("devices cache retained the retired server")
+		}
+		if got := request(active, "active.example"); got != first {
+			t.Fatalf("retiring another server changed the fresh cached response: %s", got)
+		}
+		time.Sleep(time.Minute)
+		if got := request(active, "active.example"); got == first {
+			t.Fatalf("expired response was not refreshed: %s", got)
+		}
+	})
 }
 
 // TestDevicesCache_ExpiresAfterTTL asserts the cache is a short-TTL window, not a
