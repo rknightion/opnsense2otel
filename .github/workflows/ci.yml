@@ -97,10 +97,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Page kinds, links and headings. This job runs on every pull request.
-      - name: Check the docs
-        uses: rknightion/.github/.github/actions/docs-check@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
-
       - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
@@ -118,6 +114,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Page kinds, links and headings. Here because this job runs on every pull request; the lint
+      # job may hold only its toolchain steps and just lint (tool_pins_test.go).
+      - name: Check the docs
+        uses: rknightion/.github/.github/actions/docs-check@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
       - uses: rknightion/.github/.github/actions/setup-just@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
       - uses: rknightion/.github/.github/actions/setup-uv@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
