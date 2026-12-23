@@ -118,7 +118,7 @@ func statRules(s docStats) []statRule {
 		{File: "docs/collectors/index.md", Pattern: regexp.MustCompile(`all \d+ opnsense2otel collectors`),
 			Replace: fmt.Sprintf("all %d opnsense2otel collectors", s.Collectors), MinHits: 1},
 		{File: "docs/collectors/index.md", Pattern: subCollectors, Replace: subCollectorsRepl, MinHits: 1},
-		{File: "docs/architecture.md", Pattern: subCollectors, Replace: subCollectorsRepl, MinHits: 1},
+		{File: "reference/architecture.md", Pattern: subCollectors, Replace: subCollectorsRepl, MinHits: 1},
 		{File: "docs/comparison.md", Pattern: across, Replace: acrossRepl, MinHits: 2},
 		{File: "docs/comparison.md", Pattern: eachCollectors, Replace: eachCollectorsRepl, MinHits: 1},
 		{File: "docs/comparison.md", Pattern: allProm, Replace: allPromRepl, MinHits: 1},

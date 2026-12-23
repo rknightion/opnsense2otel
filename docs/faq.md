@@ -43,7 +43,7 @@ more often - or from two Prometheus servers at once - costs the firewall nothing
 Each collector follows its own data-volatility tier rather than one global interval: fast
 (15s), medium (60s, the default), slow (5m), or cold (15m). An operator can override any
 single collector's cadence with `--collector.poll-interval-override`. See
-[Architecture: Package structure](architecture.md#internalcollector-prometheus-collectors).
+[Architecture: Collection model](architecture.md#collection-model).
 
 ### A collector's data looks stale - how do I tell if it's actually stuck?
 

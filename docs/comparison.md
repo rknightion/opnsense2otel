@@ -111,7 +111,7 @@ those edges are.
 
 ## See also
 
-- [Architecture](architecture.md) — package structure and data flow
+- [Architecture](architecture.md) — polling, data flow and error handling
 - [Collectors](collectors/index.md) — what each of the 82 collectors reads
 - [Metrics Reference](metrics/index.md) — all 1068 Prometheus metrics with types and labels
 - [Security](security.md) — API key scope and what the exporter can reach
