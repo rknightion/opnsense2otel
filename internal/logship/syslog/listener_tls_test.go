@@ -344,7 +344,7 @@ func startTLSListener(t *testing.T, cfg Config, h func([]byte, netip.Addr), m *l
 
 // A TLS-cap refusal is an operational signal shared with the plaintext cap, and it
 // must advance the pre-initialised conn_limit series exactly once per refused socket.
-// This would fail if serveTLS stopped rejecting at the cap, used a transport-specific
+// This would fail if serveStream stopped rejecting at the cap, used a transport-specific
 // label, or double-counted a single refusal.
 func TestListenerTLSConnLimitIncrementsPreinitializedCounterExactly(t *testing.T) {
 	reg := prometheus.NewRegistry()

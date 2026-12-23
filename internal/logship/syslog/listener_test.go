@@ -65,7 +65,10 @@ func TestAcceptErrorBackoff(t *testing.T) {
 	l := NewListener(Config{}, func([]byte, netip.Addr) {}, nil, slog.New(slog.NewTextHandler(&logs, nil)))
 	l.tlsLn = f
 	done := make(chan struct{})
-	go func() { defer close(done); l.serveTLS() }()
+	go func() {
+		defer close(done)
+		l.serveStream(l.tlsLn, l.tlsSem, "TLS", refusalTLSAccept, refusalTLSConnLimit)
+	}()
 	var calls []time.Time
 	for len(calls) < 4 {
 		select {

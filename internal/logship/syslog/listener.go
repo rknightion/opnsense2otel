@@ -271,12 +271,9 @@ type Listener struct {
 	tlsSem chan struct{}
 
 	conns sync.WaitGroup
-	// connMu orders a conns.Add against Close's conns.Wait. Close closes closing
-	// under it, so an accept loop either registers before the close is visible (and
-	// Wait waits for it) or sees the listener closing and refuses the connection.
-	// Checking closed() without the mutex leaves a few-instruction window in which
-	// Add races Wait on the 0->1 transition — a real shutdown bug, and the flaky
-	// race-detector failure of #655.
+	// connMu orders slot acquisition and conns.Add against shutdown. An accept
+	// loop either reserves and registers before Close starts waiting or sees
+	// closing and refuses the connection without taking a slot (#655).
 	connMu  sync.Mutex
 	closing chan struct{}
 	once    sync.Once
@@ -401,8 +398,8 @@ func (l *Listener) Start() error {
 			_ = l.closeSockets()
 			return fmt.Errorf("syslog: listen TLS %q: %w", l.cfg.TLSAddr, err)
 		}
-		// tls.NewListener yields *tls.Conn from Accept, with the handshake NOT yet run —
-		// serveTLS drives it explicitly, under its own deadline, before serving (#328).
+		// Accept returns a *tls.Conn without running the handshake. The stream
+		// worker completes it under its own deadline before decoding (#328).
 		l.tlsLn = tls.NewListener(raw, l.cfg.TLSConfig)
 	}
 	return nil
@@ -468,11 +465,17 @@ func (l *Listener) Run(ctx context.Context) {
 	}
 	if l.tcp != nil {
 		wg.Add(1)
-		go func() { defer wg.Done(); l.serveTCP() }()
+		go func() {
+			defer wg.Done()
+			l.serveStream(l.tcp, l.tcpSem, "TCP", refusalTCPAccept, refusalTCPConnLimit)
+		}()
 	}
 	if l.tlsLn != nil {
 		wg.Add(1)
-		go func() { defer wg.Done(); l.serveTLS() }()
+		go func() {
+			defer wg.Done()
+			l.serveStream(l.tlsLn, l.tlsSem, "TLS", refusalTLSAccept, refusalTLSConnLimit)
+		}()
 	}
 	wg.Wait()
 
@@ -520,18 +523,6 @@ func (l *Listener) closeSockets() error {
 		}
 	}
 	return errors.Join(errs...)
-}
-
-// trackConn registers a connection goroutine on l.conns, reporting false when the
-// listener is already closing and the caller must drop the connection instead.
-func (l *Listener) trackConn() bool {
-	l.connMu.Lock()
-	defer l.connMu.Unlock()
-	if l.closed() {
-		return false
-	}
-	l.conns.Add(1)
-	return true
 }
 
 func (l *Listener) closed() bool {
@@ -612,12 +603,12 @@ func (l *Listener) serveUDPWorker() {
 	}
 }
 
-// serveTCP accepts connections, capping concurrency and rejecting disallowed peers
-// at accept. One bad connection never kills the listener.
-func (l *Listener) serveTCP() {
+// serveStream accepts TCP or TLS connections under the supplied transport's budget.
+// Each admitted worker owns one slot through handshake, decoding and socket close.
+func (l *Listener) serveStream(ln net.Listener, slots chan struct{}, transport string, acceptFailure, limit refusalLogKey) {
 	var backoff errBackoff
 	for {
-		conn, err := l.tcp.AcceptTCP()
+		conn, err := ln.Accept()
 		if err != nil {
 			if l.closed() || errors.Is(err, net.ErrClosed) {
 				return
@@ -626,8 +617,8 @@ func (l *Listener) serveTCP() {
 			if errors.As(err, &ne) && ne.Timeout() {
 				continue
 			}
-			if l.logRefusal(refusalTCPAccept) {
-				l.log.Warn("syslog: TCP accept failed", "err", err, "log_throttle", refusalLogEvery.String())
+			if l.logRefusal(acceptFailure) {
+				l.log.Warn("syslog: "+transport+" accept failed", "err", err, "log_throttle", refusalLogEvery.String())
 			}
 			if !l.waitErrorBackoff(&backoff) {
 				return
@@ -643,103 +634,35 @@ func (l *Listener) serveTCP() {
 			continue
 		}
 
+		l.connMu.Lock()
+		if l.closed() {
+			l.connMu.Unlock()
+			_ = conn.Close()
+			return
+		}
 		select {
-		case l.tcpSem <- struct{}{}:
+		case slots <- struct{}{}:
+			l.conns.Add(1)
+			l.connMu.Unlock()
+			go func() {
+				defer l.conns.Done()
+				defer func() { <-slots }()
+				defer func() { _ = conn.Close() }()
+				if l.handshake(conn, peer) {
+					l.serveConn(conn, peer)
+				}
+			}()
 		default:
-			// At the connection cap: refuse rather than fork an unbounded goroutine.
-			// Counted, not merely logged (#399) — a capacity attack is exactly the
-			// thing an operator needs to see on /metrics, and it was previously
-			// visible only to whoever happened to be reading the exporter's log.
+			l.connMu.Unlock()
+			// Separate budgets, one operational signal for cap refusals (#399).
 			l.m.Reject("conn_limit")
-			if l.logRefusal(refusalTCPConnLimit) {
-				l.log.Warn("syslog: TCP connection limit reached, refusing peer",
+			if l.logRefusal(limit) {
+				l.log.Warn("syslog: "+transport+" connection limit reached, refusing peer",
 					"peer", peer.String(), "max_conns", l.cfg.MaxConns,
 					"log_throttle", refusalLogEvery.String())
 			}
 			_ = conn.Close()
-			continue
 		}
-
-		if !l.trackConn() {
-			<-l.tcpSem
-			_ = conn.Close()
-			return
-		}
-		go func() {
-			defer l.conns.Done()
-			defer func() { <-l.tcpSem }()
-			defer func() { _ = conn.Close() }()
-			l.serveConn(conn, peer)
-		}()
-	}
-}
-
-// serveTLS accepts TLS-wrapped connections. It mirrors serveTCP — same peer allowlist
-// at accept, same per-connection handoff to serveConn — differing in two ways: Accept
-// yields a *tls.Conn (as net.Conn), and the slot it takes comes from the TLS budget,
-// which no plaintext peer can touch. It also completes the handshake under its own
-// short deadline before serveConn, so the slot is held pre-authentication for seconds
-// rather than for connIdleTimeout (#328).
-func (l *Listener) serveTLS() {
-	var backoff errBackoff
-	for {
-		conn, err := l.tlsLn.Accept()
-		if err != nil {
-			if l.closed() || errors.Is(err, net.ErrClosed) {
-				return
-			}
-			var ne net.Error
-			if errors.As(err, &ne) && ne.Timeout() {
-				continue
-			}
-			if l.logRefusal(refusalTLSAccept) {
-				l.log.Warn("syslog: TLS accept failed", "err", err, "log_throttle", refusalLogEvery.String())
-			}
-			if !l.waitErrorBackoff(&backoff) {
-				return
-			}
-			continue
-		}
-		backoff.reset()
-
-		peer := peerAddr(conn.RemoteAddr())
-		if !l.allowed(peer) {
-			l.m.Reject("peer")
-			_ = conn.Close()
-			continue
-		}
-
-		select {
-		case l.tlsSem <- struct{}{}:
-		default:
-			// At the connection cap: refuse rather than fork an unbounded goroutine.
-			// Counted under the SAME conn_limit reason as plaintext: the budgets are
-			// separate, but "we are refusing connections" is one operational signal
-			// and splitting it by transport would only fragment the alert (#399).
-			l.m.Reject("conn_limit")
-			if l.logRefusal(refusalTLSConnLimit) {
-				l.log.Warn("syslog: TLS connection limit reached, refusing peer",
-					"peer", peer.String(), "max_conns", l.cfg.MaxConns,
-					"log_throttle", refusalLogEvery.String())
-			}
-			_ = conn.Close()
-			continue
-		}
-
-		if !l.trackConn() {
-			<-l.tlsSem
-			_ = conn.Close()
-			return
-		}
-		go func() {
-			defer l.conns.Done()
-			defer func() { <-l.tlsSem }()
-			defer func() { _ = conn.Close() }()
-			if !l.handshake(conn, peer) {
-				return
-			}
-			l.serveConn(conn, peer)
-		}()
 	}
 }
 
@@ -846,12 +769,8 @@ func isTimeoutErr(err error) bool {
 // refreshed PER FRAME: an idle peer must not pin a goroutine forever, but a busy
 // one is never cut off mid-stream.
 //
-// It takes net.Conn (not *net.TCPConn) so the SAME framing/assembly path serves
-// both plain TCP and TLS: a *tls.Conn from serveTLS satisfies net.Conn, and its
-// SetReadDeadline drives the same idle-deadline machinery. A TLS connection has
-// already completed its handshake by the time it gets here (see handshake), so a
-// client-cert failure never reaches this loop — it is refused, and its slot released,
-// before serveConn is called at all.
+// TCP and TLS share framing, assembly and idle deadlines. TLS reaches this loop
+// only after a successful handshake.
 func (l *Listener) serveConn(conn net.Conn, peer netip.Addr) {
 	// Unblock the read when the listener closes, so a connection goroutine can never
 	// outlive Close().
@@ -907,6 +826,14 @@ func (l *Listener) serveConn(conn net.Conn, peer netip.Addr) {
 	for {
 		if err := conn.SetReadDeadline(time.Now().Add(connIdleTimeout)); err != nil {
 			return
+		}
+		// A refresh can overwrite the shutdown watcher's expired deadline. Check
+		// after the refresh so buffered frames can drain without another socket read
+		// blocking. If shutdown starts later, the watcher sets the deadline instead.
+		if l.closed() {
+			if err := conn.SetReadDeadline(time.Now()); err != nil {
+				return
+			}
 		}
 		if !sc.Scan() {
 			if err := sc.Err(); err != nil && !l.closed() && !errors.Is(err, net.ErrClosed) {

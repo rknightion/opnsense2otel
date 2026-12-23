@@ -12,8 +12,8 @@ import (
 )
 
 // TestListenerShutdownDoesNotRaceConnRegistration walks a shutdown across the whole
-// accept path, including the few instructions between serveTLS taking a slot and
-// registering the connection on l.conns. Registering without the connMu ordering
+// accept path, including serveStream taking a slot and registering on l.conns.
+// Registering without the connMu ordering
 // puts that Add on the 0->1 transition concurrently with Close's conns.Wait — a race
 // the detector reports and, worse, a Close that can return while a connection
 // goroutine is still live (#655). Run with -race or it proves nothing.
