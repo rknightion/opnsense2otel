@@ -1,5 +1,33 @@
 # Changelog
 
+## [6.0.2](https://github.com/rknightion/opnsense2otel/compare/v6.0.1...v6.0.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* log automatic collectors after availability resolution ([#1609](https://github.com/rknightion/opnsense2otel/issues/1609)) ([c4bc2f8](https://github.com/rknightion/opnsense2otel/commit/c4bc2f88fe63112fd5c1de409f42f0e4e4b7c822))
+* **logship:** require complete OTLP client pairs after environment resolution ([#1607](https://github.com/rknightion/opnsense2otel/issues/1607)) ([6511fe8](https://github.com/rknightion/opnsense2otel/commit/6511fe895401269849f1591f5d5225fd5de828b0))
+* **syslog:** report live connection slot occupancy ([#1599](https://github.com/rknightion/opnsense2otel/issues/1599)) ([f54b1fc](https://github.com/rknightion/opnsense2otel/commit/f54b1fc19abaf0611a9038842ecee8565c4067e9))
+* **syslog:** share stream slots and preserve shutdown deadlines ([#1603](https://github.com/rknightion/opnsense2otel/issues/1603)) ([9446704](https://github.com/rknightion/opnsense2otel/commit/94467045f1bbe1b7653e7b6d1f0000c5343b99b9))
+* **webui:** preserve table filters after refresh ([#1589](https://github.com/rknightion/opnsense2otel/issues/1589)) ([7bcecb6](https://github.com/rknightion/opnsense2otel/commit/7bcecb687987bbd73a1a9364d0162f26546f81fa))
+* **webui:** stop console samplers without racing ([#1592](https://github.com/rknightion/opnsense2otel/issues/1592)) ([b827de8](https://github.com/rknightion/opnsense2otel/commit/b827de8396e861c93938a4c7f84546096ab5357b))
+* **webui:** tie the device cache to its server ([#1597](https://github.com/rknightion/opnsense2otel/issues/1597)) ([1950ec2](https://github.com/rknightion/opnsense2otel/commit/1950ec2801231823e9633989cd0dd07cd734a86f))
+
+
+### Refactoring
+
+* **collector:** share detail option lookup ([#1591](https://github.com/rknightion/opnsense2otel/issues/1591)) ([2b41191](https://github.com/rknightion/opnsense2otel/commit/2b411914924190f55de886d45b822f97e5a5bd9e))
+* **collector:** share DHCP lease gauge emission ([#1596](https://github.com/rknightion/opnsense2otel/issues/1596)) ([181673f](https://github.com/rknightion/opnsense2otel/commit/181673fbd45e2381564d6831a7e9794e044cfc42))
+* **opnsense:** centralise required endpoint lookup ([#1601](https://github.com/rknightion/opnsense2otel/issues/1601)) ([6fab7b0](https://github.com/rknightion/opnsense2otel/commit/6fab7b07e846175434e660140c08b5a7c61868ce))
+* **opnsense:** share partial fetch failure accounting ([#1595](https://github.com/rknightion/opnsense2otel/issues/1595)) ([2c514f6](https://github.com/rknightion/opnsense2otel/commit/2c514f685de52b07316f9b76f1e276724cd5d92a))
+* **udp:** share receive-buffer read-back and threshold ([#1605](https://github.com/rknightion/opnsense2otel/issues/1605)) ([0210cd7](https://github.com/rknightion/opnsense2otel/commit/0210cd7b1fb765ecc0e41fa54dbe808d17ee9f22))
+
+
+### Documentation
+
+* refresh documentation for changes since 1d28fb99496e ([#1606](https://github.com/rknightion/opnsense2otel/issues/1606)) ([e3ff20d](https://github.com/rknightion/opnsense2otel/commit/e3ff20ddb751e3e125f845a97a6457db7cfae636))
+* refresh documentation for changes since v6.0.1 ([#1602](https://github.com/rknightion/opnsense2otel/issues/1602)) ([1d28fb9](https://github.com/rknightion/opnsense2otel/commit/1d28fb99496e2d3f59409f13ca58cfa101a6e56c))
+
 ## [6.0.1](https://github.com/rknightion/opnsense2otel/compare/v6.0.0...v6.0.1) (2026-12-23)
 
 
