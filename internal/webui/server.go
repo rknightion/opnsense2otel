@@ -32,6 +32,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"sync"
 	"time"
 
 	dto "github.com/prometheus/client_model/go"
@@ -109,47 +110,78 @@ type Server struct {
 	runtime   *runtimeSampler
 	trend     *trendSampler
 	admission chan struct{}
+
+	samplingMu   sync.Mutex
+	samplingStop chan struct{}
+	samplingWG   sync.WaitGroup
 }
 
-// growthSampleInterval is how often the cardinality growth ring samples the
-// passive metrics snapshot. 30s × the ring size gives a ~15-minute window.
 const (
-	growthSampleInterval = 30 * time.Second
-	growthRingSize       = 30
+	// 30s × the ring size gives a ~15-minute sampling window.
+	sampleInterval       = 30 * time.Second
+	sampleRingSize       = 30
 	consoleMaxConcurrent = 8
 	consoleWriteTimeout  = 30 * time.Second
 	consoleResponseBytes = 16 << 20
 )
 
-// NewServer returns a console Server over the given dependencies. Background
-// growth sampling is not started until StartBackground is called (so tests that
-// build a Server don't spawn a goroutine).
+// NewServer returns a console Server over the given dependencies. It does not
+// start background sampling until StartBackground is called.
 func NewServer(d Deps) *Server {
-	trend := newTrendSampler(growthRingSize)
+	trend := newTrendSampler(sampleRingSize)
 	trend.logShipping = d.LogThroughput != nil
 	return &Server{
 		deps:      d,
-		growth:    newGrowthSampler(growthRingSize),
-		runtime:   newRuntimeSampler(growthRingSize),
+		growth:    newGrowthSampler(sampleRingSize),
+		runtime:   newRuntimeSampler(sampleRingSize),
 		trend:     trend,
 		admission: make(chan struct{}, consoleMaxConcurrent),
 	}
 }
 
-// StartBackground begins the cardinality growth sampler, the runtime-stats
-// sampler and the series/throughput/fleet trend sampler — all on the same
-// cadence. Call once after NewServer; pair with Close on shutdown.
+// StartBackground begins the growth, runtime and trend samplers. Each takes an
+// initial sample without waiting for its own ticker. Pair with Close on shutdown.
 func (s *Server) StartBackground() {
-	s.growth.start(s.families, growthSampleInterval)
-	s.runtime.start(growthSampleInterval)
-	s.trend.start(s.trendSample, growthSampleInterval)
+	s.samplingMu.Lock()
+	defer s.samplingMu.Unlock()
+	if s.samplingStop != nil {
+		return
+	}
+	stop := make(chan struct{})
+	s.samplingStop = stop
+	for _, sample := range []func(){
+		func() { s.growth.sample(s.families()) },
+		s.runtime.sample,
+		func() { s.trend.sample(s.trendSample()) },
+	} {
+		s.samplingWG.Go(func() { runSampler(stop, sample) })
+	}
 }
 
-// Close stops background sampling.
+func runSampler(stop <-chan struct{}, sample func()) {
+	ticker := time.NewTicker(sampleInterval)
+	defer ticker.Stop()
+	for {
+		sample()
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+// Close stops background sampling and waits for the workers to finish. It is
+// safe to call more than once.
 func (s *Server) Close() {
-	s.growth.close()
-	s.runtime.close()
-	s.trend.close()
+	s.samplingMu.Lock()
+	defer s.samplingMu.Unlock()
+	if s.samplingStop == nil {
+		return
+	}
+	close(s.samplingStop)
+	s.samplingWG.Wait()
+	s.samplingStop = nil
 }
 
 // trendSample takes one trend observation from the same passive sources the rest

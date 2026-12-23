@@ -17,7 +17,6 @@ type growthSampler struct {
 	mu   sync.Mutex
 	ring []growthSample
 	max  int
-	stop chan struct{}
 }
 
 type growthSample struct {
@@ -79,33 +78,4 @@ func (g *growthSampler) rows() []GrowthRow {
 		return rows[i].Name < rows[j].Name
 	})
 	return rows
-}
-
-// start begins background sampling every interval until stop is called. It
-// takes one sample immediately so a freshly-loaded page isn't blank. Safe to
-// call once; a nil getter or non-positive interval is a no-op.
-func (g *growthSampler) start(getter func() []*dto.MetricFamily, interval time.Duration) {
-	if getter == nil || interval <= 0 || g.stop != nil {
-		return
-	}
-	g.stop = make(chan struct{})
-	go func() {
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			g.sample(getter())
-			select {
-			case <-g.stop:
-				return
-			case <-t.C:
-			}
-		}
-	}()
-}
-
-func (g *growthSampler) close() {
-	if g.stop != nil {
-		close(g.stop)
-		g.stop = nil
-	}
 }
