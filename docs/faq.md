@@ -47,9 +47,10 @@ single collector's cadence with `--collector.poll-interval-override`. See
 
 Check `opnsense_exporter_collector_snapshot_timestamp_seconds` for the age of the buffered
 data a scrape replays, alongside `io_m7kni_exporter_collector_last_success_timestamp_seconds`
-for the last fully clean poll. A collector that's failing every poll while still replaying
-old data advances the first without advancing the second, which is how "refreshed but
-degraded" is distinguished from "stuck". See [Troubleshooting](troubleshooting.md#data-is-stale-or-collector-polls-are-slow).
+for the last fully clean poll. A partial poll that emits data advances the first without
+advancing the second. A failed poll that emits nothing advances neither, so you can
+distinguish refreshed but degraded data from a stuck collector. See
+[Troubleshooting](troubleshooting.md#data-is-stale-or-collector-polls-are-slow).
 
 ## HA / CARP pairs
 

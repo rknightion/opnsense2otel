@@ -37,8 +37,9 @@ A failed poll carries `error_type` (`timeout`, `connection_error`, `panic`, an H
 for a collector until its first error. A collector that has never succeeded has no last success
 series, as before.
 
-The Go module path becomes `github.com/rknightion/opnsense2otel/v6`. This matters only if you import
-packages from this module.
+If you import Go packages from this module, update the module path from
+`github.com/rknightion/opnsense2otel/v5` to `github.com/rknightion/opnsense2otel/v6`.
+Imports using the old path will not resolve to the v6 module.
 
 ## Upgrading to v5.0 from v4.x
 
