@@ -56,15 +56,13 @@ type trendSample struct {
 	dropped uint64
 }
 
-// trendSampler keeps a bounded ring of trend observations sampled on the same
-// background ticker as the runtime sampler, so the Overview tab can show the
-// trend without any live API call — or any Gather. It mirrors growthSampler's
-// shape (immediate first sample, ticker, stop channel).
+// trendSampler keeps a bounded ring of trend observations sampled in the
+// background, so the Overview tab can show trends without a live API call or
+// registry gather.
 type trendSampler struct {
 	mu   sync.Mutex
 	ring []trendSample
 	max  int
-	stop chan struct{}
 	// logShipping is fixed at construction: whether a log-shipping pipeline exists
 	// to measure at all. See TrendStats.LogShipping.
 	logShipping bool
@@ -130,36 +128,6 @@ func (t *trendSampler) stats() TrendStats {
 	st.ShippedRate = st.ShippedRateSeries[len(st.ShippedRateSeries)-1]
 	st.DroppedRate = st.DroppedRateSeries[len(st.DroppedRateSeries)-1]
 	return st
-}
-
-// start begins background sampling every interval until close is called. It takes
-// one sample immediately so a freshly-loaded page isn't blank. Safe to call once;
-// a nil collect func or non-positive interval is a no-op.
-func (t *trendSampler) start(collect func() trendSample, interval time.Duration) {
-	if collect == nil || interval <= 0 || t.stop != nil {
-		return
-	}
-	t.stop = make(chan struct{})
-	go func() {
-		tick := time.NewTicker(interval)
-		defer tick.Stop()
-		for {
-			t.sample(collect())
-			select {
-			case <-t.stop:
-				return
-			case <-tick.C:
-			}
-		}
-	}()
-}
-
-// close stops background sampling.
-func (t *trendSampler) close() {
-	if t.stop != nil {
-		close(t.stop)
-		t.stop = nil
-	}
 }
 
 // perSecond returns the per-second rate of a monotonic counter between two

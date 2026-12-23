@@ -30,14 +30,12 @@ type runtimeSample struct {
 }
 
 // runtimeSampler keeps a bounded ring of runtime observations sampled on a
-// background ticker, so the Overview tab can show a ~10-minute runtime trend
-// without any live API call. It mirrors growthSampler's shape (immediate first
-// sample, ticker, stop channel).
+// background ticker, so the Overview tab can show a runtime trend without any
+// live API call.
 type runtimeSampler struct {
 	mu   sync.Mutex
 	ring []runtimeSample
 	max  int
-	stop chan struct{}
 }
 
 // newRuntimeSampler returns a sampler bounded at max observations (min 2).
@@ -104,36 +102,6 @@ func (r *runtimeSampler) stats() RuntimeStats {
 		}
 	}
 	return st
-}
-
-// start begins background sampling every interval until close is called. It
-// takes one sample immediately so a freshly-loaded page isn't blank. Safe to
-// call once; a non-positive interval is a no-op.
-func (r *runtimeSampler) start(interval time.Duration) {
-	if interval <= 0 || r.stop != nil {
-		return
-	}
-	r.stop = make(chan struct{})
-	go func() {
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			r.sample()
-			select {
-			case <-r.stop:
-				return
-			case <-t.C:
-			}
-		}
-	}()
-}
-
-// close stops background sampling.
-func (r *runtimeSampler) close() {
-	if r.stop != nil {
-		close(r.stop)
-		r.stop = nil
-	}
 }
 
 // humanizeBytes renders a byte count compactly for the runtime cards (K/M/G).
