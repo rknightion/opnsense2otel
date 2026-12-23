@@ -562,7 +562,8 @@ func collectionErrorType(ctx context.Context, apiErr *opnsense.APICallError) str
 
 // recordCollection books one finished poll in the shared duration histogram and
 // error counter. errorType is empty for a successful poll, whose tolerated API
-// failures still count as errors. A failed poll counts at least one.
+// failures still count as errors. A failed poll counts at least one, and a panic
+// is counted even after tolerated failures, which cannot include it.
 func (c *Collector) recordCollection(name string, dur time.Duration, success bool, tolerated map[string]int, errorType string) {
 	if c.collectionDuration.MetricVec == nil {
 		return // a Collector built without its metrics, as some tests do
@@ -571,7 +572,7 @@ func (c *Collector) recordCollection(name string, dur time.Duration, success boo
 	for kind, n := range tolerated {
 		c.collectionErrors.WithLabelValues(name, kind, c.instanceLabel).Add(float64(n))
 	}
-	if !success && len(tolerated) == 0 {
+	if !success && (len(tolerated) == 0 || errorType == "panic") {
 		c.collectionErrors.WithLabelValues(name, errorType, c.instanceLabel).Inc()
 	}
 }
