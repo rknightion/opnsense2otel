@@ -103,13 +103,9 @@ type CrowdSecStatus struct {
 // the total count.  Returns (total, true, nil) on success, (0, false, nil) when
 // the response is the error-envelope (nil Total), or (0, false, err) on error.
 func (c *Client) crowdsecFetchCount(endpointName EndpointName) (float64, bool, *APICallError) {
-	epURL, ok := c.endpoints[endpointName]
-	if !ok {
-		return 0, false, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	epURL, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return 0, false, endpointErr
 	}
 
 	var env crowdsecSearchEnvelope
@@ -132,13 +128,9 @@ func (c *Client) crowdsecFetchCount(endpointName EndpointName) (float64, bool, *
 // rows.  Returns (rawRows, true, nil) on success, (nil, false, nil) on the
 // error-envelope, or (nil, false, err) on HTTP/parse errors.
 func (c *Client) crowdsecFetchRows(endpointName EndpointName) (json.RawMessage, bool, *APICallError) {
-	epURL, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, false, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	epURL, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, false, endpointErr
 	}
 
 	var env crowdsecSearchEnvelope
@@ -674,13 +666,9 @@ func (c *Client) fetchCrowdSecVersion(data CrowdSecStatus) (CrowdSecStatus, *API
 	// text, NOT JSON — bypass the JSON envelope via the *[]byte sentinel in
 	// unmarshalBody (see client.go). Parsing is tolerant: a format this exporter
 	// doesn't recognise omits the metric rather than failing the scrape.
-	versionEP, ok := c.endpoints["crowdsecVersion"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "crowdsecVersion",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	versionEP, endpointErr := c.requiredEndpoint("crowdsecVersion")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	var rawVersion []byte
 	if verErr := c.do("GET", versionEP, nil, &rawVersion); verErr != nil {

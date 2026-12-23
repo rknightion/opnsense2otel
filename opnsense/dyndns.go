@@ -65,13 +65,9 @@ func (c *Client) FetchDynDNSAccounts() (DynDNSAccounts, *APICallError) {
 	var resp dyndnsAccountSearchResponse
 	var data DynDNSAccounts
 
-	url, ok := c.endpoints["dyndnsAccounts"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dyndnsAccounts",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dyndnsAccounts")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

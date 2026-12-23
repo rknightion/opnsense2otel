@@ -151,13 +151,9 @@ func (c *Client) FetchOpenVPNInstances() (OpenVPNInstances, *APICallError) {
 	var resp openVPNSearchResponse
 	var data OpenVPNInstances
 
-	url, ok := c.endpoints["openVPNInstances"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "openVPNInstances",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("openVPNInstances")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("POST", url, strings.NewReader(fetchOpenVPNPayload), &resp); err != nil {
@@ -189,13 +185,9 @@ func (c *Client) FetchOpenVPNSessions() (OpenVPNSessions, *APICallError) {
 	var resp openVPNSearchSessionsResponse
 	var data OpenVPNSessions
 
-	url, ok := c.endpoints["openVPNSessions"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "openVPNSessions",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("openVPNSessions")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

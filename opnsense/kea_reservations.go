@@ -37,13 +37,9 @@ type KeaReservation struct {
 func (c *Client) fetchKeaReservations(endpointName EndpointName) ([]KeaReservation, *APICallError) {
 	var resp keaReservationResponse
 
-	url, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	// UIModelGrid's fetchBindRequest defaults an absent rowCount to -1, its

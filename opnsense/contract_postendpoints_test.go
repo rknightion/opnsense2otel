@@ -18,9 +18,9 @@ import (
 // postEndpoints, or a stale entry whose call site is GET, fails here.
 //
 // Resolution: each POST call's URL argument is an identifier assigned from
-// `v, ok := c.endpoints[<key>]`. When <key> is a string literal the key is direct; when
-// it is a function parameter (the crowdsec helpers take the endpoint name as an arg) the
-// key is resolved from the string literals callers pass at that parameter's position.
+// `c.requiredEndpoint(<key>)` or a direct `c.endpoints[<key>]` lookup. A string
+// literal identifies the key directly. For function parameters (as in the
+// crowdsec helpers), resolve the string literals callers pass at that position.
 func TestPostEndpointsMatchCallSites(t *testing.T) {
 	fset := token.NewFileSet()
 	entries, err := os.ReadDir(".")
@@ -50,21 +50,19 @@ func TestPostEndpointsMatchCallSites(t *testing.T) {
 	paramPostFuncs := map[string]int{}
 
 	for _, fd := range funcs {
-		// Map local var -> endpoints key expression: `v, ok := c.endpoints[X]`.
+		// Map each assigned URL variable to its endpoint key expression.
 		varKey := map[string]ast.Expr{}
 		ast.Inspect(fd.Body, func(n ast.Node) bool {
 			as, ok := n.(*ast.AssignStmt)
-			if !ok || len(as.Rhs) != 1 {
+			if !ok || len(as.Rhs) != 1 || len(as.Lhs) == 0 {
 				return true
 			}
-			idx, ok := as.Rhs[0].(*ast.IndexExpr)
-			if !ok || !isSelector(idx.X, "c", "endpoints") {
+			id, ok := as.Lhs[0].(*ast.Ident)
+			if !ok {
 				return true
 			}
-			if len(as.Lhs) >= 1 {
-				if id, ok := as.Lhs[0].(*ast.Ident); ok {
-					varKey[id.Name] = idx.Index
-				}
+			if key := endpointKeyExpr(as.Rhs[0]); key != nil {
+				varKey[id.Name] = key
 			}
 			return true
 		})
@@ -143,6 +141,21 @@ func TestPostEndpointsMatchCallSites(t *testing.T) {
 	for _, k := range missing {
 		t.Errorf("endpoint %q is called via POST/doForm but is missing from postEndpoints (add it in contract.go + bump the golden count)", k)
 	}
+}
+
+// endpointKeyExpr returns the key expression from a client endpoint lookup.
+func endpointKeyExpr(e ast.Expr) ast.Expr {
+	switch e := e.(type) {
+	case *ast.IndexExpr:
+		if isSelector(e.X, "c", "endpoints") {
+			return e.Index
+		}
+	case *ast.CallExpr:
+		if isSelector(e.Fun, "c", "requiredEndpoint") && len(e.Args) == 1 {
+			return e.Args[0]
+		}
+	}
+	return nil
 }
 
 // isSelector reports whether e is `<x>.<sel>` (e.g. c.doForm).

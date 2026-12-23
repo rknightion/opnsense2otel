@@ -62,13 +62,9 @@ func (c *Client) FetchCACertificates() (CACertificates, *APICallError) {
 	var resp caSearchResponse
 	var data CACertificates
 
-	url, ok := c.endpoints["caCertificates"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "caCertificates",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("caCertificates")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -131,13 +127,9 @@ func (c *Client) FetchCertificates() (CertificateStatus, *APICallError) {
 	var resp certificateSearchResponse
 	var data CertificateStatus
 
-	url, ok := c.endpoints["certificates"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "certificates",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("certificates")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

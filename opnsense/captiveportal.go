@@ -99,21 +99,13 @@ type CaptivePortalSessions struct {
 func (c *Client) FetchCaptivePortalSessions() (CaptivePortalSessions, *APICallError) {
 	var data CaptivePortalSessions
 
-	zonesURL, ok := c.endpoints["captivePortalZones"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "captivePortalZones",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	zonesURL, endpointErr := c.requiredEndpoint("captivePortalZones")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	sessionsURL, ok := c.endpoints["captivePortalSessions"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "captivePortalSessions",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	sessionsURL, endpointErr := c.requiredEndpoint("captivePortalSessions")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Fetch zones: an unconfigured portal returns PHP [] → empty map; zones keyed
@@ -453,29 +445,17 @@ func withoutVoucherResponseBody(err *APICallError) *APICallError {
 func (c *Client) fetchCaptivePortalVouchers(fresh bool) (CaptivePortalVouchers, *APICallError) {
 	var data CaptivePortalVouchers
 
-	providersURL, ok := c.endpoints["captivePortalVoucherProviders"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "captivePortalVoucherProviders",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	providersURL, endpointErr := c.requiredEndpoint("captivePortalVoucherProviders")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	groupsBase, ok := c.endpoints["captivePortalVoucherGroups"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "captivePortalVoucherGroups",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	groupsBase, endpointErr := c.requiredEndpoint("captivePortalVoucherGroups")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	vouchersBase, ok := c.endpoints["captivePortalVouchers"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "captivePortalVouchers",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	vouchersBase, endpointErr := c.requiredEndpoint("captivePortalVouchers")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var providers []*string

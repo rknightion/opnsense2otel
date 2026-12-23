@@ -120,13 +120,9 @@ func (c *Client) FetchClamAVVersion() (ClamAVVersion, *APICallError) {
 	var raw json.RawMessage
 	var data ClamAVVersion
 
-	url, ok := c.endpoints["clamavVersion"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "clamavVersion",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("clamavVersion")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &raw); err != nil {

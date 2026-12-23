@@ -139,21 +139,13 @@ type VnstatData struct {
 func (c *Client) FetchVnstat() (VnstatData, *APICallError) {
 	var data VnstatData
 
-	listPath, ok := c.endpoints["vnstatInterfaceList"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "vnstatInterfaceList",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	listPath, endpointErr := c.requiredEndpoint("vnstatInterfaceList")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	dataPath, ok := c.endpoints["vnstatGetJsonData"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "vnstatGetJsonData",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	dataPath, endpointErr := c.requiredEndpoint("vnstatGetJsonData")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Step 1: enumerate interfaces vnstat tracks. os-vnstat plugin not

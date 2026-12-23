@@ -44,13 +44,9 @@ type SiproxdRegistrations struct {
 func (c *Client) FetchSiproxdRegistrations() (SiproxdRegistrations, *APICallError) {
 	var data SiproxdRegistrations
 
-	url, ok := c.endpoints["siproxdRegistrations"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "siproxdRegistrations",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("siproxdRegistrations")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp siproxdRegistrationsResponse

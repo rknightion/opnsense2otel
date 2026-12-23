@@ -230,22 +230,14 @@ type SMARTDevices struct {
 func (c *Client) FetchSMARTDevices() (SMARTDevices, *APICallError) {
 	var data SMARTDevices
 
-	listURL, ok := c.endpoints["smartList"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "smartList",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	listURL, endpointErr := c.requiredEndpoint("smartList")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
-	infoURL, ok := c.endpoints["smartInfo"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "smartInfo",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	infoURL, endpointErr := c.requiredEndpoint("smartInfo")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Step 1: list devices via empty form POST. The os-smart plugin requires

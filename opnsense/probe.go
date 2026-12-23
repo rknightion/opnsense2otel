@@ -38,13 +38,9 @@ import (
 // method does not detach the cache itself, so a caller that genuinely wants the
 // cached verdict can have it.
 func (c *Client) ProbeEndpoint(name EndpointName) (bool, *APICallError) {
-	path, ok := c.endpoints[name]
-	if !ok {
-		return false, &APICallError{
-			Endpoint:   string(name),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint(name)
+	if endpointErr != nil {
+		return false, endpointErr
 	}
 
 	var sink json.RawMessage

@@ -208,13 +208,9 @@ func (c *Client) FetchNetbirdStatus() (NetbirdStatus, *APICallError) {
 	var raw json.RawMessage
 	var data NetbirdStatus
 
-	url, ok := c.endpoints["netbirdStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "netbirdStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("netbirdStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &raw); err != nil {

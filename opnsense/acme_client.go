@@ -67,13 +67,9 @@ func (c *Client) FetchACMECertificates() (ACMECertificates, *APICallError) {
 	var resp acmeCertificateSearchResponse
 	var data ACMECertificates
 
-	url, ok := c.endpoints["acmeCertificates"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "acmeCertificates",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("acmeCertificates")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

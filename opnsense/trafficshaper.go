@@ -321,13 +321,9 @@ func idPipePrefix(id string) string {
 func (c *Client) FetchTrafficShaperStatistics() (TrafficShaperStatistics, *APICallError) {
 	var data TrafficShaperStatistics
 
-	url, ok := c.endpoints["trafficShaperStatistics"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "trafficShaperStatistics",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("trafficShaperStatistics")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp trafficShaperStatsResponse

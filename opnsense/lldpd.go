@@ -78,13 +78,9 @@ func (c *Client) FetchLLDPNeighbors() (LLDPNeighbors, *APICallError) {
 	var resp lldpdNeighborResponse
 	var data LLDPNeighbors
 
-	url, ok := c.endpoints["lldpdNeighbors"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "lldpdNeighbors",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("lldpdNeighbors")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

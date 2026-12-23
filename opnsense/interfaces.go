@@ -267,13 +267,9 @@ func (c *Client) FetchInterfaces() (Interfaces, *APICallError) {
 	var resp interfaceResponse
 	var data Interfaces
 
-	url, ok := c.endpoints["interfaces"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "interfaces",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("interfaces")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	err := c.do("GET", url, nil, &resp)
@@ -798,13 +794,9 @@ func (c *Client) FetchInterfacesOverview() (InterfacesOverview, *APICallError) {
 	var resp interfacesOverviewResponse
 	var data InterfacesOverview
 
-	url, ok := c.endpoints["interfacesOverview"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "interfacesOverview",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("interfacesOverview")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

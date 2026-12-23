@@ -79,13 +79,9 @@ type ApcupsdStatus struct {
 func (c *Client) FetchApcupsdStatus() (ApcupsdStatus, *APICallError) {
 	var data ApcupsdStatus
 
-	url, ok := c.endpoints["apcupsdUpsStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "apcupsdUpsStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("apcupsdUpsStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp apcupsdUpsStatusResponse

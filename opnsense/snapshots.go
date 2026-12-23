@@ -59,13 +59,9 @@ type BootEnvironments struct {
 func (c *Client) FetchSnapshotsSupported() (bool, *APICallError) {
 	var resp snapshotsSupportedResponse
 
-	path, ok := c.endpoints["snapshotsIsSupported"]
-	if !ok {
-		return false, &APICallError{
-			Endpoint:   "snapshotsIsSupported",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("snapshotsIsSupported")
+	if endpointErr != nil {
+		return false, endpointErr
 	}
 
 	if err := c.do("GET", path, nil, &resp); err != nil {
@@ -82,13 +78,9 @@ func (c *Client) FetchBootEnvironments() (BootEnvironments, *APICallError) {
 	var resp bootEnvironmentSearchResponse
 	var data BootEnvironments
 
-	path, ok := c.endpoints["snapshotsSearch"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "snapshotsSearch",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint("snapshotsSearch")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", path, nil, &resp); err != nil {

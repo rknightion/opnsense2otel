@@ -193,13 +193,9 @@ type FRRBGP struct {
 func (c *Client) FetchFRRBGP() (FRRBGP, *APICallError) {
 	var data FRRBGP
 
-	endpointURL, ok := c.endpoints["quaggaBgpSummary"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaBgpSummary",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaBgpSummary")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var envelope frrBGPSummaryEnvelope
@@ -472,21 +468,13 @@ type FRROSPF struct {
 func (c *Client) FetchFRROSPF() (FRROSPF, *APICallError) {
 	var data FRROSPF
 
-	overviewURL, ok := c.endpoints["quaggaOspfOverview"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaOspfOverview",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	overviewURL, endpointErr := c.requiredEndpoint("quaggaOspfOverview")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	neighborsURL, ok := c.endpoints["quaggaOspfNeighbors"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaOspfNeighbors",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	neighborsURL, endpointErr := c.requiredEndpoint("quaggaOspfNeighbors")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Fetch overview (areas/summary).
@@ -699,21 +687,13 @@ type FRRBFD struct {
 func (c *Client) FetchFRRBFD() (FRRBFD, *APICallError) {
 	var data FRRBFD
 
-	neighborsURL, ok := c.endpoints["quaggaBfdNeighbors"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaBfdNeighbors",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	neighborsURL, endpointErr := c.requiredEndpoint("quaggaBfdNeighbors")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
-	countersURL, ok := c.endpoints["quaggaBfdCounters"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaBfdCounters",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	countersURL, endpointErr := c.requiredEndpoint("quaggaBfdCounters")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	// Fetch neighbors.
@@ -957,13 +937,9 @@ func frrBGPRouteCounts(search frrBGPRouteSearch) (routeCount, pathCount float64,
 // plugin/daemon is absent and is represented by a nil table; other transport or
 // decode errors are returned to the collector.
 func (c *Client) fetchFRRBGPRouteTable(endpointName EndpointName, af string) (*FRRBGPRouteTable, *APICallError) {
-	endpointURL, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var search frrBGPRouteSearch
@@ -1059,13 +1035,9 @@ func normalizeFRRBFDSummaryStatus(raw string) string {
 // from the upstream four-column parser are ignored defensively.
 func (c *Client) FetchFRRBFDSummary() (FRRBFDSummary, *APICallError) {
 	var data FRRBFDSummary
-	endpointURL, ok := c.endpoints["quaggaBfdSummary"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaBfdSummary",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaBfdSummary")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var search frrBFDSummarySearch
@@ -1188,13 +1160,9 @@ type FRRBGPNeighbors struct {
 func (c *Client) FetchFRRBGPNeighbors() (FRRBGPNeighbors, *APICallError) {
 	var data FRRBGPNeighbors
 
-	endpointURL, ok := c.endpoints["quaggaBgpNeighbors"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaBgpNeighbors",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaBgpNeighbors")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var envelope frrBGPNeighborsEnvelope
@@ -1310,13 +1278,9 @@ type FRROSPFInterfaces struct {
 func (c *Client) FetchFRROSPFInterfaces() (FRROSPFInterfaces, *APICallError) {
 	var data FRROSPFInterfaces
 
-	endpointURL, ok := c.endpoints["quaggaOspfInterface"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaOspfInterface",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaOspfInterface")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var envelope frrOSPFInterfaceEnvelope
@@ -1446,13 +1410,9 @@ type FRROSPFv3Overview struct {
 func (c *Client) FetchFRROSPFv3Overview() (FRROSPFv3Overview, *APICallError) {
 	var data FRROSPFv3Overview
 
-	endpointURL, ok := c.endpoints["quaggaOspfv3Overview"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaOspfv3Overview",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaOspfv3Overview")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var envelope frrOSPFv3OverviewEnvelope
@@ -1544,13 +1504,9 @@ type FRROSPFv3Interfaces struct {
 func (c *Client) FetchFRROSPFv3Interfaces() (FRROSPFv3Interfaces, *APICallError) {
 	var data FRROSPFv3Interfaces
 
-	endpointURL, ok := c.endpoints["quaggaOspfv3Interface"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "quaggaOspfv3Interface",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaOspfv3Interface")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var envelope frrOSPFv3InterfaceEnvelope
@@ -1734,9 +1690,9 @@ type FRRRouteVolumes struct {
 // means the endpoint 404'd (plugin absent); a non-nil, possibly empty, slice
 // means the request succeeded (even with zero rows).
 func (c *Client) countGeneralRoutes(endpointName EndpointName, af string) ([]FRRRouteCount, *APICallError) {
-	endpointURL, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, &APICallError{Endpoint: string(endpointName), Message: "endpoint not found in client endpoints", StatusCode: 0}
+	endpointURL, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var search frrGeneralRouteSearch
@@ -1778,9 +1734,9 @@ func (c *Client) countGeneralRoutes(endpointName EndpointName, af string) ([]FRR
 // type. A nil, nil result means the endpoint 404'd (plugin absent); a
 // non-nil, possibly empty, slice means the request succeeded.
 func (c *Client) countOSPFRoutes(endpointName EndpointName) ([]FRRRouteTypeCount, *APICallError) {
-	endpointURL, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, &APICallError{Endpoint: string(endpointName), Message: "endpoint not found in client endpoints", StatusCode: 0}
+	endpointURL, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var search frrOSPFRouteSearch
@@ -1815,9 +1771,9 @@ func (c *Client) countOSPFRoutes(endpointName EndpointName) ([]FRRRouteTypeCount
 // means the endpoint 404'd (plugin absent); a non-nil, possibly empty, slice
 // means the request succeeded.
 func (c *Client) countOSPFv3Routes(endpointName EndpointName) ([]FRRRouteTypeCount, *APICallError) {
-	endpointURL, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, &APICallError{Endpoint: string(endpointName), Message: "endpoint not found in client endpoints", StatusCode: 0}
+	endpointURL, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var search frrOSPFv3RouteSearch
@@ -1853,9 +1809,9 @@ func (c *Client) countOSPFv3Routes(endpointName EndpointName) ([]FRRRouteTypeCou
 // result means the endpoint 404'd (plugin absent); a non-nil, possibly empty,
 // slice means the request succeeded.
 func (c *Client) fetchOSPFDatabaseCounts() ([]FRROSPFLSACount, *APICallError) {
-	endpointURL, ok := c.endpoints["quaggaOspfDatabase"]
-	if !ok {
-		return nil, &APICallError{Endpoint: "quaggaOspfDatabase", Message: "endpoint not found in client endpoints", StatusCode: 0}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaOspfDatabase")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var envelope frrOSPFDatabaseEnvelope
@@ -1908,9 +1864,9 @@ func (c *Client) fetchOSPFDatabaseCounts() ([]FRROSPFLSACount, *APICallError) {
 // endpoint 404'd (plugin absent); a non-nil, possibly empty, slice means the
 // request succeeded.
 func (c *Client) fetchOSPFv3DatabaseCounts() ([]FRROSPFv3LSAScopeCount, *APICallError) {
-	endpointURL, ok := c.endpoints["quaggaOspfv3Database"]
-	if !ok {
-		return nil, &APICallError{Endpoint: "quaggaOspfv3Database", Message: "endpoint not found in client endpoints", StatusCode: 0}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaOspfv3Database")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var search frrOSPFv3DatabaseSearch
@@ -2024,9 +1980,9 @@ type FRRBFDStaticRoutes struct {
 // FetchFRRBFDStaticRoutes requests all paths in one read-only bootgrid POST.
 func (c *Client) FetchFRRBFDStaticRoutes() (FRRBFDStaticRoutes, *APICallError) {
 	var data FRRBFDStaticRoutes
-	endpointURL, ok := c.endpoints["quaggaBfdStaticRoute"]
-	if !ok {
-		return data, &APICallError{Endpoint: "quaggaBfdStaticRoute", Message: "endpoint not found in client endpoints"}
+	endpointURL, endpointErr := c.requiredEndpoint("quaggaBfdStaticRoute")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 	var search frrBFDStaticRouteSearch
 	form := url.Values{"current": {"1"}, "rowCount": {"-1"}}

@@ -52,16 +52,14 @@ func TestFetchServiceStatus_ServerError(t *testing.T) {
 
 func TestFetchServiceStatus_UnknownEndpoint(t *testing.T) {
 	server, client := newTestClientWithServer(t, func(w http.ResponseWriter, r *http.Request) {
-		t.Fatal("handler should not be called for unknown endpoint")
+		t.Error("handler should not be called for unknown endpoint")
 	})
 	defer server.Close()
 
 	_, err := client.FetchServiceStatus("nonExistentEndpoint")
-	if err == nil {
-		t.Fatal("expected error for unknown endpoint")
-	}
-	if err.StatusCode != 0 {
-		t.Errorf("expected status 0 for client error, got %d", err.StatusCode)
+	want := APICallError{Endpoint: "nonExistentEndpoint", Message: "endpoint not found in client endpoints"}
+	if err == nil || *err != want {
+		t.Errorf("missing-endpoint error = %#v, want %#v", err, want)
 	}
 }
 

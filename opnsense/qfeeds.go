@@ -77,13 +77,9 @@ func (c *Client) FetchQFeedsStats() (QFeedsStats, *APICallError) {
 	var resp qfeedsStatsResponse
 	var data QFeedsStats
 
-	url, ok := c.endpoints["qfeedsStats"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "qfeedsStats",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("qfeedsStats")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

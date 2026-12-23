@@ -72,13 +72,9 @@ func (c *Client) FetchNTPStatus() (NTPStatus, *APICallError) {
 	var resp ntpStatusResponse
 	var data NTPStatus
 
-	url, ok := c.endpoints["ntpStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ntpStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ntpStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -194,13 +190,9 @@ type NTPGPSStatus struct {
 func (c *Client) FetchNTPGPSStatus() (NTPGPSStatus, *APICallError) {
 	var data NTPGPSStatus
 
-	url, ok := c.endpoints["ntpGPS"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ntpGPS",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ntpGPS")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp ntpGPSResponse

@@ -190,13 +190,9 @@ func (c *Client) FetchMbufStatistics() (MbufStatistics, *APICallError) {
 	var resp mbufResponse
 	var data MbufStatistics
 
-	url, ok := c.endpoints["systemMbuf"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "systemMbuf",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemMbuf")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

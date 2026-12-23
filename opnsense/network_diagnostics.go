@@ -243,13 +243,9 @@ func (c *Client) FetchNetisrStatistics() (map[string]NetisrProtocolStats, *APICa
 	var resp netisrResponse
 	data := make(map[string]NetisrProtocolStats)
 
-	url, ok := c.endpoints["netisrStatistics"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "netisrStatistics",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("netisrStatistics")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -329,13 +325,9 @@ func (c *Client) FetchSocketStatistics() (SocketCounts, *APICallError) {
 		ByType: make(map[string]int),
 	}
 
-	url, ok := c.endpoints["socketStatistics"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "socketStatistics",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("socketStatistics")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -403,13 +395,9 @@ func (c *Client) FetchRouteStatistics() (RouteCounts, *APICallError) {
 		ByFlags:     make(map[RouteFlagsKey]int),
 	}
 
-	url, ok := c.endpoints["routingTable"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "routingTable",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("routingTable")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -465,13 +453,9 @@ func (c *Client) FetchPFSyncNodes() (PFSyncNodes, *APICallError) {
 	var resp pfsyncNodesResponse
 	var data PFSyncNodes
 
-	url, ok := c.endpoints["pfsyncNodes"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "pfsyncNodes",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("pfsyncNodes")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

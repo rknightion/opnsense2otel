@@ -37,13 +37,9 @@ type firewallRuleIDsResponse struct {
 // every rule id the running ruleset can stamp on a log line, user-authored and
 // system-generated alike. It is the resolver for a filterlog "rid".
 func (c *Client) FetchFirewallRuleIDs() ([]FirewallRuleID, *APICallError) {
-	url, ok := c.endpoints["firewallRuleIDs"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "firewallRuleIDs",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("firewallRuleIDs")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var raw json.RawMessage

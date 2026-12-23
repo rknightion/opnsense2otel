@@ -83,13 +83,9 @@ func (c *Client) FetchPFStatsByInterface() (FirewallPFStats, *APICallError) {
 	var resp firewallPFStatsResponse
 	var data FirewallPFStats
 
-	url, ok := c.endpoints["pfStatisticsByInterface"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "pfStatisticsByInterface",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("pfStatisticsByInterface")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	err := c.do("GET", url, nil, &resp)
@@ -189,13 +185,9 @@ type FirewallInterfaceHit struct {
 func (c *Client) FetchFirewallStats() ([]FirewallInterfaceHit, *APICallError) {
 	var resp []firewallStatEntry
 
-	url, ok := c.endpoints["firewallStats"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "firewallStats",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("firewallStats")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

@@ -132,13 +132,9 @@ type KernelMemoryStatistics struct {
 func (c *Client) FetchKernelMemory() (KernelMemoryStatistics, *APICallError) {
 	var stats KernelMemoryStatistics
 
-	url, ok := c.endpoints["systemMemory"]
-	if !ok {
-		return stats, &APICallError{
-			Endpoint:   "systemMemory",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemMemory")
+	if endpointErr != nil {
+		return stats, endpointErr
 	}
 
 	var raw json.RawMessage

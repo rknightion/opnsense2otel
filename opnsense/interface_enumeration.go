@@ -100,13 +100,9 @@ func (c *Client) FetchInterfaceIPv6States() (map[string]map[string]int, *APICall
 }
 
 func (c *Client) fetchInterfaceConfig(states map[string]map[string]int) ([]string, *APICallError) {
-	url, ok := c.endpoints["interfaceConfig"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "interfaceConfig",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("interfaceConfig")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	var raw json.RawMessage

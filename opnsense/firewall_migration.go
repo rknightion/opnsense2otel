@@ -23,13 +23,9 @@ type FirewallMigrationDebt struct {
 }
 
 func (c *Client) fetchFirewallMigrationCount(endpointName EndpointName) (int, bool, *APICallError) {
-	path, ok := c.endpoints[endpointName]
-	if !ok {
-		return 0, false, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	path, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return 0, false, endpointErr
 	}
 
 	var resp firewallMigrationCountResponse

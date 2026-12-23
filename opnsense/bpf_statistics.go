@@ -110,13 +110,9 @@ func decodeBPFEntries(raw json.RawMessage) ([]bpfEntry, error) {
 func (c *Client) FetchBPFStatistics() (BPFStatistics, *APICallError) {
 	var data BPFStatistics
 
-	url, ok := c.endpoints["bpfStatistics"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "bpfStatistics",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("bpfStatistics")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp bpfStatisticsResponse

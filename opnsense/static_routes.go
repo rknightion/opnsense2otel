@@ -30,9 +30,9 @@ type StaticRouteKey struct {
 // Require both counts even for an empty result so a partial page cannot look
 // like a configuration change.
 func (c *Client) FetchStaticRoutes() (map[StaticRouteKey]int, *APICallError) {
-	url, ok := c.endpoints["staticRoutes"]
-	if !ok {
-		return nil, &APICallError{Endpoint: "staticRoutes", Message: "endpoint not found in client endpoints"}
+	url, endpointErr := c.requiredEndpoint("staticRoutes")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 	var resp staticRouteResponse
 	if err := c.do("GET", url, nil, &resp); err != nil {

@@ -296,13 +296,9 @@ func flexFloatPtrNonNegative(f flexString) *float64 {
 func (c *Client) FetchMonitStatus() (MonitStatus, *APICallError) {
 	var data MonitStatus
 
-	url, ok := c.endpoints["monitStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "monitStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("monitStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var envelope monitStatusEnvelope

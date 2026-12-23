@@ -78,13 +78,9 @@ type DnsmasqRange struct {
 func (c *Client) FetchDnsmasqRanges() ([]DnsmasqRange, *APICallError) {
 	var resp dnsmasqRangeResponse
 
-	url, ok := c.endpoints["dnsmasqRanges"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "dnsmasqRanges",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dnsmasqRanges")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 	if err := c.do("GET", url, nil, &resp); err != nil {
 		return nil, err
@@ -108,13 +104,9 @@ func (c *Client) FetchDnsmasqLeases() (DnsmasqLeases, *APICallError) {
 	var resp dnsmasqLeaseResponse
 	var data DnsmasqLeases
 
-	url, ok := c.endpoints["dnsmasqLeases"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dnsmasqLeases",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dnsmasqLeases")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

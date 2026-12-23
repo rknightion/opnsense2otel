@@ -89,14 +89,10 @@ type IPsecPhase1 struct {
 func (c *Client) FetchIPsecPhase2(ikeId string) (ipsecPhase2SearchResponse, *APICallError) {
 	var resp ipsecPhase2SearchResponse
 
-	url, ok := c.endpoints["ipsecPhase2"]
+	url, endpointErr := c.requiredEndpoint("ipsecPhase2")
 
-	if !ok {
-		return resp, &APICallError{
-			Endpoint:   "ipsecPhase2",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	if endpointErr != nil {
+		return resp, endpointErr
 	}
 
 	body := map[string]string{"id": ikeId}
@@ -120,13 +116,9 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 	var resp ipsecSearchResponse
 	var data IPsecPhase1
 
-	url, ok := c.endpoints["ipsecPhase1"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ipsecPhase1",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ipsecPhase1")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -265,13 +257,9 @@ type ipsecPoolsResponse struct {
 func (c *Client) FetchIPsecPools() (IPsecPools, *APICallError) {
 	var data IPsecPools
 
-	url, ok := c.endpoints["ipsecPools"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ipsecPools",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ipsecPools")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp ipsecPoolsResponse
@@ -479,13 +467,9 @@ type IPsecSAD struct {
 func (c *Client) FetchIPsecSAD() (IPsecSAD, *APICallError) {
 	var data IPsecSAD
 
-	url, ok := c.endpoints["ipsecSad"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ipsecSad",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ipsecSad")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp ipsecSadResponse
@@ -545,13 +529,9 @@ type IPsecSPD struct {
 func (c *Client) FetchIPsecSPD() (IPsecSPD, *APICallError) {
 	var data IPsecSPD
 
-	url, ok := c.endpoints["ipsecSpd"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ipsecSpd",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ipsecSpd")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp ipsecSpdResponse
@@ -590,13 +570,9 @@ type IPsecLegacyStatus struct {
 func (c *Client) FetchIPsecLegacyStatus() (IPsecLegacyStatus, *APICallError) {
 	var data IPsecLegacyStatus
 
-	url, ok := c.endpoints["ipsecLegacyStatus"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "ipsecLegacyStatus",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("ipsecLegacyStatus")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	var resp ipsecLegacyStatusResponse

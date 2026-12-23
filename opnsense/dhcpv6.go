@@ -79,13 +79,9 @@ func (c *Client) FetchDHCPv6Leases() (DHCPv6Leases, *APICallError) {
 	var resp dhcpv6LeaseResponse
 	var data DHCPv6Leases
 
-	url, ok := c.endpoints["dhcpv6Leases"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dhcpv6Leases",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dhcpv6Leases")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -168,13 +164,9 @@ func (c *Client) FetchDHCPv6Prefixes() (DHCPv6Prefixes, *APICallError) {
 	var resp dhcpv6PrefixResponse
 	var data DHCPv6Prefixes
 
-	url, ok := c.endpoints["dhcpv6Prefixes"]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   "dhcpv6Prefixes",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("dhcpv6Prefixes")
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

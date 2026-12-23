@@ -18,13 +18,9 @@ type TemperatureReading struct {
 func (c *Client) FetchTemperatures() ([]TemperatureReading, *APICallError) {
 	var resp []temperatureReading
 
-	url, ok := c.endpoints["systemTemperature"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "systemTemperature",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemTemperature")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {

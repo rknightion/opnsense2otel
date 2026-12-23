@@ -173,13 +173,9 @@ func (c *Client) fetchKeaLeases(endpointName EndpointName) (KeaLeases, *APICallE
 	var resp keaLeaseResponse
 	var data KeaLeases
 
-	url, ok := c.endpoints[endpointName]
-	if !ok {
-		return data, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return data, endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -273,13 +269,9 @@ type KeaSubnet struct {
 func (c *Client) fetchKeaSubnets(endpointName EndpointName) ([]KeaSubnet, *APICallError) {
 	var resp keaSubnetResponse
 
-	url, ok := c.endpoints[endpointName]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   string(endpointName),
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint(endpointName)
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 	if err := c.do("GET", url, nil, &resp); err != nil {
 		return nil, err
@@ -360,13 +352,9 @@ type KeaPdPool struct {
 func (c *Client) FetchKeaPdPools() ([]KeaPdPool, *APICallError) {
 	var resp keaPdPoolResponse
 
-	url, ok := c.endpoints["keaPdPools6"]
-	if !ok {
-		return nil, &APICallError{
-			Endpoint:   "keaPdPools6",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("keaPdPools6")
+	if endpointErr != nil {
+		return nil, endpointErr
 	}
 	if err := c.do("GET", url, nil, &resp); err != nil {
 		return nil, err

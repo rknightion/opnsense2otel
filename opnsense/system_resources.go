@@ -93,13 +93,9 @@ type systemInformationResponse struct {
 func (c *Client) FetchSystemHostname() (string, *APICallError) {
 	var resp systemInformationResponse
 
-	url, ok := c.endpoints["systemInformation"]
-	if !ok {
-		return "", &APICallError{
-			Endpoint:   "systemInformation",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemInformation")
+	if endpointErr != nil {
+		return "", endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -305,13 +301,9 @@ func dstCorrectedDiffSeconds(later, earlier time.Time) float64 {
 func (c *Client) fetchSystemMemory(data *SystemResources) *APICallError {
 	var resp systemResourcesResponse
 
-	url, ok := c.endpoints["systemResources"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "systemResources",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemResources")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -338,13 +330,9 @@ func (c *Client) fetchSystemMemory(data *SystemResources) *APICallError {
 func (c *Client) fetchSystemTime(data *SystemResources) *APICallError {
 	var resp systemTimeResponse
 
-	url, ok := c.endpoints["systemTime"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "systemTime",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemTime")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -438,13 +426,9 @@ func (c *Client) fetchSystemTime(data *SystemResources) *APICallError {
 func (c *Client) fetchSystemDisk(data *SystemResources) *APICallError {
 	var resp systemDiskResponse
 
-	url, ok := c.endpoints["systemDisk"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "systemDisk",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemDisk")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -469,13 +453,9 @@ func (c *Client) fetchSystemDisk(data *SystemResources) *APICallError {
 func (c *Client) fetchSystemSwap(data *SystemResources) *APICallError {
 	var resp systemSwapResponse
 
-	url, ok := c.endpoints["systemSwap"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "systemSwap",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemSwap")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -502,13 +482,9 @@ var cpuCoresThreadsRegex = regexp.MustCompile(`\((\d+) cores?, (\d+) threads?\)`
 func (c *Client) fetchSystemInfo(data *SystemResources) *APICallError {
 	var resp systemInformationResponse
 
-	url, ok := c.endpoints["systemInformation"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "systemInformation",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("systemInformation")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
@@ -561,13 +537,9 @@ func (c *Client) fetchSystemInfo(data *SystemResources) *APICallError {
 func (c *Client) fetchCPUType(data *SystemResources) *APICallError {
 	var resp []string
 
-	url, ok := c.endpoints["cpuType"]
-	if !ok {
-		return &APICallError{
-			Endpoint:   "cpuType",
-			Message:    "endpoint not found in client endpoints",
-			StatusCode: 0,
-		}
+	url, endpointErr := c.requiredEndpoint("cpuType")
+	if endpointErr != nil {
+		return endpointErr
 	}
 
 	if err := c.do("GET", url, nil, &resp); err != nil {
