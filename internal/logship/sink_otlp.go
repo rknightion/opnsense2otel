@@ -1502,6 +1502,9 @@ func buildLogTLSConfig(cfg *options.OTLPConfig) (*tls.Config, error) {
 	if caFile == "" && certFile == "" && keyFile == "" {
 		return nil, nil
 	}
+	if (certFile == "") != (keyFile == "") {
+		return nil, fmt.Errorf("otlp logs: client certificate and key must be configured together")
+	}
 	tc := &tls.Config{MinVersion: tls.VersionTLS12}
 	if caFile != "" {
 		ca, err := os.ReadFile(caFile)
