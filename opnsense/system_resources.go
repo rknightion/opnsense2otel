@@ -606,50 +606,16 @@ func (c *Client) fetchCPUType(data *SystemResources) *APICallError {
 func (c *Client) FetchSystemResources() (SystemResources, *APICallError) {
 	var data SystemResources
 
-	type fetchResult struct {
-		name string
-		err  *APICallError
-	}
-
-	// The six sub-fetches hit independent endpoints and write disjoint fields of data
-	// (Memory / Times / Disks / Swaps / Info / CPUType), so run them concurrently —
-	// wall time is bounded by the slowest single call, not the sum (#129). fetchSystemInfo
-	// and fetchCPUType both populate data.Info, so pre-allocate it here (single-threaded)
-	// to avoid a lazy-init race; they then write disjoint FIELDS of the shared struct.
+	// Pre-allocate Info so fetchSystemInfo and fetchCPUType can write disjoint
+	// fields of the shared struct without racing to initialise its pointer.
 	data.Info = &SystemInfo{}
-	names := []string{"systemResources", "systemTime", "systemDisk", "systemSwap", "systemInformation", "cpuType"}
-	errs := runConcurrentFetches(
-		func() *APICallError { return c.fetchSystemMemory(&data) },
-		func() *APICallError { return c.fetchSystemTime(&data) },
-		func() *APICallError { return c.fetchSystemDisk(&data) },
-		func() *APICallError { return c.fetchSystemSwap(&data) },
-		func() *APICallError { return c.fetchSystemInfo(&data) },
-		func() *APICallError { return c.fetchCPUType(&data) },
+	err := c.runPartialSuccessFetches("system resources sub-call failed",
+		namedFetch{"systemResources", func() *APICallError { return c.fetchSystemMemory(&data) }},
+		namedFetch{"systemTime", func() *APICallError { return c.fetchSystemTime(&data) }},
+		namedFetch{"systemDisk", func() *APICallError { return c.fetchSystemDisk(&data) }},
+		namedFetch{"systemSwap", func() *APICallError { return c.fetchSystemSwap(&data) }},
+		namedFetch{"systemInformation", func() *APICallError { return c.fetchSystemInfo(&data) }},
+		namedFetch{"cpuType", func() *APICallError { return c.fetchCPUType(&data) }},
 	)
-	results := make([]fetchResult, len(names))
-	for i, name := range names {
-		results[i] = fetchResult{name, errs[i]}
-	}
-
-	var firstErr *APICallError
-	failCount := 0
-
-	for _, r := range results {
-		if r.err != nil {
-			failCount++
-			if firstErr == nil {
-				firstErr = r.err
-			}
-			c.log.Warn("system resources sub-call failed",
-				"endpoint", r.name,
-				"error", r.err.Error(),
-			)
-		}
-	}
-
-	if failCount == len(results) {
-		return data, firstErr
-	}
-
-	return data, nil
+	return data, err
 }

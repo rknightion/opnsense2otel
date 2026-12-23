@@ -68,6 +68,37 @@ func runConcurrentFetches(fns ...func() *APICallError) []*APICallError {
 	return errs
 }
 
+type namedFetch struct {
+	name string
+	run  func() *APICallError
+}
+
+// runPartialSuccessFetches warns for each failed sub-fetch in declaration order. It
+// returns the first such error only when no sub-fetch succeeded.
+func (c *Client) runPartialSuccessFetches(warning string, fetches ...namedFetch) *APICallError {
+	fns := make([]func() *APICallError, len(fetches))
+	for i, fetch := range fetches {
+		fns[i] = fetch.run
+	}
+
+	var firstErr *APICallError
+	succeeded := false
+	for i, err := range runConcurrentFetches(fns...) {
+		if err == nil {
+			succeeded = true
+			continue
+		}
+		if firstErr == nil {
+			firstErr = err
+		}
+		c.log.Warn(warning, "endpoint", fetches[i].name, "error", err.Error())
+	}
+	if succeeded {
+		return nil
+	}
+	return firstErr
+}
+
 // retryableStatus reports whether an idempotent GET receiving this status code should
 // be retried: transient gateway/proxy errors that a brief service restart produces.
 func retryableStatus(method string, code int) bool {
