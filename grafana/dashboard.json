@@ -33143,7 +33143,7 @@
                       "spec": {
                         "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_kea_dhcp4_pool_size{opnsense_instance=~\"$opnsense_instance\"})",
                         "refId": "A",
-                        "legendFormat": "{{subnet}} ({{interface}})",
+                        "legendFormat": "{{subnet}}",
                         "instant": true,
                         "range": false,
                         "format": "time_series"
@@ -33225,7 +33225,7 @@
                       "spec": {
                         "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_kea_dhcp6_pool_size{opnsense_instance=~\"$opnsense_instance\"})",
                         "refId": "A",
-                        "legendFormat": "{{subnet}} ({{interface}})",
+                        "legendFormat": "{{subnet}}",
                         "instant": true,
                         "range": false,
                         "format": "time_series"
@@ -33281,8 +33281,8 @@
         "kind": "Panel",
         "spec": {
           "id": 318,
-          "title": "Kea Pool Utilization % by Interface",
-          "description": "Kea DHCP pool utilization per interface (leases / pool size).",
+          "title": "Kea Free Addresses by Subnet",
+          "description": "Configured pool addresses minus current leases, per subnet. Kea reports pools by subnet and leases by interface, so a pool share per interface cannot be computed.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -33305,9 +33305,9 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "max without (job, service_instance_id, service_name, service_version) (100 * opnsense_kea_dhcp4_leases_by_interface{opnsense_instance=~\"$opnsense_instance\"} / on(interface, opnsense_instance) group_left() sum by(interface, opnsense_instance)(opnsense_kea_dhcp4_pool_size{opnsense_instance=~\"$opnsense_instance\"}))",
+                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_kea_dhcp4_pool_size{opnsense_instance=~\"$opnsense_instance\"} - on(subnet, opnsense_instance) opnsense_kea_dhcp4_pool_used{opnsense_instance=~\"$opnsense_instance\"})",
                         "refId": "A",
-                        "legendFormat": "v4 {{interface}}",
+                        "legendFormat": "v4 {{subnet}}",
                         "instant": false,
                         "range": true
                       }
@@ -33331,9 +33331,9 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "max without (job, service_instance_id, service_name, service_version) (100 * opnsense_kea_dhcp6_leases_by_interface{opnsense_instance=~\"$opnsense_instance\"} / on(interface, opnsense_instance) group_left() sum by(interface, opnsense_instance)(opnsense_kea_dhcp6_pool_size{opnsense_instance=~\"$opnsense_instance\"}))",
+                        "expr": "max without (job, service_instance_id, service_name, service_version) (opnsense_kea_dhcp6_pool_size{opnsense_instance=~\"$opnsense_instance\"} - on(subnet, opnsense_instance) opnsense_kea_dhcp6_pool_used{opnsense_instance=~\"$opnsense_instance\"})",
                         "refId": "B",
-                        "legendFormat": "v6 {{interface}}",
+                        "legendFormat": "v6 {{subnet}}",
                         "instant": false,
                         "range": true
                       }
@@ -33352,7 +33352,7 @@
             "spec": {
               "fieldConfig": {
                 "defaults": {
-                  "unit": "percent",
+                  "unit": "short",
                   "custom": {
                     "axisCenteredZero": false,
                     "fillOpacity": 18,
