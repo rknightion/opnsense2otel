@@ -421,7 +421,8 @@ Grafana dashboard UIDs are the exception - see the last item below.
 In addition to the items above:
 
 - **Image and module path** - pull `ghcr.io/rknightion/opnsense2otel`; the Go
-  module is `github.com/rknightion/opnsense2otel/v6`.
+  module is `github.com/rknightion/opnsense2otel`, with the current major version as a
+  `/vN` suffix.
 - **`--runtime.gomaxprocs` removed** - Go now auto-detects CPUs; delete the flag from
   any unit files or manifests.
 - **`/debug/pprof/*` endpoints removed** - replaced by optional authenticated push
