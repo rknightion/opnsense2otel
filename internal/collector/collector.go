@@ -586,96 +586,55 @@ func WithFRRRoutesEnabled() Option {
 	}
 }
 
-// WithFirmwarePackageDetails enables per-package detail metrics for the
-// firmware collector (pending package updates + installed plugin inventory).
-func WithFirmwarePackageDetails() Option {
+func withDetails[T interface {
+	CollectorInstance
+	SetDetailsEnabled(bool)
+}]() Option {
 	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if fc, ok := c.(*firmwareCollector); ok {
-				fc.SetDetailsEnabled(true)
-				return nil
+		for _, instance := range o.collectors {
+			if target, ok := instance.(T); ok {
+				target.SetDetailsEnabled(true)
+				break
 			}
 		}
 		return nil
 	}
+}
+
+// WithFirmwarePackageDetails enables per-package detail metrics for the
+// firmware collector (pending package updates + installed plugin inventory).
+func WithFirmwarePackageDetails() Option {
+	return withDetails[*firmwareCollector]()
 }
 
 // WithKeaDetails enables per-lease detail metrics for the kea collector
 func WithKeaDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if kc, ok := c.(*keaCollector); ok {
-				kc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*keaCollector]()
 }
 
 // WithIPsecLeaseDetails enables per-lease detail metrics for the ipsec collector
 func WithIPsecLeaseDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if ic, ok := c.(*ipsecCollector); ok {
-				ic.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*ipsecCollector]()
 }
 
 // WithFirewallRulesDetails enables per-rule detail metrics for the firewall rules collector
 func WithFirewallRulesDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if frc, ok := c.(*firewallRulesCollector); ok {
-				frc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*firewallRulesCollector]()
 }
 
 // WithDhcpv4Details enables per-lease detail metrics for the dhcpv4 collector
 func WithDhcpv4Details() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if dc, ok := c.(*dhcpv4Collector); ok {
-				dc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*dhcpv4Collector]()
 }
 
 // WithDnsmasqDetails enables per-lease detail metrics for the dnsmasq collector
 func WithDnsmasqDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if dc, ok := c.(*dnsmasqCollector); ok {
-				dc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*dnsmasqCollector]()
 }
 
 // WithOpenVPNDetails enables per-session detail metrics for the OpenVPN collector
 func WithOpenVPNDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if oc, ok := c.(*openVPNCollector); ok {
-				oc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*openVPNCollector]()
 }
 
 // WithUnboundInfra enables per-upstream infra cache RTT metrics for the
@@ -709,80 +668,32 @@ func WithUnboundQStats() Option {
 
 // WithTailscalePeerDetails enables per-peer detail metrics for the tailscale collector
 func WithTailscalePeerDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if tc, ok := c.(*tailscaleCollector); ok {
-				tc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*tailscaleCollector]()
 }
 
 // WithNetbirdPeerDetails enables per-peer detail metrics for the netbird collector
 func WithNetbirdPeerDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if nc, ok := c.(*netbirdCollector); ok {
-				nc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*netbirdCollector]()
 }
 
 // WithDhcpv6Details enables per-lease detail metrics for the dhcpv6 collector
 func WithDhcpv6Details() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if dc, ok := c.(*dhcpv6Collector); ok {
-				dc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*dhcpv6Collector]()
 }
 
 // WithArpDetails enables per-entry ARP metrics (default-off; #125).
 func WithArpDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if ac, ok := c.(*arpTableCollector); ok {
-				ac.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*arpTableCollector]()
 }
 
 // WithNdpDetails enables per-entry NDP metrics (default-off; #125).
 func WithNdpDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if nc, ok := c.(*ndpCollector); ok {
-				nc.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*ndpCollector]()
 }
 
 // WithAliasDetails enables per-table pf counter metrics for the alias collector
 func WithAliasDetails() Option {
-	return func(o *Collector) error {
-		for _, c := range o.collectors {
-			if ac, ok := c.(*aliasCollector); ok {
-				ac.SetDetailsEnabled(true)
-				return nil
-			}
-		}
-		return nil
-	}
+	return withDetails[*aliasCollector]()
 }
 
 // WithFirewallNATCounts enables the opt-in NAT rule inventory count metric on
