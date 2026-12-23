@@ -843,8 +843,18 @@ function currentTheme(){ var t=document.documentElement.getAttribute('data-theme
 function toggleTheme(){ var next=currentTheme()==='light'?'dark':'light'; document.documentElement.setAttribute('data-theme',next); try{localStorage.setItem('opnsense-theme',next);}catch(e){} redrawCharts(); }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
-function initFilters(){ var inputs=document.querySelectorAll('input[data-filter-table]'); for(var i=0;i<inputs.length;i++){ inputs[i].addEventListener('input',function(){ filterTable(this,this.getAttribute('data-filter-table')); }); } }
-function filterTable(input,tableId){ var q=input.value.toLowerCase(), rows=document.querySelectorAll('#'+tableId+' tbody tr'), visible=0,total=0; for(var i=0;i<rows.length;i++){ if(rows[i].classList.contains('empty')) continue; total++; var match=rows[i].textContent.toLowerCase().indexOf(q)>-1; rows[i].hidden=!match; if(match) visible++; } if(tableId==='devTable') setText('devMatch',visible+' of '+total); }
+function initFilters(){ var inputs=document.querySelectorAll('input[data-filter-table]'); for(var i=0;i<inputs.length;i++){ inputs[i].addEventListener('input',function(){ filterTable(this.getAttribute('data-filter-table')); }); } }
+function filterTable(tableId){
+  var input=document.querySelector('input[data-filter-table="'+tableId+'"]'); if(!input) return;
+  var q=input.value.toLowerCase(), rows=document.querySelectorAll('#'+tableId+' tbody tr'), visible=0,total=0;
+  for(var i=0;i<rows.length;i++){
+    if(rows[i].cells[0].classList.contains('empty')) continue;
+    total++;
+    var match=rows[i].textContent.toLowerCase().indexOf(q)>-1;
+    rows[i].hidden=!match; if(match) visible++;
+  }
+  if(tableId==='devTable') setText('devMatch',visible+' of '+total);
+}
 function setText(id,v){ var e=document.getElementById(id); if(e!=null && v!=null) e.textContent=v; }
 function el(tag,attrs,text){ var e=document.createElement(tag); if(attrs){ for(var k in attrs){ if(attrs.hasOwnProperty(k)) e.setAttribute(k,attrs[k]); } } if(text!=null) e.textContent=text; return e; }
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||'#4493f8'; }
@@ -920,6 +930,7 @@ function rebuildCollectors(rows){
     tb.appendChild(tr);
   });
   setTabCount('collectorsTabCount',failing);
+  filterTable('collTable');
 }
 
 // ── API table ─────────────────────────────────────────────────────────────
@@ -969,6 +980,7 @@ function rebuildCardinality(cd){
     var ms=cd.TopMetrics||[];
     if(!ms.length){ var tr0=el('tr'); tr0.appendChild(el('td',{'colspan':'4','class':'empty'},'No metrics captured yet.')); mb.appendChild(tr0); }
     else ms.forEach(function(m){ var tr=el('tr'); if(m.Level==='crit') tr.className='t2o-row--alert'; var nameTd=el('td',{'class':'mono'},m.Name); var levelTd=el('td'); var level=m.Level||'ok'; levelTd.appendChild(el('span',{'class':'badge badge-'+(level==='crit'?'bad':level==='warn'?'warn':'neutral')},level)); tr.appendChild(nameTd); tr.appendChild(levelTd); tr.appendChild(el('td',{'class':'num'},String(m.Series))); tr.appendChild(el('td',{'class':'num'},String(m.Labels))); mb.appendChild(tr); });
+    filterTable('cardMetrics');
   }
   var lb=document.getElementById('cardLabelsBody');
   if(lb){ lb.textContent='';
@@ -1076,12 +1088,13 @@ function loadDevices(){
     hideCallout('devError');
     if(showPF) setText('devPF',v.Report.PFStateSample ? 'PF sample at '+v.Report.PFStateSample+'. Each state counts once per IP across source, destination and gateway roles. Counts overlap.' : 'No recent PF sample from the optional pfTop collector.');
     var generated=v.Report && v.Report.Generated ? Date.parse(v.Report.Generated) : NaN;
-    setText('devMatch',rows.length+' of '+rows.length); setText('devCacheAge',generated>0&&!isNaN(generated)?'cached '+relMs(generated):'cached just now');
+    setText('devCacheAge',generated>0&&!isNaN(generated)?'cached '+relMs(generated):'cached just now');
     tb.textContent='';
-    if(!rows.length){ tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No devices found.')); return; }
+    if(!rows.length) tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No devices found.'));
     rows.forEach(function(dv){ var tr=el('tr'); tr.appendChild(el('td',{'class':'mono'},dv.IP||'-')); tr.appendChild(el('td',{'class':'mono'},dv.MAC||'-')); tr.appendChild(el('td',{'class':'mono'},dv.Hostname||'-')); tr.appendChild(el('td',{'class':'dev-prose'},dv.Interface||'-')); tr.appendChild(el('td',{'class':'dev-prose'+(dv.Manufacturer?'':' muted')},dv.Manufacturer||'unknown')); var sTd=el('td'); sTd.appendChild(el('span',{'class':'badge source-chip'},dv.Source||'-')); tr.appendChild(sTd); tr.appendChild(el('td',{'class':'mono'},dv.Expiry||'-'));
       if(showPF) tr.appendChild(el('td',{'class':'mono'},dv.PFStates==null?'-':String(dv.PFStates)));
       tb.appendChild(tr); });
+    filterTable('devTable');
   }).catch(function(e){ devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
 }
 
@@ -1122,6 +1135,7 @@ function loadIfIndex(){
       var nTd=el('td'); if(x.Disagrees){ nTd.appendChild(el('span',{'class':'badge badge-bad'},'disagrees')); } else { nTd.appendChild(el('span',{'class':'muted'},'-')); } tr.appendChild(nTd);
       tb.appendChild(tr);
     });
+    filterTable('ifxTable');
   }).catch(function(e){ ifIndexLoaded=false; renderCallout('ifxError','failure-callout','Could not load ifIndex map','The resolved map is unavailable, so per-interface flow labels may be unreliable until this reload succeeds.',e.message); ifxEmpty('No ifIndex data available.'); });
 }
 
