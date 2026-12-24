@@ -6,11 +6,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
 	"github.com/rknightion/opnsense2otel/v6/internal/options"
 	"github.com/rknightion/opnsense2otel/v6/opnsense"
 )
@@ -282,9 +284,8 @@ const openVPNInstanceFixture = `{"rows":[
 ],"total":1}`
 
 // newTunnelTestRefresher wires a Refresher to an httptest server serving the
-// given ipsecPhase1 body plus a valid (empty) phase2 body (FetchIPsecPhase1
-// fetches phase2 per row internally) and an OpenVPN-instances body, routed by
-// path. notFoundSuffix/errorSuffix behave as in newLeaseTestRefresher.
+// given ipsecPhase1 body plus an OpenVPN-instances body, routed by path.
+// notFoundSuffix/errorSuffix behave as in newLeaseTestRefresher.
 func newTunnelTestRefresher(t *testing.T, phase1Body, ovpnBody, notFoundSuffix, errorSuffix string) *Refresher {
 	t.Helper()
 	good := map[string]string{
@@ -410,6 +411,160 @@ func TestDoRefreshTunnelsPropagatesNonFooOpenVPNError(t *testing.T) {
 		"", "openvpn/instances/search")
 	if err := r.doRefreshTunnels(); err == nil {
 		t.Fatal("doRefreshTunnels returned nil for a 500 from OpenVPN; want an error")
+	}
+}
+
+// #1535 (AC2): On a seam miss, doRefreshTunnels must make exactly one Phase 1
+// GET, zero Phase 2 POSTs (even when Phase 1 rows are connected), must not
+// populate the shared seam store, and must leave the OpenVPN fetch unaffected.
+func TestDoRefreshTunnelsSeamMissUsesPhase1OnlyAndDoesNotPublish(t *testing.T) {
+	var p1Gets, p2Posts, ovpnCalls atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(req.URL.Path, "ipsec/sessions/search_phase1"):
+			if req.Method != http.MethodGet {
+				t.Errorf("phase1 method = %s, want GET", req.Method)
+			}
+			p1Gets.Add(1)
+			_, _ = io.WriteString(w, ipsecTwoBlankDescFixture)
+		case strings.Contains(req.URL.Path, "ipsec/sessions/search_phase2"):
+			p2Posts.Add(1)
+			_, _ = io.WriteString(w, `{"rows":[]}`)
+		case strings.Contains(req.URL.Path, "openvpn/instances/search"):
+			ovpnCalls.Add(1)
+			_, _ = io.WriteString(w, openVPNInstanceFixture)
+		default:
+			http.Error(w, "unexpected path "+req.URL.Path, http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	client, err := opnsense.NewClient(options.OPNSenseConfig{
+		Protocol: "http", Host: strings.TrimPrefix(srv.URL, "http://"),
+		APIKey: "k", APISecret: "s",
+	}, "test", promslog.NewNopLogger())
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	store := fetchshare.New()
+	client.SetResultSeam(store)
+
+	reg := prometheus.NewRegistry()
+	r := &Refresher{
+		client:     &client,
+		cache:      NewCache(),
+		m:          NewMetrics(reg),
+		log:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+		seam:       store,
+		now:        time.Now,
+		tunnelsTTL: tunnelsTTL,
+	}
+
+	if err := r.doRefreshTunnels(); err != nil {
+		t.Fatalf("doRefreshTunnels: %v", err)
+	}
+
+	if got := p1Gets.Load(); got != 1 {
+		t.Errorf("phase1 GET count = %d, want 1", got)
+	}
+	if got := p2Posts.Load(); got != 0 {
+		t.Errorf("phase2 POST count = %d, want 0 (refresher fallback must be Phase-1-only)", got)
+	}
+	if got := ovpnCalls.Load(); got != 1 {
+		t.Errorf("OpenVPN call count = %d, want 1 (OpenVPN fetch unaffected)", got)
+	}
+
+	if _, published := fetchshare.Fresh[opnsense.IPsecPhase1](store, fetchshare.KeyIPsecPhase1, time.Minute); published {
+		t.Error("refresher fallback published KeyIPsecPhase1 to the seam; must not call publishResult")
+	}
+
+	snap := r.cache.Load()
+	if got, ok := snap.Tunnel("5e891b0c-ca13-4e38-a7c0-a2aa891c30b4"); !ok || got != "conn-alpha" {
+		t.Errorf("Tunnel(alpha) = %q,%v, want conn-alpha,true", got, ok)
+	}
+	if got, ok := snap.Tunnel("7a1e2233-44f2-47ea-a882-f8773b65c190"); !ok || got != "conn-beta" {
+		t.Errorf("Tunnel(beta) = %q,%v, want conn-beta,true", got, ok)
+	}
+	if got, ok := snap.VPNInstance("6f86d5cd-44f2-47ea-a882-f8773b65c190"); !ok || got != "test server" {
+		t.Errorf("VPNInstance = %q,%v, want test server,true", got, ok)
+	}
+
+	if got := seamCounter(t, reg, "ipsecPhase1", seamOutcomeMiss); got != 1 {
+		t.Errorf("ipsecPhase1 miss count = %v, want 1", got)
+	}
+	if got := seamCounter(t, reg, "openVPNInstances", seamOutcomeMiss); got != 1 {
+		t.Errorf("openVPNInstances miss count = %v, want 1", got)
+	}
+}
+
+// #1535 (AC3): On a seam hit for KeyIPsecPhase1, doRefreshTunnels makes no
+// IPsec HTTP requests at all while still resolving tunnels from the seam.
+func TestDoRefreshTunnelsSeamHitSkipsIPsecRequests(t *testing.T) {
+	var p1Gets, p2Posts, ovpnCalls atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(req.URL.Path, "ipsec/sessions/search_phase1"):
+			p1Gets.Add(1)
+			_, _ = io.WriteString(w, ipsecOneNamedFixture)
+		case strings.Contains(req.URL.Path, "ipsec/sessions/search_phase2"):
+			p2Posts.Add(1)
+			_, _ = io.WriteString(w, `{"rows":[]}`)
+		case strings.Contains(req.URL.Path, "openvpn/instances/search"):
+			ovpnCalls.Add(1)
+			_, _ = io.WriteString(w, openVPNInstanceFixture)
+		default:
+			http.Error(w, "unexpected path "+req.URL.Path, http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	client, err := opnsense.NewClient(options.OPNSenseConfig{
+		Protocol: "http", Host: strings.TrimPrefix(srv.URL, "http://"),
+		APIKey: "k", APISecret: "s",
+	}, "test", promslog.NewNopLogger())
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	store := fetchshare.New()
+	store.Publish(fetchshare.KeyIPsecPhase1, opnsense.IPsecPhase1{
+		Rows: []opnsense.IPsec{
+			{IkeId: "5e891b0c-ca13-4e38-a7c0-a2aa891c30b4", Name: "conn-alpha", Phase1desc: "Site-to-site HQ", Connected: 1},
+		},
+	})
+
+	reg := prometheus.NewRegistry()
+	r := &Refresher{
+		client:     &client,
+		cache:      NewCache(),
+		m:          NewMetrics(reg),
+		log:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+		seam:       store,
+		now:        time.Now,
+		tunnelsTTL: tunnelsTTL,
+	}
+
+	if err := r.doRefreshTunnels(); err != nil {
+		t.Fatalf("doRefreshTunnels: %v", err)
+	}
+
+	if got := p1Gets.Load(); got != 0 {
+		t.Errorf("phase1 GET count = %d, want 0 on seam hit", got)
+	}
+	if got := p2Posts.Load(); got != 0 {
+		t.Errorf("phase2 POST count = %d, want 0 on seam hit", got)
+	}
+	if got := ovpnCalls.Load(); got != 1 {
+		t.Errorf("OpenVPN call count = %d, want 1", got)
+	}
+
+	snap := r.cache.Load()
+	if got, ok := snap.Tunnel("5e891b0c-ca13-4e38-a7c0-a2aa891c30b4"); !ok || got != "Site-to-site HQ" {
+		t.Errorf("Tunnel = %q,%v, want Site-to-site HQ,true", got, ok)
+	}
+	if got := seamCounter(t, reg, "ipsecPhase1", seamOutcomeHit); got != 1 {
+		t.Errorf("ipsecPhase1 hit count = %v, want 1", got)
 	}
 }
 
