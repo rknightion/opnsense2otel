@@ -9,7 +9,7 @@ require (
 	github.com/oschwald/maxminddb-golang/v2 v2.10.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
-	github.com/prometheus/common v0.74.0
+	github.com/prometheus/common v0.75.0
 	github.com/prometheus/exporter-toolkit v0.21.0
 	go.opentelemetry.io/contrib/bridges/prometheus v0.73.0
 	go.opentelemetry.io/otel v1.48.0
@@ -48,11 +48,11 @@ require (
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/slim/otlp v1.11.1 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
