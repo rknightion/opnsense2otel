@@ -24,6 +24,11 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded pull-request runs only; never cancel or block scheduled or dispatch runs.
+concurrency:
+  group: api-contract-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # The docs repo supplies the PHP parser, whose modules extract.py imports (i.e.
 # executes) — so it's a code dependency, not just data. Pin to a specific commit SHA
 # rather than mutable `master` to close the unpinned-code channel (#130); Renovate's

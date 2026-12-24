@@ -26,6 +26,13 @@ on:
     - cron: "17 5 3 * *"
   workflow_dispatch:
 
+# Share the release-please group and never cancel: both workflows publish the :main
+# edge image via publish.yml and must serialize so verify sees this run's manifest
+# rather than racing a concurrent release-please edge build.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
