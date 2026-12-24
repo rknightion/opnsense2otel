@@ -62,6 +62,8 @@ Collectors add labels relevant to their subsystem:
 | NTP | `server`, `refid`, `type`, `status` (peer info) |
 | CARP/VIP | `interface`, `vhid`, `vip` |
 
+IPsec phase 2 metrics cover child SAs returned for both legacy `conN` and swanctl connections. See the [metrics reference](metrics.md#ipsec) for the available metrics.
+
 ## Metric types
 
 ### Gauge

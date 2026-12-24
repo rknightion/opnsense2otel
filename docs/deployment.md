@@ -86,6 +86,8 @@ When the metrics path is not `/`, set `--web.ui-enabled=true` to serve the built
 
 You can filter the Collectors, Cardinality top metrics, Devices and ifIndex tables by text. Filters match without regard to case and remain applied when the tables refresh or reload.
 
+The Cardinality growth table appears when growth data is available and updates with the console refresh. If a status refresh fails, the disconnect banner shows the error and time since the last successful update; it clears after a successful refresh. Status requests time out after `10s`, and a refresh is skipped while another is in progress. Devices and ifIndex reloads time out after `25s` and `10s` respectively; their reload buttons are disabled until the request finishes. Browser timeouts require `AbortController` support.
+
 The console is read-only. It reads only cached/last-scrape data, so the auto-refresh never triggers an extra scrape of the firewall; the Devices tab is the only view that reaches the firewall (ARP/DHCP), and only when you open it.
 
 Every console response carries a Content-Security-Policy that authorizes the page's inline scripts and styles with a fresh request nonce, allows self-hosted fonts and same-origin polling, and blocks external resources, framing, form submissions and base-URL overrides. Responses also use `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`; bundled fonts retain their immutable caching. The console has no TLS listener of its own, so it does not send HSTS. Normal operation is unchanged; embedding the console in a frame or injecting an operator-supplied script now fails.
