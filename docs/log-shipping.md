@@ -916,9 +916,9 @@ labels are listed exactly below; `source`, `reason`, `stage`, `table`, `receiver
   had already decoded that endpoint on its own poll; a `miss` means the refresher
   fetched it itself. Expect a hit ratio at or near 1 for every endpoint listed. An
   endpoint sliding toward all-misses means its owning collector is disabled, its poll
-  is failing, or its plugin was removed - enrichment is unaffected (it falls back to
-  fetching, exactly as it did before the seam existed), but the duplicate requests
-  are back.
+  is failing, or its plugin was removed - enrichment falls back to fetching, which
+  adds requests. For IPsec, a fallback fetch requests phase 1 only and does not
+  query phase 2 child SAs.
 - `opnsense_exporter_logs_possible_gap_total{source}` - a bounded-window source found
   no continuity with its previous cursor, so an unknown amount may have been skipped.
 - `opnsense_exporter_logs_resource_capped_total` - records shipped without their

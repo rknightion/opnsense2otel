@@ -129,6 +129,11 @@ to isolate stale data or a background collector missing its schedule:
   each collector met.
 - Check `opnsense_exporter_endpoint_errors_total` and per-endpoint request latency
   to identify the slow or failing OPNsense call.
+- If the last clean poll stays old while the snapshot advances, check
+  `opnsense_exporter_partial_fetch_failures_total` and the exporter logs. A tolerated
+  API failure can leave `opnsense_exporter_scrape_collector_success` at `1` while
+  some data is missing. Check the failing endpoint and its permissions, then wait
+  for a clean poll.
 - `--exporter.max-scrape-duration` is the outer deadline for one background
   collector poll. A transport timeout ends the request without a retry; other
   connection errors and GET gateway errors may be retried up to
