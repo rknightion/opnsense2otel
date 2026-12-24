@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -874,6 +875,100 @@ func TestIPsecCollector_Update_SABytesLimitGating(t *testing.T) {
 	} {
 		if got := metricsByDesc(metrics, name); len(got) != 0 {
 			t.Errorf("expected NO %s series when the wire value is 0 (unconfigured), got %d", name, len(got))
+		}
+	}
+}
+
+// #1618: Verify through the real ipsecCollector entry point that a mock
+// honouring the posted search_phase2 id emits all Phase 2 metrics for both a
+// legacy conN tunnel (ikeid "1", name "con1") and a swanctl UUID tunnel, with
+// existing metric names and labels unchanged.
+func TestIPsecCollector_Update_LegacyAndUUIDPhase2(t *testing.T) {
+	const uuidConn = "5e891b0c-ca13-4e38-a7c0-a2aa891c30b4"
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"rows":[
+			{"phase1desc":"Legacy Site Tunnel","connected":true,"ikeid":"1","name":"con1","install-time":"120","bytes-in":100,"bytes-out":200,"packets-in":1,"packets-out":2},
+			{"phase1desc":"Swanctl Tunnel","connected":true,"ikeid":"` + uuidConn + `","name":"` + uuidConn + `","install-time":"240","bytes-in":300,"bytes-out":400,"packets-in":3,"packets-out":4}
+		],"rowCount":2,"total":2,"current":1}`))
+	})
+
+	phase2ByConn := map[string]string{
+		"con1":   `{"rows":[{"phase2desc":"Legacy Child","name":"con1-child","install-time":"60","rekey-time":"3000","life-time":"3600","bytes-in":"50","bytes-out":"60","packets-in":"5","packets-out":"6","state":"INSTALLED"}]}`,
+		uuidConn: `{"rows":[{"phase2desc":"Swanctl Child","name":"swanctl-child","install-time":"90","rekey-time":"3100","life-time":"3600","bytes-in":"70","bytes-out":"80","packets-in":"7","packets-out":"8","state":"INSTALLED"}]}`,
+	}
+	mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID string `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatalf("decode search_phase2 request body: %v", err)
+		}
+		if body, ok := phase2ByConn[req.ID]; ok {
+			w.Write([]byte(body))
+			return
+		}
+		w.Write([]byte(`{"rows":[]}`))
+	})
+	mux.HandleFunc("/api/ipsec/service/status", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status":"running"}`))
+	})
+
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client := newCollectorTestClient(t, server)
+
+	c := &ipsecCollector{subsystem: IPsecSubsystem}
+	c.Register(namespace, "test", promslog.NewNopLogger())
+
+	metrics := collectMetrics(t, c, client)
+
+	phase2Families := []string{
+		"opnsense_ipsec_phase2_install_time",
+		"opnsense_ipsec_phase2_bytes_in_total",
+		"opnsense_ipsec_phase2_bytes_out_total",
+		"opnsense_ipsec_phase2_packets_in_total",
+		"opnsense_ipsec_phase2_packets_out_total",
+		"opnsense_ipsec_phase2_rekey_time",
+		"opnsense_ipsec_phase2_life_time",
+		"opnsense_ipsec_phase2_established",
+	}
+
+	wantLabelKeys := []string{"description", "name", "phase1_name", "opnsense_instance"}
+	for _, family := range phase2Families {
+		got := metricsByDesc(metrics, family)
+		if len(got) != 2 {
+			t.Errorf("%s: expected 2 series (con1 + UUID), got %d", family, len(got))
+			continue
+		}
+		seen := map[string]bool{}
+		for _, m := range got {
+			labels := getMetricLabels(m)
+			if len(labels) != len(wantLabelKeys) {
+				t.Errorf("%s: expected label keys %v, got %v", family, wantLabelKeys, labels)
+			}
+			for _, k := range wantLabelKeys {
+				if _, ok := labels[k]; !ok {
+					t.Errorf("%s: missing expected label %q in %v", family, k, labels)
+				}
+			}
+			seen[labels["phase1_name"]] = true
+			switch labels["phase1_name"] {
+			case "con1":
+				if labels["name"] != "con1-child" || labels["description"] != "Legacy Child" {
+					t.Errorf("%s (con1): unexpected labels %v", family, labels)
+				}
+			case uuidConn:
+				if labels["name"] != "swanctl-child" || labels["description"] != "Swanctl Child" {
+					t.Errorf("%s (UUID): unexpected labels %v", family, labels)
+				}
+			default:
+				t.Errorf("%s: unexpected phase1_name %q", family, labels["phase1_name"])
+			}
+		}
+		if !seen["con1"] || !seen[uuidConn] {
+			t.Errorf("%s: expected both con1 and UUID series, got %v", family, seen)
 		}
 	}
 }
