@@ -2,6 +2,7 @@ package options
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -14,11 +15,11 @@ var (
 	opnsenseProtocol = kingpin.Flag(
 		"opnsense.protocol",
 		"Protocol to use to connect to OPNsense API. One of: [http, https]",
-	).Envar("OPN2OTEL_OPS_PROTOCOL").Required().String()
+	).Envar("OPN2OTEL_OPS_PROTOCOL").Default("").String()
 	opnsenseAPI = kingpin.Flag(
 		"opnsense.address",
 		"Hostname or IP address of OPNsense API",
-	).Envar("OPN2OTEL_OPS_API").Required().String()
+	).Envar("OPN2OTEL_OPS_API").Default("").String()
 	opnsenseAPIKey = kingpin.Flag(
 		"opnsense.api-key",
 		"API key to use to connect to OPNsense API. This flag/ENV or OPN2OTEL_OPS_API_KEY_FILE (legacy alias OPS_API_KEY_FILE) may be set.",
@@ -113,35 +114,41 @@ type OPNSenseConfig struct {
 	MaxConcurrentRequests int
 }
 
-// Validate checks if the configuration is valid.
-// returns an error on any missing value
-func (c *OPNSenseConfig) Validate() error {
+func (c *OPNSenseConfig) validateFields(skipAPIKey, skipAPISecret bool) []error {
+	var errs []error
 	if c.Protocol != "http" && c.Protocol != "https" {
-		return fmt.Errorf("protocol must be one of: [http, https]")
+		errs = append(errs, errors.New("--opnsense.protocol (OPN2OTEL_OPS_PROTOCOL): protocol must be one of: [http, https]"))
 	}
 	if c.Host == "" {
-		return fmt.Errorf("host must be set")
+		errs = append(errs, errors.New("--opnsense.address (OPN2OTEL_OPS_API): address must be set"))
 	}
-	if c.APIKey == "" {
-		return fmt.Errorf("api-key must be set")
+	if !skipAPIKey && c.APIKey == "" {
+		errs = append(errs, errors.New("--opnsense.api-key (OPN2OTEL_OPS_API_KEY / OPN2OTEL_OPS_API_KEY_FILE): api-key must be set"))
 	}
-	if c.APISecret == "" {
-		return fmt.Errorf("api-secret must be set")
+	if !skipAPISecret && c.APISecret == "" {
+		errs = append(errs, errors.New("--opnsense.api-secret (OPN2OTEL_OPS_API_SECRET / OPN2OTEL_OPS_API_SECRET_FILE): api-secret must be set"))
 	}
 	if c.MaxConcurrentRequests < 1 {
-		return fmt.Errorf("opnsense.max-concurrent-requests must be >= 1, got %d", c.MaxConcurrentRequests)
+		errs = append(errs, fmt.Errorf("--opnsense.max-concurrent-requests (OPN2OTEL_OPS_MAX_CONCURRENT_REQUESTS) must be >= 1, got %d", c.MaxConcurrentRequests))
 	}
-	return nil
+	return errs
+}
+
+// Validate checks if the configuration is valid, reporting all missing or
+// invalid fields together.
+func (c *OPNSenseConfig) Validate() error {
+	return errors.Join(c.validateFields(false, false)...)
 }
 
 func OPNSense() (*OPNSenseConfig, error) {
-	apiKey, err := opsAPIKey()
-	if err != nil {
-		return nil, err
+	var errs []error
+	apiKey, keyErr := opsAPIKey()
+	if keyErr != nil {
+		errs = append(errs, fmt.Errorf("--opnsense.api-key (OPN2OTEL_OPS_API_KEY): %w", keyErr))
 	}
-	apiSecret, err := opsAPISecret()
-	if err != nil {
-		return nil, err
+	apiSecret, secretErr := opsAPISecret()
+	if secretErr != nil {
+		errs = append(errs, fmt.Errorf("--opnsense.api-secret (OPN2OTEL_OPS_API_SECRET): %w", secretErr))
 	}
 	conf := &OPNSenseConfig{
 		Protocol:   strings.TrimSpace(*opnsenseProtocol),
@@ -155,8 +162,9 @@ func OPNSense() (*OPNSenseConfig, error) {
 		MaxConcurrentRequests: *opnsenseMaxConcurrentRequests,
 	}
 
-	if err := conf.Validate(); err != nil {
-		return nil, err
+	errs = append(errs, conf.validateFields(keyErr != nil, secretErr != nil)...)
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
 	}
 
 	return conf, nil

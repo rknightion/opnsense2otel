@@ -25,6 +25,15 @@ var builtinFlags = map[string]bool{
 	"version": true,
 }
 
+// requiredFlags marks flags enforced together in options.OPNSenseConfig.Validate
+// rather than with kingpin's .Required() (so --config.check and startup report all
+// missing --opnsense.* settings in one run), while generated docs and .env.example
+// still mark them required.
+var requiredFlags = map[string]bool{
+	"opnsense.protocol": true,
+	"opnsense.address":  true,
+}
+
 // collectAllFlags registers every exporter flag on the global kingpin app
 // (package init of internal/options registers most; RegisterAllFlags adds
 // the promslog --log.* flags) and walks the application model.
@@ -41,7 +50,7 @@ func collectAllFlags() []FlagDoc {
 			Help:     f.Help,
 			Envar:    f.Envar,
 			Default:  strings.Join(f.Default, ","),
-			Required: f.Required,
+			Required: f.Required || requiredFlags[f.Name],
 		})
 	}
 	if len(out) < 50 {

@@ -3,6 +3,7 @@ package options
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -34,52 +35,61 @@ func TestOPNSenseConfig(t *testing.T) {
 
 func TestValidate_MissingHost(t *testing.T) {
 	conf := OPNSenseConfig{
-		Protocol:  "https",
-		Host:      "",
-		APIKey:    "test-key",
-		APISecret: "test-secret",
+		Protocol:              "https",
+		Host:                  "",
+		APIKey:                "test-key",
+		APISecret:             "test-secret",
+		MaxConcurrentRequests: 16,
 	}
 
 	err := conf.Validate()
 	if err == nil {
 		t.Fatal("expected error for missing host, got nil")
 	}
-	if err.Error() != "host must be set" {
-		t.Errorf("expected 'host must be set', got %q", err.Error())
+	for _, want := range []string{"--opnsense.address", "OPN2OTEL_OPS_API", "address must be set"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q missing %q", err.Error(), want)
+		}
 	}
 }
 
 func TestValidate_MissingAPIKey(t *testing.T) {
 	conf := OPNSenseConfig{
-		Protocol:  "https",
-		Host:      "firewall.example.com",
-		APIKey:    "",
-		APISecret: "test-secret",
+		Protocol:              "https",
+		Host:                  "firewall.example.com",
+		APIKey:                "",
+		APISecret:             "test-secret",
+		MaxConcurrentRequests: 16,
 	}
 
 	err := conf.Validate()
 	if err == nil {
 		t.Fatal("expected error for missing api-key, got nil")
 	}
-	if err.Error() != "api-key must be set" {
-		t.Errorf("expected 'api-key must be set', got %q", err.Error())
+	for _, want := range []string{"--opnsense.api-key", "OPN2OTEL_OPS_API_KEY", "api-key must be set"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q missing %q", err.Error(), want)
+		}
 	}
 }
 
 func TestValidate_MissingAPISecret(t *testing.T) {
 	conf := OPNSenseConfig{
-		Protocol:  "https",
-		Host:      "firewall.example.com",
-		APIKey:    "test-key",
-		APISecret: "",
+		Protocol:              "https",
+		Host:                  "firewall.example.com",
+		APIKey:                "test-key",
+		APISecret:             "",
+		MaxConcurrentRequests: 16,
 	}
 
 	err := conf.Validate()
 	if err == nil {
 		t.Fatal("expected error for missing api-secret, got nil")
 	}
-	if err.Error() != "api-secret must be set" {
-		t.Errorf("expected 'api-secret must be set', got %q", err.Error())
+	for _, want := range []string{"--opnsense.api-secret", "OPN2OTEL_OPS_API_SECRET", "api-secret must be set"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q missing %q", err.Error(), want)
+		}
 	}
 }
 
@@ -87,15 +97,78 @@ func TestValidate_InvalidProtocol(t *testing.T) {
 	protocols := []string{"ftp", "ssh", "tcp", "", "HTTP", "HTTPS"}
 	for _, proto := range protocols {
 		conf := OPNSenseConfig{
-			Protocol:  proto,
-			Host:      "firewall.example.com",
-			APIKey:    "test-key",
-			APISecret: "test-secret",
+			Protocol:              proto,
+			Host:                  "firewall.example.com",
+			APIKey:                "test-key",
+			APISecret:             "test-secret",
+			MaxConcurrentRequests: 16,
 		}
 
 		err := conf.Validate()
 		if err == nil {
 			t.Errorf("expected error for protocol %q, got nil", proto)
+			continue
+		}
+		for _, want := range []string{"--opnsense.protocol", "OPN2OTEL_OPS_PROTOCOL"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("protocol %q error %q missing %q", proto, err.Error(), want)
+			}
+		}
+	}
+}
+
+func TestValidate_ReportsAllProblemsTogether(t *testing.T) {
+	err := (&OPNSenseConfig{}).Validate()
+	if err == nil {
+		t.Fatal("expected errors for empty config, got nil")
+	}
+	msg := err.Error()
+	for _, want := range []string{
+		"--opnsense.protocol", "OPN2OTEL_OPS_PROTOCOL",
+		"--opnsense.address", "OPN2OTEL_OPS_API",
+		"--opnsense.api-key", "OPN2OTEL_OPS_API_KEY",
+		"--opnsense.api-secret", "OPN2OTEL_OPS_API_SECRET",
+		"--opnsense.max-concurrent-requests", "OPN2OTEL_OPS_MAX_CONCURRENT_REQUESTS",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("combined Validate error missing %q; got:\n%s", want, msg)
+		}
+	}
+}
+
+func TestOPNSense_ReportsMissingAndFileErrorsTogether(t *testing.T) {
+	resetOpsFlags(t)
+	savedProto, savedAPI, savedMaxConc := *opnsenseProtocol, *opnsenseAPI, *opnsenseMaxConcurrentRequests
+	t.Cleanup(func() {
+		*opnsenseProtocol = savedProto
+		*opnsenseAPI = savedAPI
+		*opnsenseMaxConcurrentRequests = savedMaxConc
+	})
+
+	*opnsenseProtocol = ""
+	*opnsenseAPI = ""
+	*opnsenseAPIKey = ""
+	*opnsenseAPISecret = ""
+	*opnsenseMaxConcurrentRequests = 0
+	t.Setenv("OPN2OTEL_OPS_API_KEY_FILE", filepath.Join(t.TempDir(), "missing-key"))
+	t.Setenv("OPS_API_KEY_FILE", "")
+	t.Setenv("OPN2OTEL_OPS_API_SECRET_FILE", "")
+	t.Setenv("OPS_API_SECRET_FILE", "")
+
+	_, err := OPNSense()
+	if err == nil {
+		t.Fatal("expected combined OPNSense() error, got nil")
+	}
+	msg := err.Error()
+	for _, want := range []string{
+		"--opnsense.protocol", "OPN2OTEL_OPS_PROTOCOL",
+		"--opnsense.address", "OPN2OTEL_OPS_API",
+		"--opnsense.api-key", "OPN2OTEL_OPS_API_KEY_FILE", "no such file",
+		"--opnsense.api-secret", "OPN2OTEL_OPS_API_SECRET",
+		"--opnsense.max-concurrent-requests", "OPN2OTEL_OPS_MAX_CONCURRENT_REQUESTS",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("OPNSense() error missing %q; got:\n%s", want, msg)
 		}
 	}
 }
