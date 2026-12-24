@@ -648,17 +648,15 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       {{end}}
       </tbody>
     </table></div>
-    {{if .Cardinality.Growth}}
-    <div class="sub-h">Growth (per minute over the retained window)</div>
-    <div class="scroll" tabindex="0"><table id="cardGrowth">
+    <div class="sub-h" id="cardGrowthHeading"{{if not .Cardinality.Growth}} hidden{{end}}>Growth (per minute over the retained window)</div>
+    <div class="scroll" id="cardGrowthWrap" tabindex="0"{{if not .Cardinality.Growth}} hidden{{end}}><table id="cardGrowth">
       <thead><tr><th>Metric</th><th class="num">Series</th><th class="num">Per min</th></tr></thead>
-      <tbody>
+      <tbody id="cardGrowthBody">
       {{range .Cardinality.Growth}}
         <tr><td class="mono">{{.Name}}</td><td class="num">{{.Series}}</td><td class="num">{{if gt .PerMin 0.0}}<span class="growth-positive">+{{printf "%.1f" .PerMin}}</span>{{else}}<span class="growth-nonpositive">{{printf "%.1f" .PerMin}}</span>{{end}}</td></tr>
       {{end}}
       </tbody>
     </table></div>
-    {{end}}
     <p class="note note--links">Full export: <a href="/cardinality/export.json"><code>/cardinality/export.json</code></a> · <a href="/api/cardinality.json"><code>/api/cardinality.json</code></a></p>
   </section>
 
@@ -794,7 +792,9 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
 </footer>
 <script nonce="{{.Nonce}}">
 var SVGNS='http://www.w3.org/2000/svg';
-var lastOkMs=Date.now(), pollTimer=null, paused=false, lastData=null, devicesLoaded=false, ifIndexLoaded=false;
+var POLL_TIMEOUT_MS=10000, DEVICES_TIMEOUT_MS=25000, IFINDEX_TIMEOUT_MS=10000;
+var lastOkMs=Date.now(), lastPollError='', pollTimer=null, paused=false, lastData=null, devicesLoaded=false, ifIndexLoaded=false;
+var refreshInFlight=false, devicesInFlight=false, ifIndexInFlight=false;
 
 // ── Tabs ──────────────────────────────────────────────────────────────────
 function showTab(id){
@@ -988,6 +988,22 @@ function rebuildCardinality(cd){
     if(!ls.length){ var tr1=el('tr'); tr1.appendChild(el('td',{'colspan':'3','class':'empty'},'No labels captured yet.')); lb.appendChild(tr1); }
     else ls.forEach(function(l){ var tr=el('tr'); tr.appendChild(el('td',{'class':'mono'},l.Name)); tr.appendChild(el('td',{'class':'num'},String(l.DistinctValues))); tr.appendChild(el('td',{'class':'num'},String(l.Families))); lb.appendChild(tr); });
   }
+  var gh=document.getElementById('cardGrowthHeading'), gw=document.getElementById('cardGrowthWrap'), gb=document.getElementById('cardGrowthBody');
+  var gs=cd.Growth||[];
+  if(gh) gh.hidden=!gs.length;
+  if(gw) gw.hidden=!gs.length;
+  if(gb){ gb.textContent='';
+    gs.forEach(function(g){
+      var tr=el('tr');
+      tr.appendChild(el('td',{'class':'mono'},g.Name));
+      tr.appendChild(el('td',{'class':'num'},String(g.Series!=null?g.Series:0)));
+      var pm=Number(g.PerMin)||0;
+      var pmTd=el('td',{'class':'num'});
+      pmTd.appendChild(el('span',{'class':pm>0?'growth-positive':'growth-nonpositive'},(pm>0?'+':'')+pm.toFixed(1)));
+      tr.appendChild(pmTd);
+      gb.appendChild(tr);
+    });
+  }
 }
 
 // ── Logs / Flow pipeline ─────────────────────────────────────────────────
@@ -1069,15 +1085,54 @@ var INFO_PATH='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a8
 var PENCIL_PATH='M208.49,80.49l-32-32a8,8,0,0,0-11.32,0l-112,112A8,8,0,0,0,51.52,174l-8,32a8,8,0,0,0,9.7,9.7l32-8a8,8,0,0,0,3.52-1.92l112-112A8,8,0,0,0,208.49,80.49ZM80,192l-17.69,4.42L66.73,178.73,156.69,88.77l10.54,10.54Zm98.55-98.55L168,82.86l11.31-11.31,10.55,10.55Z';
 function renderCallout(id,kind,title,body,detail){ var b=document.getElementById(id); if(!b) return; b.textContent=''; b.className=kind; b.hidden=false; b.appendChild(icon(kind==='switched-off'?INFO_PATH:WARNING_CIRCLE_PATH,14)); var copy=el('div',{'class':'callout-copy'}); copy.appendChild(el('strong',{'class':'callout-title'},title)); copy.appendChild(el('span',{'class':'callout-body'},body)); if(detail) copy.appendChild(el('span',{'class':'callout-detail'},detail)); b.appendChild(copy); }
 function hideCallout(id){ var b=document.getElementById(id); if(!b) return; b.hidden=true; b.textContent=''; }
-function setStale(on){ var b=document.getElementById('staleBanner'); if(!b) return; if(on){ b.className='show'; b.textContent=''; b.appendChild(icon(WARNING_PATH,14)); b.appendChild(el('span',null,'Disconnected  -  last successful update '+relMs(lastOkMs))); } else { b.className=''; b.textContent=''; } }
+function setControlDisabled(id,disabled){ var e=document.getElementById(id); if(e) e.disabled=!!disabled; }
+function fetchJSON(url,timeoutMs,onResponse){
+  var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+  var timedOut=false;
+  var timer=ctrl?setTimeout(function(){ timedOut=true; ctrl.abort(); }, timeoutMs):null;
+  var opts={cache:'no-store'};
+  if(ctrl) opts.signal=ctrl.signal;
+  function clear(){ if(timer!==null){ clearTimeout(timer); timer=null; } }
+  return fetch(url,opts).then(function(r){
+    if(onResponse) return onResponse(r);
+    if(!r.ok) throw new Error('status '+r.status);
+    return r.json();
+  }).then(function(data){
+    clear();
+    return data;
+  }, function(err){
+    clear();
+    if(timedOut){
+      var e=new Error('request timed out after '+Math.round(timeoutMs/1000)+'s');
+      e.name='TimeoutError';
+      throw e;
+    }
+    throw err;
+  });
+}
+function setStale(on){
+  var b=document.getElementById('staleBanner'); if(!b) return;
+  if(on){
+    b.className='show'; b.textContent=''; b.appendChild(icon(WARNING_PATH,14));
+    var msg='Disconnected'+(lastPollError?' ('+lastPollError+')':'')+'  -  last successful update '+relMs(lastOkMs);
+    b.appendChild(el('span',null,msg));
+  } else {
+    b.className=''; b.textContent='';
+  }
+}
 
 // ── Devices (lazy) ─────────────────────────────────────────────────────────
 function loadDevices(){
+  if(devicesInFlight) return;
   var tb=document.getElementById('devBody'); if(!tb) return;
+  devicesInFlight=true;
+  setControlDisabled('devReload',true);
   var showPF=!!document.getElementById('devPF'), columns=showPF?'8':'7';
   if(showPF) setText('devPF','');
   tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'Loading…'));
-  fetch('/api/devices.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('status '+r.status); return r.json(); }).then(function(v){
+  fetchJSON('/api/devices.json',DEVICES_TIMEOUT_MS).then(function(v){
+    devicesInFlight=false;
+    setControlDisabled('devReload',false);
     devicesLoaded=true;
     var rows=(v.Report && v.Report.Devices)||[];
     if(v.Error){
@@ -1095,7 +1150,7 @@ function loadDevices(){
       if(showPF) tr.appendChild(el('td',{'class':'mono'},dv.PFStates==null?'-':String(dv.PFStates)));
       tb.appendChild(tr); });
     filterTable('devTable');
-  }).catch(function(e){ devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
+  }).catch(function(e){ devicesInFlight=false; setControlDisabled('devReload',false); devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
 }
 
 // ── ifIndex map (lazy) ─────────────────────────────────────────────────────
@@ -1104,13 +1159,18 @@ function loadDevices(){
 // would send an operator hunting a fault that isn't there.
 function ifxEmpty(msg){ var tb=document.getElementById('ifxBody'); if(!tb) return; tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':'6','class':'empty'},msg)); }
 function loadIfIndex(){
+  if(ifIndexInFlight) return;
   var tb=document.getElementById('ifxBody'); if(!tb) return;
+  ifIndexInFlight=true;
+  setControlDisabled('ifxReload',true);
   ifxEmpty('Loading…');
-  fetch('/api/ifindex.json',{cache:'no-store'}).then(function(r){
+  fetchJSON('/api/ifindex.json',IFINDEX_TIMEOUT_MS,function(r){
     if(r.status===404){ ifIndexLoaded=true; return null; }
     if(!r.ok) throw new Error('status '+r.status);
     return r.json();
   }).then(function(v){
+    ifIndexInFlight=false;
+    setControlDisabled('ifxReload',false);
     var err=document.getElementById('ifxError');
     if(v===null){ ifIndexLoaded=true; setTabCount('ifxTabCount',0); renderCallout('ifxError','switched-off','NetFlow is not enabled','There is no ifIndex map to resolve. This is a configuration state, not a failure.'); ifxEmpty('NetFlow is not enabled, so there is no ifIndex map to resolve.'); return; }
     ifIndexLoaded=true;
@@ -1136,18 +1196,25 @@ function loadIfIndex(){
       tb.appendChild(tr);
     });
     filterTable('ifxTable');
-  }).catch(function(e){ ifIndexLoaded=false; renderCallout('ifxError','failure-callout','Could not load ifIndex map','The resolved map is unavailable, so per-interface flow labels may be unreliable until this reload succeeds.',e.message); ifxEmpty('No ifIndex data available.'); });
+  }).catch(function(e){ ifIndexInFlight=false; setControlDisabled('ifxReload',false); ifIndexLoaded=false; renderCallout('ifxError','failure-callout','Could not load ifIndex map','The resolved map is unavailable, so per-interface flow labels may be unreliable until this reload succeeds.',e.message); ifxEmpty('No ifIndex data available.'); });
 }
 
 // ── Poll + patch ──────────────────────────────────────────────────────────
 function refresh(){
-  fetch('/api/status.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('status '+r.status); return r.json(); }).then(function(d){
-    lastData=d; lastOkMs=Date.now(); setStale(false);
+  if(refreshInFlight) return;
+  refreshInFlight=true;
+  fetchJSON('/api/status.json',POLL_TIMEOUT_MS).then(function(d){
+    refreshInFlight=false;
+    lastData=d; lastOkMs=Date.now(); lastPollError=''; setStale(false);
     setHealth(d); updateRollup(d); updateOverview(d); updateTrend(d);
     rebuildCollectors(d.Collectors); rebuildAPI(d.API); rebuildCardinality(d.Cardinality); rebuildPipeline(d.Pipeline);
     if(d.Generated){ var g=new Date(d.Generated); if(!isNaN(g)) setText('generatedAt', g.toLocaleTimeString()); }
     redrawCharts();
-  }).catch(function(){ setStale(true); });
+  }).catch(function(e){
+    refreshInFlight=false;
+    lastPollError=(e&&e.message)?e.message:(e?String(e):'poll failed');
+    setStale(true);
+  });
 }
 function startPolling(){ if(pollTimer) clearInterval(pollTimer); var ms=(window.__refreshMs>0?window.__refreshMs:5000); pollTimer=setInterval(refresh,ms); }
 function togglePause(){ paused=!paused; var btn=document.getElementById('pauseBtn'); if(paused){ if(pollTimer){clearInterval(pollTimer); pollTimer=null;} if(btn) btn.textContent='Resume'; } else { if(btn) btn.textContent='Pause'; refresh(); startPolling(); } }
@@ -1169,8 +1236,8 @@ function tickFreshness(){ setText('updatedAgo', relMs(lastOkMs)); var b=document
   var tt=document.getElementById('themeToggle'); if(tt) tt.addEventListener('click',toggleTheme);
   var p=document.getElementById('pauseBtn'); if(p) p.addEventListener('click',togglePause);
   var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click',function(ev){ ev.preventDefault(); refresh(); });
-  var dr=document.getElementById('devReload'); if(dr) dr.addEventListener('click',function(ev){ ev.preventDefault(); devicesLoaded=false; loadDevices(); });
-  var ir=document.getElementById('ifxReload'); if(ir) ir.addEventListener('click',function(ev){ ev.preventDefault(); ifIndexLoaded=false; loadIfIndex(); });
+  var dr=document.getElementById('devReload'); if(dr) dr.addEventListener('click',function(ev){ ev.preventDefault(); if(devicesInFlight) return; devicesLoaded=false; loadDevices(); });
+  var ir=document.getElementById('ifxReload'); if(ir) ir.addEventListener('click',function(ev){ ev.preventDefault(); if(ifIndexInFlight) return; ifIndexLoaded=false; loadIfIndex(); });
   window.addEventListener('resize', redrawCharts);
   refresh(); startPolling(); setInterval(tickFreshness,1000);
 })();

@@ -93,6 +93,44 @@ func TestRenderPage_Status(t *testing.T) {
 	}
 }
 
+func TestRenderPage_GrowthAlwaysRendered(t *testing.T) {
+	var empty bytes.Buffer
+	if err := renderPage(&empty, view{Data: Status{}}); err != nil {
+		t.Fatalf("render empty: %v", err)
+	}
+	emptyOut := empty.String()
+	for _, want := range []string{
+		`id="cardGrowthHeading" hidden`,
+		`id="cardGrowthWrap" tabindex="0" hidden`,
+		`id="cardGrowth"`,
+		`id="cardGrowthBody"`,
+	} {
+		if !strings.Contains(emptyOut, want) {
+			t.Errorf("empty growth render missing %q", want)
+		}
+	}
+
+	var pop bytes.Buffer
+	v := view{Data: Status{Cardinality: CardinalityReport{
+		Growth: []GrowthRow{{Name: "opnsense_pf_states", Series: 42, PerMin: 3.5}},
+	}}}
+	if err := renderPage(&pop, v); err != nil {
+		t.Fatalf("render populated: %v", err)
+	}
+	popOut := pop.String()
+	for _, unwanted := range []string{
+		`id="cardGrowthHeading" hidden`,
+		`id="cardGrowthWrap" tabindex="0" hidden`,
+	} {
+		if strings.Contains(popOut, unwanted) {
+			t.Errorf("populated growth render unexpectedly has %q", unwanted)
+		}
+	}
+	if !strings.Contains(popOut, "opnsense_pf_states") || !strings.Contains(popOut, "+3.5") {
+		t.Errorf("populated growth render missing row content")
+	}
+}
+
 func TestConsoleFamilyTokenBlockMatchesSpec(t *testing.T) {
 	root, err := repotest.Root()
 	if err != nil {
