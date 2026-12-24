@@ -521,6 +521,37 @@ jobs:
 
       - uses: rknightion/.github/.github/actions/setup-just@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
 
+      - name: Resolve snapshot tool cache key
+        id: tool-cache-key
+        run: |
+          set -euo pipefail
+          go_version=$(go env GOVERSION)
+          goreleaser_version=$(just print-goreleaser-version)
+          syft_version=$(just print-syft-version)
+          for value in "$go_version" "$goreleaser_version" "$syft_version"; do
+            if [[ ! "$value" =~ ^[A-Za-z0-9.+_-]+$ ]]; then
+              echo "::error::unexpected snapshot tool cache key component: $value"
+              exit 1
+            fi
+          done
+          {
+            echo "go-version=$go_version"
+            echo "goreleaser-version=$goreleaser_version"
+            echo "syft-version=$syft_version"
+          } >> "$GITHUB_OUTPUT"
+
+      # PRs only restore; push to main populates the cache after building both tools.
+      - name: Restore snapshot tools
+        id: snapshot-tools-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/goreleaser
+            .tools/goreleaser.pin
+            .tools/syft
+            .tools/syft.pin
+          key: snapshot-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.tool-cache-key.outputs.go-version }}-${{ steps.tool-cache-key.outputs.goreleaser-version }}-${{ steps.tool-cache-key.outputs.syft-version }}
+
       # Pull requests build one target (linux/amd64) to prove the tree compiles and the config is
       # valid; the full matrix, archives and SBOMs run on push to main and on the release PR (head
       # ref release-please--*), where the release workflow builds the same set.
@@ -531,6 +562,17 @@ jobs:
       - name: Build a release snapshot
         if: ${{ github.event_name != 'pull_request' || startsWith(github.head_ref, 'release-please--') }}
         run: just snapshot
+
+      - name: Save snapshot tools
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.snapshot-tools-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/goreleaser
+            .tools/goreleaser.pin
+            .tools/syft
+            .tools/syft.pin
+          key: ${{ steps.snapshot-tools-cache.outputs.cache-primary-key }}
 
   # This chart is published to GHCR and, until now, its manifests were never
   # schema-validated: the only chart coverage was the live kind install inside
