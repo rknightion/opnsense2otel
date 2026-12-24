@@ -16,8 +16,8 @@ func testMetric(name string, v float64) prometheus.Metric {
 
 func TestSnapshotStore_PutOKReplacesMetrics(t *testing.T) {
 	s := newSnapshotStore()
-	s.put("gw", []prometheus.Metric{testMetric("a", 1)}, 10*time.Millisecond, true)
-	s.put("gw", []prometheus.Metric{testMetric("b", 2), testMetric("c", 3)}, 20*time.Millisecond, true)
+	s.put("gw", []prometheus.Metric{testMetric("a", 1)}, 10*time.Millisecond, true, true)
+	s.put("gw", []prometheus.Metric{testMetric("b", 2), testMetric("c", 3)}, 20*time.Millisecond, true, true)
 
 	got := s.view(nil)["gw"]
 	if len(got.metrics) != 2 {
@@ -30,9 +30,9 @@ func TestSnapshotStore_PutOKReplacesMetrics(t *testing.T) {
 
 func TestSnapshotStore_PutOKEmptyDropsSeries(t *testing.T) {
 	s := newSnapshotStore()
-	s.put("svc", []prometheus.Metric{testMetric("a", 1)}, time.Millisecond, true)
+	s.put("svc", []prometheus.Metric{testMetric("a", 1)}, time.Millisecond, true, true)
 	// A clean poll that returns no data (D8 clean-absence) must drop the series.
-	s.put("svc", nil, time.Millisecond, true)
+	s.put("svc", nil, time.Millisecond, true, true)
 
 	got := s.view(nil)["svc"]
 	if len(got.metrics) != 0 {
@@ -45,9 +45,9 @@ func TestSnapshotStore_PutOKEmptyDropsSeries(t *testing.T) {
 
 func TestSnapshotStore_PutErrorRetainsLastGood(t *testing.T) {
 	s := newSnapshotStore()
-	s.put("ipsec", []prometheus.Metric{testMetric("a", 1), testMetric("b", 2)}, time.Millisecond, true)
+	s.put("ipsec", []prometheus.Metric{testMetric("a", 1), testMetric("b", 2)}, time.Millisecond, true, true)
 	// D8 error retention: a failed poll keeps the last-good metrics, only meta flips.
-	s.put("ipsec", nil, 5*time.Millisecond, false)
+	s.put("ipsec", nil, 5*time.Millisecond, false, false)
 
 	got := s.view(nil)["ipsec"]
 	if len(got.metrics) != 2 {
@@ -63,10 +63,10 @@ func TestSnapshotStore_PutErrorRetainsLastGood(t *testing.T) {
 
 func TestSnapshotStore_PutErrorWithMetricsReplacesPartial(t *testing.T) {
 	s := newSnapshotStore()
-	s.put("ifaces", []prometheus.Metric{testMetric("a", 1)}, time.Millisecond, true)
+	s.put("ifaces", []prometheus.Metric{testMetric("a", 1)}, time.Millisecond, true, true)
 	// A partial-success poll (emitted real data then errored on a secondary endpoint)
 	// must export what it fetched, not the older last-good.
-	s.put("ifaces", []prometheus.Metric{testMetric("b", 2), testMetric("c", 3)}, time.Millisecond, false)
+	s.put("ifaces", []prometheus.Metric{testMetric("b", 2), testMetric("c", 3)}, time.Millisecond, false, false)
 
 	got := s.view(nil)["ifaces"]
 	if len(got.metrics) != 2 {
@@ -79,8 +79,8 @@ func TestSnapshotStore_PutErrorWithMetricsReplacesPartial(t *testing.T) {
 
 func TestSnapshotStore_ViewIncludeFilter(t *testing.T) {
 	s := newSnapshotStore()
-	s.put("a", []prometheus.Metric{testMetric("x", 1)}, time.Millisecond, true)
-	s.put("b", []prometheus.Metric{testMetric("y", 1)}, time.Millisecond, true)
+	s.put("a", []prometheus.Metric{testMetric("x", 1)}, time.Millisecond, true, true)
+	s.put("b", []prometheus.Metric{testMetric("y", 1)}, time.Millisecond, true, true)
 
 	got := s.view(map[string]bool{"a": true})
 	if _, ok := got["a"]; !ok {
@@ -99,7 +99,10 @@ func TestSnapshotStore_ConcurrentReadWrite(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 50 {
 		wg.Add(2)
-		go func() { defer wg.Done(); s.put("c", []prometheus.Metric{testMetric("z", 1)}, time.Millisecond, true) }()
+		go func() {
+			defer wg.Done()
+			s.put("c", []prometheus.Metric{testMetric("z", 1)}, time.Millisecond, true, true)
+		}()
 		go func() { defer wg.Done(); _ = s.view(nil) }()
 	}
 	wg.Wait() // -race must stay clean
@@ -114,7 +117,7 @@ func TestPutClocksDistinguishAttemptContentAndSuccess(t *testing.T) {
 	m := []prometheus.Metric{testMetric("opnsense_x", 1)}
 
 	// 1. Clean success: all three clocks advance.
-	s.put("c", m, time.Millisecond, true)
+	s.put("c", m, time.Millisecond, true, true)
 	first := s.entry("c")
 	if first.lastPoll.IsZero() || first.snapshotAt.IsZero() || first.lastSuccess.IsZero() {
 		t.Fatalf("a clean success must set all three clocks, got %+v", first)
@@ -125,7 +128,7 @@ func TestPutClocksDistinguishAttemptContentAndSuccess(t *testing.T) {
 	// 2. Partial error (error + non-empty emit): the buffer IS replaced with real
 	//    new data, so attempt and content advance — but the poll was not clean, so
 	//    the success clock must not move.
-	s.put("c", []prometheus.Metric{testMetric("opnsense_x", 2)}, time.Millisecond, false)
+	s.put("c", []prometheus.Metric{testMetric("opnsense_x", 2)}, time.Millisecond, false, false)
 	partial := s.entry("c")
 	if !partial.lastPoll.After(first.lastPoll) {
 		t.Error("partial-error poll must advance the attempt clock")
@@ -139,15 +142,34 @@ func TestPutClocksDistinguishAttemptContentAndSuccess(t *testing.T) {
 
 	time.Sleep(2 * time.Millisecond)
 
+	// 2b. Tolerated partial error (ok=true, clean=false): buffer is replaced and
+	//     lastOK stays true, but lastSuccess must still stay pinned (#1625).
+	s.put("c", []prometheus.Metric{testMetric("opnsense_x", 3)}, time.Millisecond, true, false)
+	tolerated := s.entry("c")
+	if !tolerated.lastPoll.After(partial.lastPoll) {
+		t.Error("tolerated partial-error poll must advance the attempt clock")
+	}
+	if !tolerated.snapshotAt.After(partial.snapshotAt) {
+		t.Error("tolerated partial-error poll replaces the buffer, so the content clock must advance")
+	}
+	if !tolerated.lastOK {
+		t.Error("tolerated partial-error poll must keep lastOK=true")
+	}
+	if !tolerated.lastSuccess.Equal(first.lastSuccess) {
+		t.Error("tolerated partial-error poll must NOT advance the last-success clock")
+	}
+
+	time.Sleep(2 * time.Millisecond)
+
 	// 3. Empty error: last-good buffer retained, so BOTH content and success clocks
 	//    must stay pinned while the attempt clock moves. This is the exact case that
 	//    let six hours of stale data read as one minute old.
-	s.put("c", nil, time.Millisecond, false)
+	s.put("c", nil, time.Millisecond, false, false)
 	empty := s.entry("c")
-	if !empty.lastPoll.After(partial.lastPoll) {
+	if !empty.lastPoll.After(tolerated.lastPoll) {
 		t.Error("failed poll must still advance the attempt clock")
 	}
-	if !empty.snapshotAt.Equal(partial.snapshotAt) {
+	if !empty.snapshotAt.Equal(tolerated.snapshotAt) {
 		t.Error("empty-error poll retains the buffer, so the content clock must NOT advance")
 	}
 	if !empty.lastSuccess.Equal(first.lastSuccess) {
@@ -160,7 +182,7 @@ func TestPutClocksDistinguishAttemptContentAndSuccess(t *testing.T) {
 	// 4. Clean EMPTY success is genuine absence, not failure: the buffer is replaced
 	//    with nothing and both content and success clocks advance.
 	time.Sleep(2 * time.Millisecond)
-	s.put("c", nil, time.Millisecond, true)
+	s.put("c", nil, time.Millisecond, true, true)
 	clean := s.entry("c")
 	if len(clean.metrics) != 0 {
 		t.Error("clean empty success must drop the buffer (data is genuinely gone)")
@@ -177,12 +199,12 @@ func TestPutClocksDistinguishAttemptContentAndSuccess(t *testing.T) {
 // both reported sub-minute age for data that was hours old.
 func TestRetainedDataAgeGrowsWhileAttemptStaysRecent(t *testing.T) {
 	s := newSnapshotStore()
-	s.put("c", []prometheus.Metric{testMetric("opnsense_x", 1)}, time.Millisecond, true)
+	s.put("c", []prometheus.Metric{testMetric("opnsense_x", 1)}, time.Millisecond, true, true)
 	good := s.entry("c")
 
 	for range 6 {
 		time.Sleep(time.Millisecond)
-		s.put("c", nil, time.Millisecond, false)
+		s.put("c", nil, time.Millisecond, false, false)
 	}
 	after := s.entry("c")
 

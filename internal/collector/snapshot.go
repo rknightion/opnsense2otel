@@ -88,9 +88,10 @@ func newSnapshotStore() *snapshotStore {
 //	             that guards the assignment. Retaining the last-good buffer and
 //	             advancing its timestamp is the bug: it relabels hours-old data
 //	             as seconds old for as long as the failures keep arriving on time.
-//	lastSuccess  iff ok — a partial-error poll deliberately does not count, even
-//	             though it refreshed the buffer.
-func (s *snapshotStore) put(name string, metrics []prometheus.Metric, _ time.Duration, ok bool) {
+//	lastSuccess  iff ok && clean — a partial-error poll (either !ok with metrics
+//	             or ok with tolerated API failures) deliberately does not count,
+//	             even though it refreshed the buffer.
+func (s *snapshotStore) put(name string, metrics []prometheus.Metric, _ time.Duration, ok, clean bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e := s.ensure(name)
@@ -99,7 +100,7 @@ func (s *snapshotStore) put(name string, metrics []prometheus.Metric, _ time.Dur
 		e.metrics = metrics
 		e.snapshotAt = now
 	}
-	if ok {
+	if ok && clean {
 		e.lastSuccess = now
 	}
 	e.lastPoll = now
