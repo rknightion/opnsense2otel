@@ -352,10 +352,11 @@ func sourcePriority(source string) int {
 }
 
 type deviceBuilder struct {
-	devices  []*fusedDevice
-	mac      map[string]int
-	ip       map[string]map[int]struct{}
-	identity map[string]int
+	devices          []*fusedDevice
+	mac              map[string]int
+	ip               map[string]map[int]struct{}
+	identity         map[string]int
+	sharedIdentities map[string]map[int]struct{}
 }
 
 func newDeviceBuilder() *deviceBuilder {
@@ -386,7 +387,6 @@ func (b *deviceBuilder) add(observation normalizedObservation) {
 		})
 	}
 	b.absorb(index, observation)
-	b.reindex()
 }
 
 func (b *deviceBuilder) matches(observation normalizedObservation) []int {
@@ -460,14 +460,24 @@ func (b *deviceBuilder) merge(first, second int) int {
 		return first
 	}
 	left := b.devices[first]
-	if left.mac == "" {
-		left.mac = right.mac
+	if right.mac != "" {
+		if left.mac == "" {
+			left.mac = right.mac
+			b.mac[right.mac] = first
+		} else if right.mac != left.mac {
+			delete(b.mac, right.mac)
+		}
 	}
 	for ip := range right.ips {
 		left.ips[ip] = struct{}{}
+		if set := b.ip[ip]; set != nil {
+			delete(set, second)
+		}
+		b.indexIP(first, ip)
 	}
 	for identity := range right.identities {
 		left.identities[identity] = struct{}{}
+		b.moveIdentityOnMerge(first, second, identity)
 	}
 	for iface := range right.interfaces {
 		left.interfaces[iface] = struct{}{}
@@ -481,7 +491,6 @@ func (b *deviceBuilder) merge(first, second int) int {
 		left.lastSeen, left.haveLast = right.lastSeen, true
 	}
 	b.devices[second] = nil
-	b.reindex()
 	return first
 }
 
@@ -503,12 +512,15 @@ func (b *deviceBuilder) absorb(index int, observation normalizedObservation) {
 	device := b.devices[index]
 	if observation.mac != "" && device.mac == "" {
 		device.mac = observation.mac
+		b.mac[observation.mac] = index
 	}
 	if observation.ip != "" {
 		device.ips[observation.ip] = struct{}{}
+		b.indexIP(index, observation.ip)
 	}
 	if observation.identity != "" {
 		device.identities[observation.identity] = struct{}{}
+		b.indexIdentity(index, observation.identity)
 	}
 	if observation.interfaceName != "" {
 		device.interfaces[observation.interfaceName] = struct{}{}
@@ -524,26 +536,57 @@ func (b *deviceBuilder) absorb(index int, observation normalizedObservation) {
 	}
 }
 
-func (b *deviceBuilder) reindex() {
-	b.mac = make(map[string]int)
-	b.ip = make(map[string]map[int]struct{})
-	b.identity = make(map[string]int)
-	for index, device := range b.devices {
-		if device == nil {
-			continue
-		}
-		if device.mac != "" {
-			b.mac[device.mac] = index
-		}
-		for ip := range device.ips {
-			if b.ip[ip] == nil {
-				b.ip[ip] = make(map[int]struct{})
+func (b *deviceBuilder) indexIP(index int, ip string) {
+	set := b.ip[ip]
+	if set == nil {
+		set = make(map[int]struct{})
+		b.ip[ip] = set
+	}
+	set[index] = struct{}{}
+}
+
+func (b *deviceBuilder) indexIdentity(index int, identity string) {
+	cur, ok := b.identity[identity]
+	if !ok {
+		b.identity[identity] = index
+		return
+	}
+	if cur == index {
+		return
+	}
+	if b.sharedIdentities == nil {
+		b.sharedIdentities = make(map[string]map[int]struct{})
+	}
+	slots := b.sharedIdentities[identity]
+	if slots == nil {
+		slots = map[int]struct{}{cur: {}}
+		b.sharedIdentities[identity] = slots
+	}
+	slots[index] = struct{}{}
+	if index > cur {
+		b.identity[identity] = index
+	}
+}
+
+func (b *deviceBuilder) moveIdentityOnMerge(first, second int, identity string) {
+	slots := b.sharedIdentities[identity]
+	if slots == nil {
+		b.identity[identity] = first
+		return
+	}
+	delete(slots, second)
+	slots[first] = struct{}{}
+	if b.identity[identity] == second {
+		highest := first
+		for slot := range slots {
+			if slot > highest {
+				highest = slot
 			}
-			b.ip[ip][index] = struct{}{}
 		}
-		for identity := range device.identities {
-			b.identity[identity] = index
-		}
+		b.identity[identity] = highest
+	}
+	if len(slots) <= 1 {
+		delete(b.sharedIdentities, identity)
 	}
 }
 
