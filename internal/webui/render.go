@@ -152,13 +152,27 @@ func sparkline(vals []float64) template.HTML {
 }
 
 // outcomeStrip renders the pass/fail history as a row of small cells, oldest to
-// newest. Empty history yields an empty string.
+// newest, with an accessible summary of order, pass/fail counts, and latest
+// result. Empty history yields an empty string.
 func outcomeStrip(outcomes []bool) template.HTML {
 	if len(outcomes) == 0 {
 		return ""
 	}
+	var passed, failed int
+	for _, ok := range outcomes {
+		if ok {
+			passed++
+		} else {
+			failed++
+		}
+	}
+	latest := "fail"
+	if outcomes[len(outcomes)-1] {
+		latest = "pass"
+	}
+	label := fmt.Sprintf("recent run outcomes, oldest to newest: %d passed, %d failed, latest %s", passed, failed, latest)
 	var b strings.Builder
-	b.WriteString(`<span class="outcomes" role="img" aria-label="recent run outcomes">`)
+	fmt.Fprintf(&b, `<span class="outcomes" role="img" aria-label="%s">`, template.HTMLEscapeString(label))
 	for _, ok := range outcomes {
 		cls := "bad"
 		if ok {

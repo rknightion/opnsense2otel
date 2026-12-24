@@ -14,6 +14,8 @@ const bodies = { collTable: 'collBody', cardMetrics: 'cardMetricsBody', devTable
 class Element extends EventTarget {
   children = [];
   attrs = new Map();
+  parentNode = null;
+  style = {};
   hidden = false;
   disabled = false;
   value = '';
@@ -21,10 +23,32 @@ class Element extends EventTarget {
   className = '';
   classList = { contains: (name) => this.className.split(/\s+/).includes(name) };
 
+  constructor(tagName = '') {
+    super();
+    this.tagName = tagName;
+  }
+
   get cells() { return this.children; }
+  get firstChild() { return this.children[0] ?? null; }
   get textContent() { return this.text + this.children.map((child) => child.textContent).join(''); }
   set textContent(value) { this.text = String(value); this.children = []; }
-  appendChild(child) { this.children.push(child); return child; }
+  appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+  removeChild(child) {
+    const idx = this.children.indexOf(child);
+    if (idx >= 0) {
+      this.children.splice(idx, 1);
+      child.parentNode = null;
+    }
+    return child;
+  }
+  getBoundingClientRect() { return { left: 0, top: 0, width: 300, height: 110 }; }
+  querySelector(selector) {
+    if (selector.startsWith('.')) {
+      const cls = selector.slice(1);
+      return this.children.find((child) => child.classList.contains(cls)) ?? null;
+    }
+    return null;
+  }
   getAttribute(name) { return this.attrs.get(name); }
   setAttribute(name, value) {
     this.attrs.set(name, value);
@@ -72,7 +96,7 @@ function consoleFixture(opts = {}) {
   ]) {
     const match = page.match(new RegExp(`<${tag}\\b([^>]*\\bid="${id}"[^>]*)>`));
     if (match) {
-      const el = new Element();
+      const el = new Element(tag);
       el.hidden = /\bhidden\b/.test(match[1]);
       for (const [k, v] of parseTagAttrs(match[1])) {
         el.setAttribute(k, v);
@@ -81,13 +105,36 @@ function consoleFixture(opts = {}) {
     }
   }
 
+  const chartIds = ['chGoroutines', 'chHeap', 'chGC', 'chCard', 'chEmit', 'chFailing', 'chDuration'];
+  for (const id of chartIds) {
+    const svgMatch = page.match(new RegExp(`<svg\\b([^>]*\\bid="${id}"[^>]*)>`));
+    if (svgMatch) {
+      const svg = new Element('svg');
+      for (const [k, v] of parseTagAttrs(svgMatch[1])) svg.setAttribute(k, v);
+      const wrap = new Element('div');
+      wrap.setAttribute('class', 'chart-wrap');
+      wrap.appendChild(svg);
+      const tip = new Element('div');
+      tip.setAttribute('class', 'chart-tip');
+      wrap.appendChild(tip);
+      nodes.set(id, svg);
+    }
+    const sumMatch = page.match(new RegExp(`<div\\b([^>]*\\bid="${id}Summary"[^>]*)>([^<]*)</div>`));
+    if (sumMatch) {
+      const sumEl = new Element('div');
+      for (const [k, v] of parseTagAttrs(sumMatch[1])) sumEl.setAttribute(k, v);
+      sumEl.textContent = sumMatch[2];
+      nodes.set(`${id}Summary`, sumEl);
+    }
+  }
+
   const inputs = new Map([...page.matchAll(/<input\b[^>]*\bdata-filter-table="([^"]+)"/g)].map(([, id]) => {
-    const input = new Element();
+    const input = new Element('input');
     input.setAttribute('data-filter-table', id);
     return [id, input];
   }));
   const rows = (table) => nodes.get(bodies[table]).children;
-  const documentElement = new Element();
+  const documentElement = new Element('html');
   const document = {
     documentElement,
     getElementById: (id) => nodes.get(id) ?? null,
@@ -97,9 +144,9 @@ function consoleFixture(opts = {}) {
       return rows(selector.match(/^#(\w+) tbody tr$/)[1]);
     },
     querySelector: (selector) => inputs.get(selector.match(/^input\[data-filter-table="(\w+)"\]$/)[1]) ?? null,
-    createElement: () => new Element(),
-    createElementNS: () => new Element(),
-    createTextNode(text) { const node = new Element(); node.textContent = text; return node; },
+    createElement: (tag) => new Element(tag),
+    createElementNS: (_ns, tag) => new Element(tag),
+    createTextNode(text) { const node = new Element('#text'); node.textContent = text; return node; },
   };
 
   let names = ['amber-first', 'indigo-first'];
@@ -152,7 +199,7 @@ function consoleFixture(opts = {}) {
     document, window: win, location: { hash: '' },
     localStorage,
     Date: MockDate,
-    getComputedStyle: () => ({ flexDirection: 'row' }),
+    getComputedStyle: () => ({ flexDirection: 'row', getPropertyValue: () => '' }),
     AbortController, DOMException,
     setInterval: (fn, ms) => intervals.set(ms, fn),
     setTimeout: (fn, ms) => {
@@ -574,4 +621,100 @@ test('1534 AC4: capture error age, collector last-success age, and permission hi
   const hintSub = authzRows[0].cells[4].children.find((c) => c.classList.contains('sub'));
   assert.ok(hintSub, 'permission failure row missing .sub element for hint');
   assert.equal(hintSub.textContent, 'Grant Status: Services in OPNsense');
+});
+
+test('1533 AC2: all 7 chart SVGs and visible summary lines show collecting initially and latest/min/max after poll', async () => {
+  const ui = consoleFixture();
+  const chartIds = ['chGoroutines', 'chHeap', 'chGC', 'chCard', 'chEmit', 'chFailing', 'chDuration'];
+
+  // Before the initial poll resolves, all 7 charts start in collecting state.
+  for (const id of chartIds) {
+    const svg = ui.node(id);
+    const sum = ui.node(`${id}Summary`);
+    assert.ok(svg, `missing chart SVG #${id}`);
+    assert.ok(sum, `missing chart summary #${id}Summary`);
+    assert.equal(svg.getAttribute('role'), 'img', `#${id} must have role="img"`);
+    assert.match(svg.getAttribute('aria-label') || '', /collecting/, `#${id} initial aria-label must mention collecting`);
+    assert.equal(sum.textContent, 'collecting', `#${id}Summary initial text must be collecting`);
+  }
+
+  await settle();
+
+  ui.setStatusOverride(() => ({
+    Runtime: {
+      GoroutinesSeries: [10, 18, 14],
+      HeapAllocSeries: [10 * 1048576, 20 * 1048576, 15 * 1048576],
+      GCRateSeries: [0.2, 1.4, 0.8],
+    },
+    Trend: {
+      SeriesCountSeries: [100, 150, 125],
+      LogShipping: true,
+      ShippedRateSeries: [1.5, 4.5, 3.25],
+      DroppedRateSeries: [0.1, 0.5, 0.25],
+      FailingSeries: [0, 3, 1],
+      MeanDurationMsSeries: [12, 48, 30],
+    },
+  }));
+  await ui.refresh(null);
+
+  const expected = {
+    chGoroutines: ['latest 14', 'min 10', 'max 18'],
+    chHeap: ['latest 15M', 'min 10M', 'max 20M'],
+    chGC: ['latest 0.8', 'min 0.2', 'max 1.4'],
+    chCard: ['latest 125', 'min 100', 'max 150'],
+    chEmit: ['latest 3.25', 'min 1.50', 'max 4.50', 'latest 0.25', 'min 0.10', 'max 0.50'],
+    chFailing: ['latest 1', 'min 0', 'max 3'],
+    chDuration: ['latest 30ms', 'min 12ms', 'max 48ms'],
+  };
+
+  for (const id of chartIds) {
+    const svg = ui.node(id);
+    const sum = ui.node(`${id}Summary`);
+    const label = svg.getAttribute('aria-label') || '';
+    assert.equal(svg.getAttribute('role'), 'img', `#${id} must keep role="img" after poll`);
+    for (const token of expected[id]) {
+      assert.ok(label.includes(token), `#${id} aria-label ${JSON.stringify(label)} missing ${JSON.stringify(token)}`);
+      assert.ok(sum.textContent.includes(token), `#${id}Summary ${JSON.stringify(sum.textContent)} missing ${JSON.stringify(token)}`);
+    }
+  }
+
+  // When log shipping turns off, chEmit returns to collecting in both label and summary.
+  ui.setStatusOverride(() => ({ Trend: { LogShipping: false } }));
+  await ui.refresh(null);
+  assert.match(ui.node('chEmit').getAttribute('aria-label') || '', /collecting/);
+  assert.equal(ui.node('chEmitSummary').textContent, 'collecting');
+});
+
+test('1533 AC3: dropped-rate polyline is dashed and failed outcomes differ in shape and label', async () => {
+  const ui = consoleFixture();
+  await settle();
+
+  const outcomeHTML = '<span class="outcomes" role="img" aria-label="recent run outcomes, oldest to newest: 2 passed, 1 failed, latest pass"><i class="cell ok"></i><i class="cell bad"></i><i class="cell ok"></i></span>';
+  ui.setStatusOverride(() => ({
+    Collectors: [{
+      Name: 'gateways',
+      Display: 'Gateways',
+      State: 'ok',
+      Outcomes: outcomeHTML,
+      HasRun: true,
+      LastSuccess: true,
+    }],
+    Trend: {
+      LogShipping: true,
+      ShippedRateSeries: [2.0, 4.0],
+      DroppedRateSeries: [0.1, 0.5],
+    },
+  }));
+  await ui.refresh(null);
+
+  const emitPolylines = ui.node('chEmit').children.filter((c) => c.tagName === 'polyline');
+  assert.equal(emitPolylines.length, 2, 'chEmit must render shipped and dropped polylines');
+  assert.equal(emitPolylines[0].getAttribute('stroke-dasharray'), undefined, 'shipped/s polyline should stay solid');
+  assert.ok(emitPolylines[1].getAttribute('stroke-dasharray'), 'dropped/s polyline must have stroke-dasharray');
+
+  const collRows = ui.rows('collTable');
+  assert.equal(collRows.length, 1);
+  assert.equal(collRows[0].cells[11].innerHTML, outcomeHTML);
+  assert.match(page, /\.outcomes \.cell\{[^}]*height:14px/);
+  assert.match(page, /\.outcomes \.cell\.bad\{[^}]*height:7px/);
 });

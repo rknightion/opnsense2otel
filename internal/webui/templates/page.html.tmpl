@@ -358,9 +358,9 @@ tr.err-row td{color:var(--t2o-fail)}
 .dot-warn::before{color:var(--t2o-warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
 svg.spark{width:var(--t2o-spark-w);height:var(--t2o-spark-h);vertical-align:middle;display:inline-block}
 svg.spark polyline{fill:none;stroke:var(--t2o-series-1);stroke-width:1.5;vector-effect:non-scaling-stroke}
-.outcomes{display:inline-flex;gap:2px;align-items:center}
+.outcomes{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
 .outcomes .cell{width:5px;height:14px;background:var(--t2o-ok);display:inline-block}
-.outcomes .cell.bad{background:var(--t2o-fail)}
+.outcomes .cell.bad{height:7px;background:var(--t2o-fail)}
 .filter{min-height:var(--t2o-row);width:100%;max-width:340px;margin-bottom:10px;padding:7px 11px;background:var(--t2o-raised);border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);color:var(--t2o-fg);font:var(--t2o-fs-sm)/1.3 var(--t2o-sans)}
 .filter::placeholder{color:var(--t2o-fg-muted)}
 .scroll{max-height:460px;overflow:auto;border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container)}
@@ -532,10 +532,10 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
     </div>
     <div class="sub-h">Runtime trend (~10 min)</div>
     <div class="cards">
-      <div class="card"><div class="k">Goroutines</div><div class="chart-wrap"><svg class="chart" id="chGoroutines"></svg><div class="chart-tip"></div></div></div>
-      <div class="card"><div class="k">Heap in use</div><div class="chart-wrap"><svg class="chart" id="chHeap"></svg><div class="chart-tip"></div></div></div>
-      <div class="card"><div class="k">GC rate</div><div class="chart-wrap"><svg class="chart" id="chGC"></svg><div class="chart-tip"></div></div></div>
-      <div class="card"><div class="k">Active series</div><div class="chart-wrap"><svg class="chart" id="chCard"></svg><div class="chart-tip"></div></div></div>
+      <div class="card"><div class="k">Goroutines</div><div class="chart-wrap"><svg class="chart" id="chGoroutines" role="img" aria-label="Goroutines: collecting" data-chart-title="Goroutines"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chGoroutinesSummary">collecting</div></div>
+      <div class="card"><div class="k">Heap in use</div><div class="chart-wrap"><svg class="chart" id="chHeap" role="img" aria-label="Heap in use: collecting" data-chart-title="Heap in use"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chHeapSummary">collecting</div></div>
+      <div class="card"><div class="k">GC rate</div><div class="chart-wrap"><svg class="chart" id="chGC" role="img" aria-label="GC rate: collecting" data-chart-title="GC rate"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chGCSummary">collecting</div></div>
+      <div class="card"><div class="k">Active series</div><div class="chart-wrap"><svg class="chart" id="chCard" role="img" aria-label="Active series: collecting" data-chart-title="Active series"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chCardSummary">collecting</div></div>
     </div>
     <div class="sub-h">Throughput &amp; fleet trend (~10 min)</div>
     <div class="cards">
@@ -546,9 +546,9 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="card"><div class="k">Mean run duration</div><div class="v" id="flMeanMs">{{printf "%.1f" .Trend.MeanDurationMs}} ms</div><div class="sub">across collectors that have run</div></div>
     </div>
     <div class="cards">
-      <div class="card"><div class="k">Emitted throughput</div><div class="chart-wrap"><svg class="chart" id="chEmit"></svg><div class="chart-tip"></div></div></div>
-      <div class="card"><div class="k">Collectors failing</div><div class="chart-wrap"><svg class="chart" id="chFailing"></svg><div class="chart-tip"></div></div></div>
-      <div class="card"><div class="k">Mean run duration</div><div class="chart-wrap"><svg class="chart" id="chDuration"></svg><div class="chart-tip"></div></div></div>
+      <div class="card"><div class="k">Emitted throughput</div><div class="chart-wrap"><svg class="chart" id="chEmit" role="img" aria-label="Emitted throughput: collecting" data-chart-title="Emitted throughput"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chEmitSummary">collecting</div></div>
+      <div class="card"><div class="k">Collectors failing</div><div class="chart-wrap"><svg class="chart" id="chFailing" role="img" aria-label="Collectors failing: collecting" data-chart-title="Collectors failing"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chFailingSummary">collecting</div></div>
+      <div class="card"><div class="k">Mean run duration</div><div class="chart-wrap"><svg class="chart" id="chDuration" role="img" aria-label="Mean run duration: collecting" data-chart-title="Mean run duration"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chDurationSummary">collecting</div></div>
     </div>
   </section>
 
@@ -875,9 +875,22 @@ function registerChart(svgId,seriesFn,fmtFn){ CHARTS[svgId]={seriesFn:seriesFn,f
 function redrawCharts(){ for(var id in CHARTS){ if(CHARTS.hasOwnProperty(id)){ var c=CHARTS[id]; drawChart(id,c.seriesFn(lastData),c.fmt); } } }
 function drawChart(svgId,series,fmt){
   var svg=document.getElementById(svgId); if(!svg) return;
+  fmt=fmt||function(v){return String(Math.round(v));};
   var wrap=svg.parentNode, tip=wrap?wrap.querySelector('.chart-tip'):null;
   while(svg.firstChild) svg.removeChild(svg.firstChild);
   series=(series||[]).filter(function(s){ return s.points && s.points.length; });
+  var parts=series.map(function(s){
+    var sMin=Infinity, sMax=-Infinity;
+    s.points.forEach(function(v){ if(v<sMin)sMin=v; if(v>sMax)sMax=v; });
+    var latest=s.points[s.points.length-1];
+    return s.name+' latest '+fmt(latest)+', min '+fmt(sMin)+', max '+fmt(sMax);
+  });
+  var summaryText=parts.length?parts.join(' · '):'collecting';
+  var title=svg.getAttribute('data-chart-title');
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',title?(title+': '+summaryText):summaryText);
+  var sumEl=document.getElementById(svgId+'Summary');
+  if(sumEl) sumEl.textContent=summaryText;
   var rect=svg.getBoundingClientRect();
   var W=Math.max(rect.width||300,120), H=Math.max(rect.height||150,50);
   svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('preserveAspectRatio','none');
@@ -890,7 +903,7 @@ function drawChart(svgId,series,fmt){
   function yAt(v){ return padT+(1-(v-mn)/(mx-mn))*plotH; }
   [0,0.5,1].forEach(function(f){ var val=mn+(mx-mn)*f,y=yAt(val); var ln=document.createElementNS(SVGNS,'line'); ln.setAttribute('x1',padL); ln.setAttribute('x2',W-padR); ln.setAttribute('y1',y); ln.setAttribute('y2',y); ln.setAttribute('stroke',cssVar('--grid')); ln.setAttribute('stroke-width','1'); svg.appendChild(ln); var tx=document.createElementNS(SVGNS,'text'); tx.setAttribute('x',4); tx.setAttribute('y',y+3); tx.setAttribute('fill',cssVar('--muted')); tx.setAttribute('font-size','9'); tx.setAttribute('font-family','monospace'); tx.textContent=fmt(val); svg.appendChild(tx); });
   var colors=[cssVar('--accent'),cssVar('--ok'),cssVar('--warn')];
-  series.forEach(function(s,si){ var col=s.color||colors[si%colors.length]; var pts=s.points.map(function(v,i){ return xAt(i)+','+yAt(v); }).join(' '); if(si===0){ var area=document.createElementNS(SVGNS,'polygon'); area.setAttribute('points',xAt(0)+','+(padT+plotH)+' '+pts+' '+xAt(s.points.length-1)+','+(padT+plotH)); area.setAttribute('fill',col); area.setAttribute('opacity','0.10'); svg.appendChild(area); } var pl=document.createElementNS(SVGNS,'polyline'); pl.setAttribute('fill','none'); pl.setAttribute('stroke',col); pl.setAttribute('stroke-width','1.5'); pl.setAttribute('points',pts); svg.appendChild(pl); });
+  series.forEach(function(s,si){ var col=s.color||colors[si%colors.length]; var pts=s.points.map(function(v,i){ return xAt(i)+','+yAt(v); }).join(' '); if(si===0){ var area=document.createElementNS(SVGNS,'polygon'); area.setAttribute('points',xAt(0)+','+(padT+plotH)+' '+pts+' '+xAt(s.points.length-1)+','+(padT+plotH)); area.setAttribute('fill',col); area.setAttribute('opacity','0.10'); svg.appendChild(area); } var pl=document.createElementNS(SVGNS,'polyline'); pl.setAttribute('fill','none'); pl.setAttribute('stroke',col); pl.setAttribute('stroke-width','1.5'); if(s.dash) pl.setAttribute('stroke-dasharray',s.dash); pl.setAttribute('points',pts); svg.appendChild(pl); });
   if(tip){
     var cross=document.createElementNS(SVGNS,'line'); cross.setAttribute('stroke',cssVar('--muted')); cross.setAttribute('stroke-width','1'); cross.setAttribute('stroke-dasharray','2 2'); cross.setAttribute('y1',padT); cross.setAttribute('y2',padT+plotH); cross.style.display='none'; svg.appendChild(cross);
     var over=document.createElementNS(SVGNS,'rect'); over.setAttribute('x',padL); over.setAttribute('y',padT); over.setAttribute('width',plotW); over.setAttribute('height',plotH); over.setAttribute('fill','transparent'); svg.appendChild(over);
@@ -1244,7 +1257,7 @@ function tickFreshness(){ setText('updatedAgo', relMs(lastOkMs)); }
   // Emitted throughput on a PULL exporter is the log-shipping pipeline's OTLP push
   // path  -  the only stream of records this process actually emits. With log shipping
   // off there is nothing to chart, so draw nothing rather than a fabricated flat line.
-  registerChart('chEmit', function(d){ if(!d||!d.Trend||!d.Trend.LogShipping) return []; return [{name:'shipped/s', points:d.Trend.ShippedRateSeries||[]},{name:'dropped/s', color:cssVar('--err'), points:d.Trend.DroppedRateSeries||[]}]; }, function(v){ return v.toFixed(2); });
+  registerChart('chEmit', function(d){ if(!d||!d.Trend||!d.Trend.LogShipping) return []; return [{name:'shipped/s', points:d.Trend.ShippedRateSeries||[]},{name:'dropped/s', color:cssVar('--err'), dash:'4 3', points:d.Trend.DroppedRateSeries||[]}]; }, function(v){ return v.toFixed(2); });
   registerChart('chFailing', function(d){ return d&&d.Trend ? [{name:'failing', color:cssVar('--err'), points:d.Trend.FailingSeries||[]}] : []; });
   registerChart('chDuration', function(d){ return d&&d.Trend ? [{name:'mean', points:d.Trend.MeanDurationMsSeries||[]}] : []; }, function(v){ return v.toFixed(0)+'ms'; });
   initTabs();
