@@ -1,6 +1,7 @@
 package opnsense
 
 import (
+	"encoding/json"
 	"net/http"
 	"testing"
 )
@@ -190,6 +191,71 @@ func TestFetchIPsecPhase1_Phase2State(t *testing.T) {
 	}
 	if data.Rows[0].Phase2[1].State != "DELETING" {
 		t.Errorf("expected State=DELETING, got %q", data.Rows[0].Phase2[1].State)
+	}
+}
+
+// #1618: OPNsense SessionsController::searchPhase2Action looks up $data[$id] by
+// connection name, whereas searchPhase1Action sets ikeid="N" for legacy conN
+// tunnels (only swanctl UUID connections have ikeid == name). Pins that
+// FetchIPsecPhase1 posts each row's connection name so both legacy conN and
+// UUID tunnels resolve their Phase 2 child SAs.
+func TestFetchIPsecPhase1_Phase2LookupByConnectionName(t *testing.T) {
+	const uuidConn = "5e891b0c-ca13-4e38-a7c0-a2aa891c30b4"
+
+	server, mux, client := newTestClientWithMux(t)
+	defer server.Close()
+
+	mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"rows":[
+			{"phase1desc":"Legacy Site Tunnel","connected":true,"ikeid":"1","name":"con1","install-time":"120","bytes-in":100,"bytes-out":200,"packets-in":1,"packets-out":2},
+			{"phase1desc":"Swanctl Tunnel","connected":true,"ikeid":"` + uuidConn + `","name":"` + uuidConn + `","install-time":"240","bytes-in":300,"bytes-out":400,"packets-in":3,"packets-out":4}
+		],"rowCount":2,"total":2,"current":1}`))
+	})
+
+	phase2ByConn := map[string]string{
+		"con1":   `{"rows":[{"phase2desc":"Legacy Child","name":"con1-child","install-time":"60","rekey-time":"3000","life-time":"3600","bytes-in":"50","bytes-out":"60","packets-in":"5","packets-out":"6","state":"INSTALLED"}]}`,
+		uuidConn: `{"rows":[{"phase2desc":"Swanctl Child","name":"swanctl-child","install-time":"90","rekey-time":"3100","life-time":"3600","bytes-in":"70","bytes-out":"80","packets-in":"7","packets-out":"8","state":"INSTALLED"}]}`,
+	}
+
+	mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			t.Errorf("expected POST for phase2, got %s", r.Method)
+		}
+		var req struct {
+			ID string `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatalf("decode search_phase2 request body: %v", err)
+		}
+		if body, ok := phase2ByConn[req.ID]; ok {
+			w.Write([]byte(body))
+			return
+		}
+		w.Write([]byte(`{"rows":[]}`))
+	})
+
+	data, err := client.FetchIPsecPhase1()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(data.Rows) != 2 {
+		t.Fatalf("expected 2 phase1 rows, got %d", len(data.Rows))
+	}
+
+	con1 := data.Rows[0]
+	if len(con1.Phase2) != 1 {
+		t.Fatalf("legacy con1 tunnel: expected 1 phase2 row, got %d (posted id likely ikeid instead of name)", len(con1.Phase2))
+	}
+	if con1.Phase2[0].Name != "con1-child" || con1.Phase2[0].Phase2desc != "Legacy Child" {
+		t.Errorf("legacy con1 phase2 mismatch: %+v", con1.Phase2[0])
+	}
+
+	swan := data.Rows[1]
+	if len(swan.Phase2) != 1 {
+		t.Fatalf("UUID tunnel: expected 1 phase2 row, got %d", len(swan.Phase2))
+	}
+	if swan.Phase2[0].Name != "swanctl-child" || swan.Phase2[0].Phase2desc != "Swanctl Child" {
+		t.Errorf("UUID phase2 mismatch: %+v", swan.Phase2[0])
 	}
 }
 
