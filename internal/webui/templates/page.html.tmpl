@@ -464,6 +464,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
 .reasons-icon-ok{color:var(--t2o-ok)}
 .reasons-icon-warn{color:var(--t2o-warn)}
 .reasons-icon-bad{color:var(--t2o-fail)}
+.tab-status{color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);margin:0 0 8px}
 </style>
 <script nonce="{{.Nonce}}">
   // Apply the persisted theme BEFORE first paint to avoid a flash of the wrong
@@ -499,7 +500,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   <span class="badge badge-{{captureClass .Capture.State}}" id="captureBadge" title="Passive metric capture: {{.Capture.State}}{{if .Capture.ErrorCount}} · {{.Capture.ErrorCount}} erroring gathers, last {{.Capture.LastErrorAgo}}{{end}}">capture {{.Capture.State}}</span>
   <span class="ver" id="scrapeAge" data-scrape-age>as of {{.ScrapeAge}}</span>
   <span class="controls">
-    <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg></button>
+    <button class="ctl" id="themeToggle" title="Switch to dark theme" aria-label="Switch to dark theme"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg></button>
     <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
 </header>
 <div class="reasons" id="healthReasons" role="status"{{if not .Reasons}} hidden{{end}}><svg class="reasons-icon reasons-icon-{{healthClass .Health}}" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span class="reasons-text">{{range .Reasons}}{{.}} · {{end}}</span></div>
@@ -521,7 +522,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
     <div class="cards">
       <div class="card"><div class="k">Uptime</div><div class="v" id="uptime">{{.Service.Uptime}}</div><div class="sub">since {{.Service.Start}}</div></div>
       <div class="card" title="The OPNsense box itself, from the scheduler's health poll. Independent of collector run history - during a transport outage collector polls are skipped entirely, so the collector table stays green."><div class="k">OPNsense API</div><div class="v" id="ovUpstream">{{.Upstream.State}}</div><div class="sub" id="ovUpstreamSub">checked {{.Upstream.CheckedAgo}}</div></div>
-      <div class="card" title="Whether the metric capture this page is rendered from came from a clean gather or one that also returned an error. A partial capture is CURRENT data, not stale data."><div class="k">Metric capture</div><div class="v" id="ovCapture">{{.Capture.State}}</div><div class="sub" id="ovCaptureSub">{{if .Capture.ErrorCount}}{{.Capture.ErrorCount}} erroring gathers{{else}}no gather errors{{end}}</div></div>
+      <div class="card" title="Whether the metric capture this page is rendered from came from a clean gather or one that also returned an error. A partial capture is CURRENT data, not stale data."><div class="k">Metric capture</div><div class="v" id="ovCapture">{{.Capture.State}}</div><div class="sub" id="ovCaptureSub">{{if .Capture.ErrorCount}}{{.Capture.ErrorCount}} erroring gathers, last {{if .Capture.LastErrorAgo}}{{.Capture.LastErrorAgo}}{{else}}?{{end}}{{else}}no gather errors{{end}}</div></div>
       <div class="card"><div class="k">Active collectors</div><div class="v" id="ovCollectors">{{.Stats.ActiveCollectors}}</div></div>
       <div class="card"><div class="k">Metric families</div><div class="v" id="ovFamilies">{{.Stats.MetricFamilies}}</div></div>
       <div class="card"><div class="k">Series</div><div class="v" id="ovSeries">{{.Stats.Series}}</div></div>
@@ -569,7 +570,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
           <td><span class="dot dot-{{stateClass .State}}"></span>{{.State}}</td>
           <td class="num">{{if .IntervalSec}}{{.IntervalSec}}s{{else}}<span class="muted"> - </span>{{end}}</td>
           <td class="num">{{pct .SuccessRate}}</td>
-          <td>{{if eq .FreshnessState "none"}}<span class="badge badge-pending">no data</span>{{else}}<span class="badge badge-{{freshClass .FreshnessState}}" title="{{if .LastSuccessAgo}}last clean poll {{.LastSuccessAgo}}{{else}}never fully succeeded{{end}}">{{.Freshness}}</span>{{end}}</td>
+          <td>{{if eq .FreshnessState "none"}}<span class="badge badge-pending">no data</span>{{else}}<span class="badge badge-{{freshClass .FreshnessState}}">{{.Freshness}}</span><span class="sub">{{if .LastSuccessAgo}}last clean poll {{.LastSuccessAgo}}{{else}}never fully succeeded{{end}}</span>{{end}}</td>
           <td class="mono">{{if .AttemptAge}}{{.AttemptAge}}{{else}}<span class="muted"> - </span>{{end}}</td>
           <td class="num">{{.Runs}}</td>
           <td class="num">{{.Failures}}{{if gt .Consecutive 0}} <span class="muted">({{.Consecutive}}×)</span>{{end}}</td>
@@ -598,7 +599,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <thead><tr><th>Endpoint</th><th>Code</th><th>Collector</th><th>Component</th><th>Grant this privilege</th><th class="num">Count</th></tr></thead>
       <tbody id="apiAuthzBody">
       {{range .API.AuthFailures}}
-        <tr title="{{.Hint}}"><td class="mono">{{.Endpoint}}</td><td>{{.Code}}</td><td>{{.Collector}}</td><td class="mono">{{.Component}}</td><td class="mono">{{.Privilege}}{{if eq .ACLStatus "unknown"}} (no narrower ACL exists){{end}}</td><td class="num">{{printf "%.0f" .Count}}</td></tr>
+        <tr><td class="mono">{{.Endpoint}}</td><td>{{.Code}}</td><td>{{.Collector}}</td><td class="mono">{{.Component}}</td><td class="mono">{{.Privilege}}{{if eq .ACLStatus "unknown"}} (no narrower ACL exists){{end}}{{if .Hint}}<span class="sub">{{.Hint}}</span>{{end}}</td><td class="num">{{printf "%.0f" .Count}}</td></tr>
       {{else}}
         <tr><td colspan="6" class="empty">No permission failures recorded.</td></tr>
       {{end}}
@@ -722,6 +723,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="info-actions"><button class="ctl" id="devReload" type="button"><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M232,128a104,104,0,1,1-30.53-73.54,8,8,0,0,1-11.33,11.31A88,88,0,1,0,216,128a8,8,0,0,1,16,0Z"/><path d="M232,48V96a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h40V48a8,8,0,0,1,16,0Z"/></svg> Reload</button></div>
     </div>
     <div id="devError" class="failure-callout" role="alert" hidden></div>
+    <div id="devStatus" class="tab-status" role="status" aria-live="polite"></div>
     <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" data-filter-table="devTable">
     <div class="scroll" tabindex="0"><table id="devTable">
       <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Interface</th><th>Manufacturer</th><th>Source</th><th>Expiry</th>{{if $.ShowDevicePF}}<th>PF states by IP</th>{{end}}</tr></thead>
@@ -739,6 +741,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="info-actions"><button class="ctl" id="ifxReload" type="button"><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M232,128a104,104,0,1,1-30.53-73.54,8,8,0,0,1-11.33,11.31A88,88,0,1,0,216,128a8,8,0,0,1,16,0Z"/><path d="M232,48V96a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h40V48a8,8,0,0,1,16,0Z"/></svg> Reload</button></div>
     </div>
     <div id="ifxError" class="failure-callout" role="alert" hidden></div>
+    <div id="ifxStatus" class="tab-status" role="status" aria-live="polite"></div>
     <div class="cards cards--compact">
       <div class="card"><div class="k">Entries</div><div class="v" id="ifxEntries"> - </div><div class="sub">resolved ifIndex rows</div></div>
       <div class="card value-accent"><div class="k">Overridden</div><div class="v" id="ifxOverridden"> - </div><div class="sub">from the operator override</div></div>
@@ -840,7 +843,8 @@ function initTabs(){
 
 // ── Theme toggle ──────────────────────────────────────────────────────────
 function currentTheme(){ var t=document.documentElement.getAttribute('data-theme'); if(t) return t; return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'; }
-function toggleTheme(){ var next=currentTheme()==='light'?'dark':'light'; document.documentElement.setAttribute('data-theme',next); try{localStorage.setItem('opnsense-theme',next);}catch(e){} redrawCharts(); }
+function syncThemeToggle(){ var tt=document.getElementById('themeToggle'); if(!tt) return; var next=currentTheme()==='light'?'dark':'light'; var label='Switch to '+next+' theme'; tt.setAttribute('aria-label',label); tt.setAttribute('title',label); }
+function toggleTheme(){ var next=currentTheme()==='light'?'dark':'light'; document.documentElement.setAttribute('data-theme',next); try{localStorage.setItem('opnsense-theme',next);}catch(e){} syncThemeToggle(); redrawCharts(); }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 function initFilters(){ var inputs=document.querySelectorAll('input[data-filter-table]'); for(var i=0;i<inputs.length;i++){ inputs[i].addEventListener('input',function(){ filterTable(this.getAttribute('data-filter-table')); }); } }
@@ -912,7 +916,11 @@ function rebuildCollectors(rows){
     // hours-old values.
     var frTd=el('td');
     if(c.FreshnessState==='none'){ frTd.appendChild(el('span',{'class':'badge badge-pending'},'no data')); }
-    else { var fb=el('span',{'class':'badge badge-'+freshClass(c.FreshnessState)}, c.Freshness||' - '); fb.title=c.LastSuccessAgo?('last clean poll '+c.LastSuccessAgo):'never fully succeeded'; frTd.appendChild(fb); }
+    else {
+      var subText=c.LastSuccessAgo?('last clean poll '+c.LastSuccessAgo):'never fully succeeded';
+      frTd.appendChild(el('span',{'class':'badge badge-'+freshClass(c.FreshnessState)}, c.Freshness||' - '));
+      frTd.appendChild(el('span',{'class':'sub'}, subText));
+    }
     tr.appendChild(frTd);
     // Last attempt  -  the scheduler clock, deliberately its own column.
     var atTd=el('td',{'class':'mono'}); if(c.AttemptAge){ atTd.textContent=c.AttemptAge; } else { atTd.appendChild(el('span',{'class':'muted'},' - ')); } tr.appendChild(atTd);
@@ -943,12 +951,14 @@ function rebuildAPI(api){
   if(zb){ zb.textContent='';
     var az=api.AuthFailures||[];
     if(!az.length){ var trz=el('tr'); trz.appendChild(el('td',{'colspan':'6','class':'empty'},'No permission failures recorded.')); zb.appendChild(trz); }
-    else { az.forEach(function(a){ var tr=el('tr',{'title':a.Hint||''});
+    else { az.forEach(function(a){ var tr=el('tr');
       tr.appendChild(el('td',{'class':'mono'},a.Endpoint));
       tr.appendChild(el('td',{},a.Code));
       tr.appendChild(el('td',{},a.Collector));
       tr.appendChild(el('td',{'class':'mono'},a.Component));
-      tr.appendChild(el('td',{'class':'mono'},a.Privilege + (a.ACLStatus==='unknown' ? ' (no narrower ACL exists)' : '')));
+      var privTd=el('td',{'class':'mono'},a.Privilege + (a.ACLStatus==='unknown' ? ' (no narrower ACL exists)' : ''));
+      if(a.Hint) privTd.appendChild(el('span',{'class':'sub'},a.Hint));
+      tr.appendChild(privTd);
       tr.appendChild(el('td',{'class':'num'},String(Math.round(a.Count))));
       zb.appendChild(tr); }); }
   }
@@ -1076,14 +1086,14 @@ function setHealth(d){
   var uv=document.getElementById('ovUpstream'); if(uv && u){ uv.textContent=u.State; }
   var uvs=document.getElementById('ovUpstreamSub'); if(uvs && u){ uvs.textContent='checked '+(u.CheckedAgo||'never'); }
   var cv=document.getElementById('ovCapture'); if(cv && c){ cv.textContent=c.State; }
-  var cvs=document.getElementById('ovCaptureSub'); if(cvs && c){ cvs.textContent=c.ErrorCount?(c.ErrorCount+' erroring gathers'):'no gather errors'; }
+  var cvs=document.getElementById('ovCaptureSub'); if(cvs && c){ cvs.textContent=c.ErrorCount?(c.ErrorCount+' erroring gathers, last '+(c.LastErrorAgo||'?')):'no gather errors'; }
 }
 function icon(path,size){ var s=document.createElementNS(SVGNS,'svg'); s.setAttribute('viewBox','0 0 256 256'); s.setAttribute('width',size||14); s.setAttribute('height',size||14); s.setAttribute('fill','currentColor'); s.setAttribute('aria-hidden','true'); var p=document.createElementNS(SVGNS,'path'); p.setAttribute('d',path); s.appendChild(p); return s; }
 var WARNING_PATH='M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z';
 var WARNING_CIRCLE_PATH='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z';
 var INFO_PATH='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z';
 var PENCIL_PATH='M208.49,80.49l-32-32a8,8,0,0,0-11.32,0l-112,112A8,8,0,0,0,51.52,174l-8,32a8,8,0,0,0,9.7,9.7l32-8a8,8,0,0,0,3.52-1.92l112-112A8,8,0,0,0,208.49,80.49ZM80,192l-17.69,4.42L66.73,178.73,156.69,88.77l10.54,10.54Zm98.55-98.55L168,82.86l11.31-11.31,10.55,10.55Z';
-function renderCallout(id,kind,title,body,detail){ var b=document.getElementById(id); if(!b) return; b.textContent=''; b.className=kind; b.hidden=false; b.appendChild(icon(kind==='switched-off'?INFO_PATH:WARNING_CIRCLE_PATH,14)); var copy=el('div',{'class':'callout-copy'}); copy.appendChild(el('strong',{'class':'callout-title'},title)); copy.appendChild(el('span',{'class':'callout-body'},body)); if(detail) copy.appendChild(el('span',{'class':'callout-detail'},detail)); b.appendChild(copy); }
+function renderCallout(id,kind,title,body,detail){ var b=document.getElementById(id); if(!b) return; b.textContent=''; b.className=kind; b.setAttribute('role',kind==='switched-off'?'status':'alert'); b.hidden=false; b.appendChild(icon(kind==='switched-off'?INFO_PATH:WARNING_CIRCLE_PATH,14)); var copy=el('div',{'class':'callout-copy'}); copy.appendChild(el('strong',{'class':'callout-title'},title)); copy.appendChild(el('span',{'class':'callout-body'},body)); if(detail) copy.appendChild(el('span',{'class':'callout-detail'},detail)); b.appendChild(copy); }
 function hideCallout(id){ var b=document.getElementById(id); if(!b) return; b.hidden=true; b.textContent=''; }
 function setControlDisabled(id,disabled){ var e=document.getElementById(id); if(e) e.disabled=!!disabled; }
 function fetchJSON(url,timeoutMs,onResponse){
@@ -1113,11 +1123,12 @@ function fetchJSON(url,timeoutMs,onResponse){
 function setStale(on){
   var b=document.getElementById('staleBanner'); if(!b) return;
   if(on){
+    var msg='Disconnected'+(lastPollError?' ('+lastPollError+')':'')+'  -  last successful update '+new Date(lastOkMs).toLocaleTimeString();
+    if(b.className==='show' && b.textContent===msg) return;
     b.className='show'; b.textContent=''; b.appendChild(icon(WARNING_PATH,14));
-    var msg='Disconnected'+(lastPollError?' ('+lastPollError+')':'')+'  -  last successful update '+relMs(lastOkMs);
     b.appendChild(el('span',null,msg));
   } else {
-    b.className=''; b.textContent='';
+    if(b.className || b.textContent){ b.className=''; b.textContent=''; }
   }
 }
 
@@ -1127,6 +1138,7 @@ function loadDevices(){
   var tb=document.getElementById('devBody'); if(!tb) return;
   devicesInFlight=true;
   setControlDisabled('devReload',true);
+  setText('devStatus','Loading devices…');
   var showPF=!!document.getElementById('devPF'), columns=showPF?'8':'7';
   if(showPF) setText('devPF','');
   tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'Loading…'));
@@ -1137,6 +1149,7 @@ function loadDevices(){
     var rows=(v.Report && v.Report.Devices)||[];
     if(v.Error){
       setText('devMatch','0 of 0'); setText('devCacheAge','cached -');
+      setText('devStatus','');
       renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',v.Error);
       tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); return;
     }
@@ -1144,13 +1157,14 @@ function loadDevices(){
     if(showPF) setText('devPF',v.Report.PFStateSample ? 'PF sample at '+v.Report.PFStateSample+'. Each state counts once per IP across source, destination and gateway roles. Counts overlap.' : 'No recent PF sample from the optional pfTop collector.');
     var generated=v.Report && v.Report.Generated ? Date.parse(v.Report.Generated) : NaN;
     setText('devCacheAge',generated>0&&!isNaN(generated)?'cached '+relMs(generated):'cached just now');
+    setText('devStatus',rows.length?'Loaded '+rows.length+' device'+(rows.length===1?'':'s')+'.':'No devices found.');
     tb.textContent='';
     if(!rows.length) tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No devices found.'));
     rows.forEach(function(dv){ var tr=el('tr'); tr.appendChild(el('td',{'class':'mono'},dv.IP||'-')); tr.appendChild(el('td',{'class':'mono'},dv.MAC||'-')); tr.appendChild(el('td',{'class':'mono'},dv.Hostname||'-')); tr.appendChild(el('td',{'class':'dev-prose'},dv.Interface||'-')); tr.appendChild(el('td',{'class':'dev-prose'+(dv.Manufacturer?'':' muted')},dv.Manufacturer||'unknown')); var sTd=el('td'); sTd.appendChild(el('span',{'class':'badge source-chip'},dv.Source||'-')); tr.appendChild(sTd); tr.appendChild(el('td',{'class':'mono'},dv.Expiry||'-'));
       if(showPF) tr.appendChild(el('td',{'class':'mono'},dv.PFStates==null?'-':String(dv.PFStates)));
       tb.appendChild(tr); });
     filterTable('devTable');
-  }).catch(function(e){ devicesInFlight=false; setControlDisabled('devReload',false); devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
+  }).catch(function(e){ devicesInFlight=false; setControlDisabled('devReload',false); devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); setText('devStatus',''); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
 }
 
 // ── ifIndex map (lazy) ─────────────────────────────────────────────────────
@@ -1163,6 +1177,7 @@ function loadIfIndex(){
   var tb=document.getElementById('ifxBody'); if(!tb) return;
   ifIndexInFlight=true;
   setControlDisabled('ifxReload',true);
+  setText('ifxStatus','Loading ifIndex map…');
   ifxEmpty('Loading…');
   fetchJSON('/api/ifindex.json',IFINDEX_TIMEOUT_MS,function(r){
     if(r.status===404){ ifIndexLoaded=true; return null; }
@@ -1172,7 +1187,7 @@ function loadIfIndex(){
     ifIndexInFlight=false;
     setControlDisabled('ifxReload',false);
     var err=document.getElementById('ifxError');
-    if(v===null){ ifIndexLoaded=true; setTabCount('ifxTabCount',0); renderCallout('ifxError','switched-off','NetFlow is not enabled','There is no ifIndex map to resolve. This is a configuration state, not a failure.'); ifxEmpty('NetFlow is not enabled, so there is no ifIndex map to resolve.'); return; }
+    if(v===null){ ifIndexLoaded=true; setTabCount('ifxTabCount',0); setText('ifxStatus',''); renderCallout('ifxError','switched-off','NetFlow is not enabled','There is no ifIndex map to resolve. This is a configuration state, not a failure.'); ifxEmpty('NetFlow is not enabled, so there is no ifIndex map to resolve.'); return; }
     ifIndexLoaded=true;
     setText('ifxEntries', v.Entries); setText('ifxOverridden', v.Overridden);
     setText('ifxConflicts', v.Conflicts); setText('ifxDisagreements', v.Disagreements);
@@ -1181,6 +1196,7 @@ function loadIfIndex(){
     setTabCount('ifxTabCount',Number(v.Disagreements)||0);
     if(v.Disagreements>0){ renderCallout('ifxError','failure-callout','Interface index disagreement',v.Disagreements+' interface(s) resolve to an index the firewall states differently. Check the marked rows against ifinfo before trusting any per-interface flow series.'); } else { hideCallout('ifxError'); }
     var rows=v.Rows||[];
+    setText('ifxStatus',rows.length?'Loaded '+rows.length+' ifIndex entr'+(rows.length===1?'y':'ies')+'.':'No ifIndex entries resolved yet.');
     tb.textContent='';
     if(!rows.length){ ifxEmpty('No ifIndex entries resolved yet.'); return; }
     rows.forEach(function(x){
@@ -1196,7 +1212,7 @@ function loadIfIndex(){
       tb.appendChild(tr);
     });
     filterTable('ifxTable');
-  }).catch(function(e){ ifIndexInFlight=false; setControlDisabled('ifxReload',false); ifIndexLoaded=false; renderCallout('ifxError','failure-callout','Could not load ifIndex map','The resolved map is unavailable, so per-interface flow labels may be unreliable until this reload succeeds.',e.message); ifxEmpty('No ifIndex data available.'); });
+  }).catch(function(e){ ifIndexInFlight=false; setControlDisabled('ifxReload',false); ifIndexLoaded=false; setText('ifxStatus',''); renderCallout('ifxError','failure-callout','Could not load ifIndex map','The resolved map is unavailable, so per-interface flow labels may be unreliable until this reload succeeds.',e.message); ifxEmpty('No ifIndex data available.'); });
 }
 
 // ── Poll + patch ──────────────────────────────────────────────────────────
@@ -1218,7 +1234,7 @@ function refresh(){
 }
 function startPolling(){ if(pollTimer) clearInterval(pollTimer); var ms=(window.__refreshMs>0?window.__refreshMs:5000); pollTimer=setInterval(refresh,ms); }
 function togglePause(){ paused=!paused; var btn=document.getElementById('pauseBtn'); if(paused){ if(pollTimer){clearInterval(pollTimer); pollTimer=null;} if(btn) btn.textContent='Resume'; } else { if(btn) btn.textContent='Pause'; refresh(); startPolling(); } }
-function tickFreshness(){ setText('updatedAgo', relMs(lastOkMs)); var b=document.getElementById('staleBanner'); if(b && b.className.indexOf('show')>=0) setStale(true); }
+function tickFreshness(){ setText('updatedAgo', relMs(lastOkMs)); }
 
 (function init(){
   registerChart('chGoroutines', function(d){ return d&&d.Runtime ? [{name:'goroutines', points:d.Runtime.GoroutinesSeries||[]}] : []; });
@@ -1233,6 +1249,7 @@ function tickFreshness(){ setText('updatedAgo', relMs(lastOkMs)); var b=document
   registerChart('chDuration', function(d){ return d&&d.Trend ? [{name:'mean', points:d.Trend.MeanDurationMsSeries||[]}] : []; }, function(v){ return v.toFixed(0)+'ms'; });
   initTabs();
   initFilters();
+  syncThemeToggle();
   var tt=document.getElementById('themeToggle'); if(tt) tt.addEventListener('click',toggleTheme);
   var p=document.getElementById('pauseBtn'); if(p) p.addEventListener('click',togglePause);
   var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click',function(ev){ ev.preventDefault(); refresh(); });
