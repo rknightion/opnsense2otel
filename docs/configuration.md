@@ -11,12 +11,15 @@ reader: operator
 
 opnsense2otel follows standard Prometheus ecosystem conventions. It can be configured using command-line flags, environment variables, or a combination of both. Environment variables take the prefix `OPN2OTEL_` unless noted otherwise.
 
+At startup, unrecognised `OPN2OTEL_` environment variables are ignored and named in a warning. The warning includes names, not values. Correct the names against the tables below so the intended settings take effect. `--config.check` writes the warning to standard error; the warning alone does not make the check fail. Retired settings that are explicitly rejected still cause an error.
+
 The flag tables on this page are generated from the exporter's own flag definitions by `just docs`, so they always match the binary. The definitions themselves live in
 [`internal/options/` on GitHub](https://github.com/rknightion/opnsense2otel/tree/main/internal/options).
 
 ## OPNsense connection
 
 These settings control how the exporter connects to the OPNsense API.
+Missing or invalid connection settings are reported together at startup and by `--config.check`.
 
 <!-- docgen:begin:flags-connection -->
 | Flag | Env Var | Default | Description |
