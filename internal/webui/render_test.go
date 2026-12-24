@@ -93,6 +93,173 @@ func TestRenderPage_Status(t *testing.T) {
 	}
 }
 
+func TestOutcomeStrip_AccessibleSummary(t *testing.T) {
+	cases := []struct {
+		name      string
+		outcomes  []bool
+		wantEmpty bool
+		wantSub   []string
+		wantOK    int
+		wantBad   int
+	}{
+		{
+			name:      "empty nil",
+			outcomes:  nil,
+			wantEmpty: true,
+		},
+		{
+			name:      "empty slice",
+			outcomes:  []bool{},
+			wantEmpty: true,
+		},
+		{
+			name:     "all pass",
+			outcomes: []bool{true, true, true},
+			wantSub:  []string{`role="img"`, "oldest to newest", "3 passed", "0 failed", "latest pass"},
+			wantOK:   3,
+			wantBad:  0,
+		},
+		{
+			name:     "mixed ending in pass",
+			outcomes: []bool{true, false, true},
+			wantSub:  []string{`role="img"`, "oldest to newest", "2 passed", "1 failed", "latest pass"},
+			wantOK:   2,
+			wantBad:  1,
+		},
+		{
+			name:     "mixed ending in fail",
+			outcomes: []bool{true, false, false},
+			wantSub:  []string{`role="img"`, "oldest to newest", "1 passed", "2 failed", "latest fail"},
+			wantOK:   1,
+			wantBad:  2,
+		},
+		{
+			name:     "all fail",
+			outcomes: []bool{false, false},
+			wantSub:  []string{`role="img"`, "oldest to newest", "0 passed", "2 failed", "latest fail"},
+			wantOK:   0,
+			wantBad:  2,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := string(outcomeStrip(tc.outcomes))
+			if tc.wantEmpty {
+				if got != "" {
+					t.Fatalf("outcomeStrip(%v) = %q, want empty", tc.outcomes, got)
+				}
+				return
+			}
+			for _, sub := range tc.wantSub {
+				if !strings.Contains(got, sub) {
+					t.Errorf("outcomeStrip(%v) = %q, missing %q", tc.outcomes, got, sub)
+				}
+			}
+			if n := strings.Count(got, `<i class="cell ok"></i>`); n != tc.wantOK {
+				t.Errorf("ok cells = %d, want %d in %q", n, tc.wantOK, got)
+			}
+			if n := strings.Count(got, `<i class="cell bad"></i>`); n != tc.wantBad {
+				t.Errorf("bad cells = %d, want %d in %q", n, tc.wantBad, got)
+			}
+		})
+	}
+}
+
+func TestRenderPage_OutcomeCellNonColorShapeAndChartLabels(t *testing.T) {
+	var buf bytes.Buffer
+	v := view{
+		Data: Status{
+			Collectors: []CollectorRow{{
+				Name:        "gateways",
+				Display:     "Gateways",
+				State:       "ok",
+				Outcomes:    outcomeStrip([]bool{true, false}),
+				HasRun:      true,
+				LastSuccess: true,
+			}},
+		},
+	}
+	if err := renderPage(&buf, v); err != nil {
+		t.Fatalf("renderPage: %v", err)
+	}
+	out := buf.String()
+
+	css := renderedStyleBlock(t, out)
+	baseDecls := cssDeclarations(t, css, ".outcomes .cell")
+	badDecls := cssDeclarations(t, css, ".outcomes .cell.bad")
+	baseHeight := cssToken(t, baseDecls, "height")
+	badHeight := cssToken(t, badDecls, "height")
+	if baseHeight == badHeight {
+		t.Fatalf(".outcomes .cell.bad height %q must differ from .outcomes .cell height %q", badHeight, baseHeight)
+	}
+
+	for _, want := range []string{
+		`aria-label="recent run outcomes, oldest to newest: 1 passed, 1 failed, latest fail"`,
+		`<i class="cell ok"></i><i class="cell bad"></i>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("rendered page missing %q", want)
+		}
+	}
+
+	for _, chartID := range []string{
+		"chGoroutines", "chHeap", "chGC", "chCard", "chEmit", "chFailing", "chDuration",
+	} {
+		idx := strings.Index(out, `id="`+chartID+`"`)
+		if idx < 0 {
+			t.Fatalf("rendered page missing #%s", chartID)
+		}
+		open := strings.LastIndex(out[:idx], "<svg")
+		closeIdx := strings.Index(out[idx:], ">")
+		if open < 0 || closeIdx < 0 {
+			t.Fatalf("could not isolate #%s <svg> tag", chartID)
+		}
+		tag := out[open : idx+closeIdx+1]
+		if !strings.Contains(tag, `role="img"`) {
+			t.Errorf("#%s tag %q missing role=\"img\"", chartID, tag)
+		}
+		if !strings.Contains(tag, `aria-label="`) || !strings.Contains(tag, "collecting") {
+			t.Errorf("#%s tag %q missing collecting aria-label", chartID, tag)
+		}
+		if !strings.Contains(out, `id="`+chartID+`Summary">collecting</div>`) {
+			t.Errorf("rendered page missing visible collecting summary for #%s", chartID)
+		}
+	}
+}
+
+func TestHandler_StatusJSONCarriesAccessibleOutcomes(t *testing.T) {
+	deps := testDeps()
+	deps.Tracker.Record("gateways", time.Now().Add(-time.Minute), 10, true, "")
+	deps.Tracker.Record("gateways", time.Now(), 12, false, "boom")
+	srv := NewServer(deps)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/status.json", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("json want 200, got %d", rec.Code)
+	}
+	var st Status
+	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(st.Collectors) != 1 {
+		t.Fatalf("collectors len = %d, want 1", len(st.Collectors))
+	}
+	got := string(st.Collectors[0].Outcomes)
+	for _, want := range []string{
+		`role="img"`,
+		"oldest to newest",
+		"1 passed",
+		"1 failed",
+		"latest fail",
+		`<i class="cell bad"></i>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("/api/status.json Outcomes = %q, missing %q", got, want)
+		}
+	}
+}
+
 func TestRenderPage_GrowthAlwaysRendered(t *testing.T) {
 	var empty bytes.Buffer
 	if err := renderPage(&empty, view{Data: Status{}}); err != nil {
