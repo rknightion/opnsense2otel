@@ -86,7 +86,7 @@ type IPsecPhase1 struct {
 	Rows []IPsec
 }
 
-func (c *Client) FetchIPsecPhase2(ikeId string) (ipsecPhase2SearchResponse, *APICallError) {
+func (c *Client) FetchIPsecPhase2(id string) (ipsecPhase2SearchResponse, *APICallError) {
 	var resp ipsecPhase2SearchResponse
 
 	url, endpointErr := c.requiredEndpoint("ipsecPhase2")
@@ -95,7 +95,7 @@ func (c *Client) FetchIPsecPhase2(ikeId string) (ipsecPhase2SearchResponse, *API
 		return resp, endpointErr
 	}
 
-	body := map[string]string{"id": ikeId}
+	body := map[string]string{"id": id}
 	bodyBytes, err := json.Marshal(body)
 	if err != nil {
 		return resp, &APICallError{
@@ -133,7 +133,9 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 		}
 
 		phase2Rows := []ipsecPhase2{}
-		phase2, err2 := c.FetchIPsecPhase2(v.IkeId)
+		// searchPhase2Action indexes connections by name: legacy conN tunnels
+		// have ikeid "N" and name "conN", whereas swanctl UUIDs have both equal.
+		phase2, err2 := c.FetchIPsecPhase2(v.Name)
 		if err2 != nil {
 			c.log.Error("failed to fetch ipsec phase2", "error", err2)
 		} else {
