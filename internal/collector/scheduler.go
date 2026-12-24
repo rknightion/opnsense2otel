@@ -520,9 +520,11 @@ func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 			)
 		}
 	}()
+	var partialFailures int64
 	if success && !cancelled {
-		if failures := observer.failures.Load(); failures > 0 {
-			c.partialFetchFailures.WithLabelValues(coll.Name(), c.instanceLabel).Add(float64(failures))
+		partialFailures = observer.failures.Load()
+		if partialFailures > 0 {
+			c.partialFetchFailures.WithLabelValues(coll.Name(), c.instanceLabel).Add(float64(partialFailures))
 		}
 	}
 	close(sink)
@@ -533,7 +535,8 @@ func (c *Collector) pollOnce(ctx context.Context, coll CollectorInstance) {
 
 	dur := time.Since(begin)
 	c.recordCollection(coll.Name(), dur, success, observer.errorsByType(), errorType)
-	c.store.put(coll.Name(), buf, dur, success)
+	clean := success && partialFailures == 0
+	c.store.put(coll.Name(), buf, dur, success, clean)
 	if c.statusTracker != nil {
 		c.statusTracker.Record(coll.Name(), begin, dur.Seconds()*1000, success, lastErr)
 		// Mirror the store's data clocks into the tracker so the console reports the
