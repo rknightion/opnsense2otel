@@ -4,7 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/rknightion/opnsense2otel/v6/internal/fetchshare"
 )
 
 func TestFetchIPsecPhase1_Success(t *testing.T) {
@@ -360,6 +364,52 @@ func TestFetchIPsecPhase1_Phase2ErrorStillReturnsAllRows(t *testing.T) {
 	}
 	if len(data.Rows[2].Phase2) != 1 || data.Rows[2].Phase2[0].Name != "child-con3" {
 		t.Errorf("row 2 phase2 mismatch: %+v", data.Rows[2].Phase2)
+	}
+}
+
+// #1535: FetchIPsecPhase1Only must make one Phase 1 GET, zero Phase 2 POSTs
+// (even for connected rows), return non-nil empty Phase2 slices, and must not
+// publish to the shared seam.
+func TestFetchIPsecPhase1Only_NoPhase2AndNoPublish(t *testing.T) {
+	server, mux, client := newTestClientWithMux(t)
+	defer server.Close()
+
+	var p1Gets, p2Posts atomic.Int64
+	mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, r *http.Request) {
+		p1Gets.Add(1)
+		w.Write([]byte(`{"rows":[
+			{"phase1desc":"Connected","connected":true,"ikeid":"1","name":"con1","install-time":"120","bytes-in":10,"bytes-out":20,"packets-in":1,"packets-out":2},
+			{"phase1desc":"Disconnected","connected":false,"ikeid":"2","name":"con2","install-time":"0","bytes-in":0,"bytes-out":0,"packets-in":0,"packets-out":0}
+		],"rowCount":2,"total":2,"current":1}`))
+	})
+	mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+		p2Posts.Add(1)
+		w.Write([]byte(`{"rows":[]}`))
+	})
+
+	seam := fetchshare.New()
+	client.SetResultSeam(seam)
+
+	data, err := client.FetchIPsecPhase1Only()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if p1Gets.Load() != 1 {
+		t.Errorf("phase1 GET count = %d, want 1", p1Gets.Load())
+	}
+	if p2Posts.Load() != 0 {
+		t.Errorf("phase2 POST count = %d, want 0", p2Posts.Load())
+	}
+	if _, ok := fetchshare.Fresh[IPsecPhase1](seam, fetchshare.KeyIPsecPhase1, time.Minute); ok {
+		t.Error("FetchIPsecPhase1Only published to KeyIPsecPhase1; must not call publishResult")
+	}
+	if len(data.Rows) != 2 {
+		t.Fatalf("expected 2 rows, got %d", len(data.Rows))
+	}
+	for i, row := range data.Rows {
+		if row.Phase2 == nil || len(row.Phase2) != 0 {
+			t.Errorf("row %d Phase2 = %#v, want non-nil empty slice", i, row.Phase2)
+		}
 	}
 }
 

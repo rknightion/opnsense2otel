@@ -284,9 +284,8 @@ const openVPNInstanceFixture = `{"rows":[
 ],"total":1}`
 
 // newTunnelTestRefresher wires a Refresher to an httptest server serving the
-// given ipsecPhase1 body plus a valid (empty) phase2 body (FetchIPsecPhase1
-// fetches phase2 per row internally) and an OpenVPN-instances body, routed by
-// path. notFoundSuffix/errorSuffix behave as in newLeaseTestRefresher.
+// given ipsecPhase1 body plus an OpenVPN-instances body, routed by path.
+// notFoundSuffix/errorSuffix behave as in newLeaseTestRefresher.
 func newTunnelTestRefresher(t *testing.T, phase1Body, ovpnBody, notFoundSuffix, errorSuffix string) *Refresher {
 	t.Helper()
 	good := map[string]string{

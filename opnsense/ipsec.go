@@ -112,7 +112,26 @@ func (c *Client) FetchIPsecPhase2(id string) (ipsecPhase2SearchResponse, *APICal
 	return resp, nil
 }
 
+// FetchIPsecPhase1 fetches Phase 1 IPsec sessions and, for each connected
+// tunnel, its Phase 2 child SAs, then publishes the result to the shared seam.
 func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
+	data, err := c.fetchIPsecPhase1(true)
+	if err != nil {
+		return data, err
+	}
+	c.publishResult(fetchshare.KeyIPsecPhase1, data)
+	return data, nil
+}
+
+// FetchIPsecPhase1Only fetches Phase 1 IPsec sessions without querying Phase 2
+// child SAs and without publishing to the shared seam. Used by the log
+// enrichment refresher on a seam miss so it makes one GET and never overwrites
+// or populates the full Phase 1+2 seam entry.
+func (c *Client) FetchIPsecPhase1Only() (IPsecPhase1, *APICallError) {
+	return c.fetchIPsecPhase1(false)
+}
+
+func (c *Client) fetchIPsecPhase1(withPhase2 bool) (IPsecPhase1, *APICallError) {
 	var resp ipsecSearchResponse
 	var data IPsecPhase1
 
@@ -133,43 +152,47 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 		}
 
 		phase2Rows := []ipsecPhase2{}
-		// searchPhase2Action indexes connections by name: legacy conN tunnels
-		// have ikeid "N" and name "conN", whereas swanctl UUIDs have both equal.
-		phase2, err2 := c.FetchIPsecPhase2(v.Name)
-		if err2 != nil {
-			c.log.Error("failed to fetch ipsec phase2", "error", err2)
-		} else {
-			for _, v2 := range phase2.Rows {
-				p2InstallTime, err := strconv.Atoi(v2.InstallTime)
-				if err != nil {
-					p2InstallTime = 0
+		// Upstream sets connected from the presence of SAs, so disconnected rows
+		// have no child SAs to query (#1535).
+		if withPhase2 && v.Connected {
+			// searchPhase2Action indexes connections by name: legacy conN tunnels
+			// have ikeid "N" and name "conN", whereas swanctl UUIDs have both equal.
+			phase2, err2 := c.FetchIPsecPhase2(v.Name)
+			if err2 != nil {
+				c.log.Error("failed to fetch ipsec phase2", "error", err2)
+			} else {
+				for _, v2 := range phase2.Rows {
+					p2InstallTime, err := strconv.Atoi(v2.InstallTime)
+					if err != nil {
+						p2InstallTime = 0
+					}
+					rekeyTime, err := strconv.Atoi(v2.RekeyTime)
+					if err != nil {
+						rekeyTime = 0
+					}
+					lifeTime, err := strconv.Atoi(v2.LifeTime)
+					if err != nil {
+						lifeTime = 0
+					}
+					// safeAtoi (int64) so large byte/packet counters are preserved
+					// rather than silently zeroed via int overflow on 32-bit (#103).
+					bytesIn := safeAtoi(v2.BytesIn)
+					bytesOut := safeAtoi(v2.BytesOut)
+					packetsIn := safeAtoi(v2.PacketsIn)
+					packetsOut := safeAtoi(v2.PacketsOut)
+					phase2Rows = append(phase2Rows, ipsecPhase2{
+						Phase2desc:  v2.Phase2desc,
+						Name:        v2.Name,
+						InstallTime: p2InstallTime,
+						RekeyTime:   rekeyTime,
+						LifeTime:    lifeTime,
+						BytesIn:     bytesIn,
+						BytesOut:    bytesOut,
+						PacketsIn:   packetsIn,
+						PacketsOut:  packetsOut,
+						State:       v2.State,
+					})
 				}
-				rekeyTime, err := strconv.Atoi(v2.RekeyTime)
-				if err != nil {
-					rekeyTime = 0
-				}
-				lifeTime, err := strconv.Atoi(v2.LifeTime)
-				if err != nil {
-					lifeTime = 0
-				}
-				// safeAtoi (int64) so large byte/packet counters are preserved
-				// rather than silently zeroed via int overflow on 32-bit (#103).
-				bytesIn := safeAtoi(v2.BytesIn)
-				bytesOut := safeAtoi(v2.BytesOut)
-				packetsIn := safeAtoi(v2.PacketsIn)
-				packetsOut := safeAtoi(v2.PacketsOut)
-				phase2Rows = append(phase2Rows, ipsecPhase2{
-					Phase2desc:  v2.Phase2desc,
-					Name:        v2.Name,
-					InstallTime: p2InstallTime,
-					RekeyTime:   rekeyTime,
-					LifeTime:    lifeTime,
-					BytesIn:     bytesIn,
-					BytesOut:    bytesOut,
-					PacketsIn:   packetsIn,
-					PacketsOut:  packetsOut,
-					State:       v2.State,
-				})
 			}
 		}
 		data.Rows = append(data.Rows, IPsec{
@@ -186,7 +209,6 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 		})
 	}
 
-	c.publishResult(fetchshare.KeyIPsecPhase1, data)
 	return data, nil
 }
 

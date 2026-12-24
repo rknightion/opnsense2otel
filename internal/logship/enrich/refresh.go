@@ -714,9 +714,10 @@ func parseAddrPrefix(cidr string) (netip.Addr, netip.Prefix, error) {
 // That last sentence was FALSE from the day it was written until #571: both
 // endpoints were indeed already fetched by the collectors, and this function then
 // went and fetched them again anyway — 432 duplicate requests a day. The seam is
-// what finally makes the claim true. Note the ipsec saving is larger than one
-// request per tick: FetchIPsecPhase1 fans out to a phase2 search PER TUNNEL, and a
-// seam hit skips the whole fan-out.
+// what finally makes the claim true. Note the ipsec saving on a seam hit is still
+// meaningful (zero requests instead of one Phase 1 GET), and on a seam miss the
+// refresher falls back to FetchIPsecPhase1Only so it makes one Phase 1 GET and
+// no Phase 2 POSTs (#1535).
 //
 // Verified against a live OPNsense 26.7 box: the UUID charon logs is exactly the
 // `ikeid` that ipsec/sessions/search_phase1 returns alongside `phase1desc`, and the
@@ -727,7 +728,7 @@ func parseAddrPrefix(cidr string) (netip.Addr, netip.Prefix, error) {
 // independently and a failure leaves the previous snapshot in place).
 func (r *Refresher) doRefreshTunnels() error {
 	tunnels := map[string]string{}
-	p1, err := seamOr(r, fetchshare.KeyIPsecPhase1, r.tunnelsTTL, r.client.FetchIPsecPhase1)
+	p1, err := seamOr(r, fetchshare.KeyIPsecPhase1, r.tunnelsTTL, r.client.FetchIPsecPhase1Only)
 	if e := skipAbsent(err); e != nil {
 		return e
 	}
