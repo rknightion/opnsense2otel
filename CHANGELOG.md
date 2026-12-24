@@ -1,5 +1,49 @@
 # Changelog
 
+## [6.1.0](https://github.com/rknightion/opnsense2otel/compare/v6.0.2...v6.1.0) (2026-12-24)
+
+
+### Features
+
+* **options:** warn on unknown OPN2OTEL_* env vars and report all OPNsense config errors together ([#1624](https://github.com/rknightion/opnsense2otel/issues/1624)) ([a54576d](https://github.com/rknightion/opnsense2otel/commit/a54576d6cf88793656ecf508fae4ce6c7e815072))
+* **webui:** add accessible chart labels, visible summaries, dashed dropped series, and non-color outcome cues ([#1631](https://github.com/rknightion/opnsense2otel/issues/1631)) ([4ccc008](https://github.com/rknightion/opnsense2otel/commit/4ccc0086e658ffb42c18dc6cab1dd41b8f460b9d))
+
+
+### Bug Fixes
+
+* **collector:** do not advance lastSuccess timestamp on tolerated partial fetch failures ([#1630](https://github.com/rknightion/opnsense2otel/issues/1630)) ([46db1f1](https://github.com/rknightion/opnsense2otel/commit/46db1f15757db01a38c17dc6637580aae471d214))
+* **deps:** update module github.com/prometheus/common to v0.75.0 ([#1613](https://github.com/rknightion/opnsense2otel/issues/1613)) ([4ba20a7](https://github.com/rknightion/opnsense2otel/commit/4ba20a70c33b3d42510570b0d8725c6195d12412))
+* **opnsense:** post Phase 1 connection name to IPsec search_phase2 ([#1622](https://github.com/rknightion/opnsense2otel/issues/1622)) ([7d0f813](https://github.com/rknightion/opnsense2otel/commit/7d0f813d64ba7e1089206a32f0f102ca52c4c64f))
+* **webui:** improve console status live regions, theme toggle label, and visible metadata ([#1628](https://github.com/rknightion/opnsense2otel/issues/1628)) ([a3b04f0](https://github.com/rknightion/opnsense2otel/commit/a3b04f0ccddb47834f2cd570bbddd828b4257f68))
+* **webui:** prevent overlapping console polls, add fetch timeouts, and rebuild growth table live ([#1623](https://github.com/rknightion/opnsense2otel/issues/1623)) ([f4d8cbb](https://github.com/rknightion/opnsense2otel/commit/f4d8cbbc7dbeb38addf35fc4f51aaa887afa1c83))
+
+
+### Performance
+
+* **logship:** maintain device inventory fusion indexes incrementally ([#1621](https://github.com/rknightion/opnsense2otel/issues/1621)) ([f738a18](https://github.com/rknightion/opnsense2otel/commit/f738a185ab4a933300cc9fce470e0186bc57fb8b))
+* **opnsense:** skip IPsec Phase 2 lookups when disconnected and in enrichment fallback ([#1629](https://github.com/rknightion/opnsense2otel/issues/1629)) ([a763bd7](https://github.com/rknightion/opnsense2otel/commit/a763bd76cb1983eb744fbc864682a917d8988d46))
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.64.3 ([#1611](https://github.com/rknightion/opnsense2otel/issues/1611)) ([df12280](https://github.com/rknightion/opnsense2otel/commit/df122800493e3d550183d1c5bf51d1d29fbb0ee0))
+* **deps:** update dependency rknightion/.github to v1.64.4 ([#1615](https://github.com/rknightion/opnsense2otel/issues/1615)) ([69a6982](https://github.com/rknightion/opnsense2otel/commit/69a698280457fe0520bd4bc926c458d856cfc484))
+* **deps:** update dependency rknightion/.github to v1.65.0 ([#1616](https://github.com/rknightion/opnsense2otel/issues/1616)) ([1ecb16a](https://github.com/rknightion/opnsense2otel/commit/1ecb16aebffad4de886b66e1cc45fa26f27486f8))
+* **deps:** update opnsense-docs digest to 585979b ([#1612](https://github.com/rknightion/opnsense2otel/issues/1612)) ([4c8f46e](https://github.com/rknightion/opnsense2otel/commit/4c8f46ec0e11199fd412e4b509a5b3e49acba458))
+* **deps:** update opnsense-docs digest to a150746 ([#1617](https://github.com/rknightion/opnsense2otel/issues/1617)) ([3f0a839](https://github.com/rknightion/opnsense2otel/commit/3f0a8398fa1da37be4e2b4d4041d3313ac06da0b))
+
+
+### Documentation
+
+* refresh documentation for changes since v6.0.2 ([#1626](https://github.com/rknightion/opnsense2otel/issues/1626)) ([4f180fa](https://github.com/rknightion/opnsense2otel/commit/4f180fa9271ded1bf58de8503e8b713b4278f626))
+
+
+### CI/CD
+
+* cache goreleaser and syft binaries in goreleaser-snapshot ([#1620](https://github.com/rknightion/opnsense2otel/issues/1620)) ([14a3b70](https://github.com/rknightion/opnsense2otel/commit/14a3b7031518631eb1b270447e3066bfb712c3bc))
+* pin azure/setup-helm to v4.3.3 in ci.yml ([#1627](https://github.com/rknightion/opnsense2otel/issues/1627)) ([7a91973](https://github.com/rknightion/opnsense2otel/commit/7a9197314c6125b9bce2a076bfa5fb0c28219a16))
+* share release-please concurrency group with geoip-refresh ([#1619](https://github.com/rknightion/opnsense2otel/issues/1619)) ([c1e0377](https://github.com/rknightion/opnsense2otel/commit/c1e0377dcdc03f03963c5917fb9942299484a68c))
+
 ## [6.0.2](https://github.com/rknightion/opnsense2otel/compare/v6.0.1...v6.0.2) (2026-12-23)
 
 
