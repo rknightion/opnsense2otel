@@ -505,3 +505,116 @@ func TestConsoleCreditsTheBundledGeoIPProvider(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderPage_ThemeToggleInitialLabel(t *testing.T) {
+	var buf bytes.Buffer
+	if err := renderPage(&buf, view{Data: Status{}}); err != nil {
+		t.Fatalf("renderPage: %v", err)
+	}
+	out := buf.String()
+	idx := strings.Index(out, `id="themeToggle"`)
+	if idx < 0 {
+		t.Fatal("rendered page missing #themeToggle")
+	}
+	open := strings.LastIndex(out[:idx], "<button")
+	closeIdx := strings.Index(out[idx:], ">")
+	if open < 0 || closeIdx < 0 {
+		t.Fatal("could not isolate #themeToggle tag")
+	}
+	tag := out[open : idx+closeIdx+1]
+	if !strings.Contains(tag, `aria-label="Switch to dark theme"`) {
+		t.Errorf("themeToggle initial tag = %q, want aria-label=\"Switch to dark theme\"", tag)
+	}
+}
+
+func TestRenderPage_PoliteStatusLines(t *testing.T) {
+	var buf bytes.Buffer
+	if err := renderPage(&buf, view{Data: Status{}}); err != nil {
+		t.Fatalf("renderPage: %v", err)
+	}
+	out := buf.String()
+	for _, tc := range []struct {
+		name     string
+		statusID string
+		errorID  string
+	}{
+		{"devices", "devStatus", "devError"},
+		{"ifindex", "ifxStatus", "ifxError"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sIdx := strings.Index(out, `id="`+tc.statusID+`"`)
+			if sIdx < 0 {
+				t.Fatalf("rendered page missing #%s", tc.statusID)
+			}
+			sOpen := strings.LastIndex(out[:sIdx], "<")
+			sClose := strings.Index(out[sIdx:], ">")
+			sTag := out[sOpen : sIdx+sClose+1]
+			if !strings.Contains(sTag, `role="status"`) || !strings.Contains(sTag, `aria-live="polite"`) {
+				t.Errorf("#%s tag = %q, want role=\"status\" and aria-live=\"polite\"", tc.statusID, sTag)
+			}
+			eIdx := strings.Index(out, `id="`+tc.errorID+`"`)
+			if eIdx < 0 {
+				t.Fatalf("rendered page missing #%s", tc.errorID)
+			}
+			eOpen := strings.LastIndex(out[:eIdx], "<")
+			eClose := strings.Index(out[eIdx:], ">")
+			eTag := out[eOpen : eIdx+eClose+1]
+			if !strings.Contains(eTag, `role="alert"`) {
+				t.Errorf("#%s tag = %q, want role=\"alert\"", tc.errorID, eTag)
+			}
+		})
+	}
+}
+
+func TestRenderPage_HoverValuesVisibleAsSubText(t *testing.T) {
+	var buf bytes.Buffer
+	v := view{
+		Data: Status{
+			Capture: CaptureInfo{
+				State:        "partial",
+				Partial:      true,
+				ErrorCount:   2,
+				LastErrorAgo: "7s ago",
+			},
+			Collectors: []CollectorRow{
+				{
+					Name: "gateways", Display: "Gateways", State: "ok",
+					Freshness: "15s ago", FreshnessState: "fresh", LastSuccessAgo: "19s ago",
+					HasRun: true, LastSuccess: true,
+				},
+				{
+					Name: "dhcp", Display: "DHCP", State: "failing",
+					Freshness: "3m ago", FreshnessState: "stale",
+					HasRun: true, LastSuccess: false,
+				},
+			},
+			API: APIStats{
+				AuthOK: false,
+				AuthFailures: []AuthzRow{{
+					Endpoint:  "api/core/service/search",
+					Code:      "403",
+					Collector: "services",
+					Component: "core",
+					ACLStatus: "known",
+					Privilege: "page-status-services",
+					Hint:      "Grant Status: Services in OPNsense",
+					Count:     4,
+				}},
+			},
+		},
+	}
+	if err := renderPage(&buf, v); err != nil {
+		t.Fatalf("renderPage: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		`<div class="sub" id="ovCaptureSub">2 erroring gathers, last 7s ago</div>`,
+		`<span class="sub">last clean poll 19s ago</span>`,
+		`<span class="sub">never fully succeeded</span>`,
+		`<span class="sub">Grant Status: Services in OPNsense</span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("first-paint HTML missing visible .sub text %q", want)
+		}
+	}
+}

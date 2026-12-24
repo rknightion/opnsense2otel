@@ -30,6 +30,18 @@ class Element extends EventTarget {
     this.attrs.set(name, value);
     if (name === 'class') this.className = value;
   }
+  removeAttribute(name) {
+    this.attrs.delete(name);
+    if (name === 'class') this.className = '';
+  }
+}
+
+function parseTagAttrs(tagAttrs) {
+  const attrs = new Map();
+  for (const [, name, val] of tagAttrs.matchAll(/\b([a-zA-Z0-9_-]+)="([^"]*)"/g)) {
+    attrs.set(name, val);
+  }
+  return attrs;
 }
 
 function deferred() {
@@ -38,15 +50,33 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function consoleFixture() {
-  const staticIds = [...Object.values(bodies), 'tabs', 'devReload', 'ifxReload', 'refreshNow', 'devMatch', 'staleBanner', 'devError', 'ifxError', 'devCacheAge'];
+function consoleFixture(opts = {}) {
+  const staticIds = [
+    ...Object.values(bodies),
+    'tabs', 'devReload', 'ifxReload', 'refreshNow', 'devMatch',
+    'staleBanner', 'devError', 'ifxError', 'devStatus', 'ifxStatus',
+    'devCacheAge', 'themeToggle', 'ovCapture', 'ovCaptureSub', 'apiAuthzBody', 'updatedAgo',
+  ];
   const nodes = new Map(staticIds.map((id) => [id, new Element()]));
 
-  for (const [id, tag] of [['cardGrowthHeading', 'div'], ['cardGrowthWrap', 'div'], ['cardGrowthBody', 'tbody']]) {
+  for (const [id, tag] of [
+    ['cardGrowthHeading', 'div'],
+    ['cardGrowthWrap', 'div'],
+    ['cardGrowthBody', 'tbody'],
+    ['themeToggle', 'button'],
+    ['staleBanner', 'div'],
+    ['devError', 'div'],
+    ['ifxError', 'div'],
+    ['devStatus', 'div'],
+    ['ifxStatus', 'div'],
+  ]) {
     const match = page.match(new RegExp(`<${tag}\\b([^>]*\\bid="${id}"[^>]*)>`));
     if (match) {
       const el = new Element();
       el.hidden = /\bhidden\b/.test(match[1]);
+      for (const [k, v] of parseTagAttrs(match[1])) {
+        el.setAttribute(k, v);
+      }
       nodes.set(id, el);
     }
   }
@@ -57,7 +87,9 @@ function consoleFixture() {
     return [id, input];
   }));
   const rows = (table) => nodes.get(bodies[table]).children;
+  const documentElement = new Element();
   const document = {
+    documentElement,
     getElementById: (id) => nodes.get(id) ?? null,
     querySelectorAll(selector) {
       if (selector === 'input[data-filter-table]') return [...inputs.values()];
@@ -72,8 +104,9 @@ function consoleFixture() {
 
   let names = ['amber-first', 'indigo-first'];
   let growth = [];
+  let statusOverride = null;
   const payloads = {
-    '/api/status.json': () => ({
+    '/api/status.json': () => statusOverride ? statusOverride() : ({
       Collectors: names.map((Display) => ({ Display, State: 'ok' })),
       Cardinality: { TopMetrics: names.map((Name) => ({ Name })), Growth: growth },
     }),
@@ -86,6 +119,21 @@ function consoleFixture() {
   const timeouts = new Map();
   const fetchCalls = [];
   const queuedFetches = new Map();
+  let nowMs = 1700000000000;
+  class MockDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [nowMs])); }
+    static now() { return nowMs; }
+  }
+
+  const storage = new Map();
+  if (opts.storedTheme) storage.set('opnsense-theme', opts.storedTheme);
+  const localStorage = {
+    getItem: (k) => storage.has(k) ? storage.get(k) : null,
+    setItem: (k, v) => storage.set(k, String(v)),
+  };
+
+  const win = new EventTarget();
+  win.matchMedia = (q) => ({ matches: !!opts.prefersDark && String(q).includes('dark') });
 
   function enqueueFetch(url, handler) {
     if (!queuedFetches.has(url)) queuedFetches.set(url, []);
@@ -101,7 +149,9 @@ function consoleFixture() {
   }
 
   runInNewContext(scripts.join('\n'), {
-    document, window: new EventTarget(), location: { hash: '' },
+    document, window: win, location: { hash: '' },
+    localStorage,
+    Date: MockDate,
     getComputedStyle: () => ({ flexDirection: 'row' }),
     AbortController, DOMException,
     setInterval: (fn, ms) => intervals.set(ms, fn),
@@ -117,10 +167,12 @@ function consoleFixture() {
   return {
     rows,
     node: (id) => nodes.get(id) ?? null,
+    documentElement,
     input: (table) => inputs.get(table),
     matchCount: () => nodes.get('devMatch').textContent,
     fetchCalls: (url) => url ? fetchCalls.filter((c) => c.url === url) : fetchCalls,
     activeTimeouts: () => [...timeouts.values()],
+    advanceTime(ms) { nowMs += ms; },
     fireTimeout(id) {
       const t = timeouts.get(id);
       if (!t) throw new Error(`no active timeout ${id}`);
@@ -148,6 +200,7 @@ function consoleFixture() {
       };
     },
     setGrowth(nextGrowth) { growth = nextGrowth; },
+    setStatusOverride(fn) { statusOverride = fn; },
     async refresh(button, nextNames = names) {
       names = nextNames;
       if (button) nodes.get(button).dispatchEvent(new Event('click'));
@@ -350,4 +403,175 @@ test('AC4: Growth goes empty, populated, empty across polls without a reload', a
   assert.equal(heading.hidden, true);
   assert.equal(wrap.hidden, true);
   assert.equal(body.children.length, 0);
+});
+
+test('1534 AC1: while disconnected, freshness ticks do not change #staleBanner content', async () => {
+  const ui = consoleFixture();
+  await settle();
+  const banner = ui.node('staleBanner');
+
+  const rejected = ui.holdNext('/api/status.json');
+  ui.tickPoll();
+  rejected.reject(new Error('network unreachable'));
+  await settle();
+
+  assert.equal(banner.className, 'show');
+  const firstText = banner.textContent;
+  assert.match(firstText, /network unreachable/);
+  assert.match(firstText, /last successful update/);
+  assert.doesNotMatch(firstText, /\b\d+s ago\b/, 'banner must show a fixed timestamp, not a ticking relative duration');
+
+  ui.advanceTime(5000);
+  ui.tickFreshness();
+  assert.equal(banner.textContent, firstText, 'freshness tick changed #staleBanner content');
+
+  ui.advanceTime(25000);
+  ui.tickFreshness();
+  assert.equal(banner.textContent, firstText, 'subsequent freshness tick changed #staleBanner content');
+  assert.equal(ui.node('updatedAgo').textContent, '30s ago');
+});
+
+test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="alert", and polite status lines update', async () => {
+  const ui = consoleFixture();
+  await settle();
+
+  const devStatus = ui.node('devStatus');
+  const ifxStatus = ui.node('ifxStatus');
+  const devError = ui.node('devError');
+  const ifxError = ui.node('ifxError');
+  assert.equal(devStatus.getAttribute('role'), 'status');
+  assert.equal(devStatus.getAttribute('aria-live'), 'polite');
+  assert.equal(ifxStatus.getAttribute('role'), 'status');
+  assert.equal(ifxStatus.getAttribute('aria-live'), 'polite');
+
+  // NetFlow 404 renders role="status" notice.
+  const notEnabled = ui.holdNext('/api/ifindex.json');
+  ui.node('ifxReload').dispatchEvent(new Event('click'));
+  assert.ok(ifxStatus.textContent.length > 0, 'ifxStatus should announce loading');
+  notEnabled.resolveStatus(404);
+  await settle();
+  assert.equal(ifxError.hidden, false);
+  assert.equal(ifxError.getAttribute('role'), 'status');
+  assert.match(ifxError.textContent, /NetFlow is not enabled/);
+
+  // Real ifIndex failure restores role="alert".
+  const ifxFail = ui.holdNext('/api/ifindex.json');
+  ui.node('ifxReload').dispatchEvent(new Event('click'));
+  ifxFail.reject(new Error('gateway timeout'));
+  await settle();
+  assert.equal(ifxError.hidden, false);
+  assert.equal(ifxError.getAttribute('role'), 'alert');
+  assert.match(ifxError.textContent, /Could not load ifIndex map/);
+
+  // Disagreements callout is also a real alert, then healthy load clears it and updates ifxStatus.
+  const ifxDisagree = ui.holdNext('/api/ifindex.json');
+  ui.node('ifxReload').dispatchEvent(new Event('click'));
+  ifxDisagree.resolveOk({ Entries: 1, Disagreements: 1, Rows: [{ Index: 1, Device: 'igb0', Name: 'wan', Disagrees: true, Stated: 2 }] });
+  await settle();
+  assert.equal(ifxError.hidden, false);
+  assert.equal(ifxError.getAttribute('role'), 'alert');
+
+  const ifxOk = ui.holdNext('/api/ifindex.json');
+  ui.node('ifxReload').dispatchEvent(new Event('click'));
+  ifxOk.resolveOk({ Entries: 2, Disagreements: 0, Rows: [{ Index: 1, Name: 'wan' }, { Index: 2, Name: 'lan' }] });
+  await settle();
+  assert.equal(ifxError.hidden, true);
+  assert.match(ifxStatus.textContent, /2 ifIndex/);
+
+  // Devices error keeps role="alert", healthy load updates devStatus.
+  const devFail = ui.holdNext('/api/devices.json');
+  ui.node('devReload').dispatchEvent(new Event('click'));
+  assert.ok(devStatus.textContent.length > 0, 'devStatus should announce loading');
+  devFail.resolveOk({ Error: 'firewall unreachable' });
+  await settle();
+  assert.equal(devError.hidden, false);
+  assert.equal(devError.getAttribute('role'), 'alert');
+
+  const devOk = ui.holdNext('/api/devices.json');
+  ui.node('devReload').dispatchEvent(new Event('click'));
+  devOk.resolveOk({ Report: { Devices: [{ Hostname: 'alpha' }, { Hostname: 'beta' }] } });
+  await settle();
+  assert.equal(devError.hidden, true);
+  assert.match(devStatus.textContent, /2 devices/);
+});
+
+test('1534 AC3: theme toggle aria-label names target theme on load and click', async () => {
+  const lightUI = consoleFixture();
+  await settle();
+  const toggle = lightUI.node('themeToggle');
+  assert.equal(toggle.getAttribute('aria-label'), 'Switch to dark theme');
+  toggle.dispatchEvent(new Event('click'));
+  assert.equal(lightUI.documentElement.getAttribute('data-theme'), 'dark');
+  assert.equal(toggle.getAttribute('aria-label'), 'Switch to light theme');
+  toggle.dispatchEvent(new Event('click'));
+  assert.equal(lightUI.documentElement.getAttribute('data-theme'), 'light');
+  assert.equal(toggle.getAttribute('aria-label'), 'Switch to dark theme');
+
+  const storedDarkUI = consoleFixture({ storedTheme: 'dark' });
+  await settle();
+  assert.equal(storedDarkUI.node('themeToggle').getAttribute('aria-label'), 'Switch to light theme');
+  storedDarkUI.node('themeToggle').dispatchEvent(new Event('click'));
+  assert.equal(storedDarkUI.documentElement.getAttribute('data-theme'), 'light');
+  assert.equal(storedDarkUI.node('themeToggle').getAttribute('aria-label'), 'Switch to dark theme');
+
+  const osDarkUI = consoleFixture({ prefersDark: true });
+  await settle();
+  assert.equal(osDarkUI.node('themeToggle').getAttribute('aria-label'), 'Switch to light theme');
+  osDarkUI.node('themeToggle').dispatchEvent(new Event('click'));
+  assert.equal(osDarkUI.documentElement.getAttribute('data-theme'), 'light');
+  assert.equal(osDarkUI.node('themeToggle').getAttribute('aria-label'), 'Switch to dark theme');
+});
+
+test('1534 AC4: capture error age, collector last-success age, and permission hint render as .sub after poll', async () => {
+  const ui = consoleFixture();
+  await settle();
+
+  ui.setStatusOverride(() => ({
+    Capture: { State: 'partial', ErrorCount: 3, LastErrorAgo: '12s ago' },
+    Collectors: [
+      {
+        Name: 'gateways', Display: 'Gateways', State: 'ok',
+        Freshness: '10s ago', FreshnessState: 'fresh', LastSuccessAgo: '14s ago',
+        HasRun: true, LastSuccess: true,
+      },
+      {
+        Name: 'pf', Display: 'PF', State: 'failing',
+        Freshness: '4m ago', FreshnessState: 'stale',
+        HasRun: true, LastSuccess: false,
+      },
+    ],
+    API: {
+      AuthOK: false,
+      Requests: 50,
+      AvgMs: 12.5,
+      AuthFailures: [{
+        Endpoint: 'api/core/service/search',
+        Code: '403',
+        Collector: 'services',
+        Component: 'core',
+        ACLStatus: 'known',
+        Privilege: 'page-status-services',
+        Hint: 'Grant Status: Services in OPNsense',
+        Count: 2,
+      }],
+    },
+  }));
+  await ui.refresh(null);
+
+  const captureSub = ui.node('ovCaptureSub');
+  assert.match(captureSub.textContent, /3 erroring gathers/);
+  assert.match(captureSub.textContent, /12s ago/);
+
+  const collRows = ui.rows('collTable');
+  const okSub = collRows[0].cells[4].children.find((c) => c.classList.contains('sub'));
+  assert.ok(okSub, 'collector row missing .sub element for last clean poll age');
+  assert.equal(okSub.textContent, 'last clean poll 14s ago');
+  const failSub = collRows[1].cells[4].children.find((c) => c.classList.contains('sub'));
+  assert.ok(failSub, 'failing collector row missing .sub element');
+  assert.equal(failSub.textContent, 'never fully succeeded');
+
+  const authzRows = ui.node('apiAuthzBody').children;
+  const hintSub = authzRows[0].cells[4].children.find((c) => c.classList.contains('sub'));
+  assert.ok(hintSub, 'permission failure row missing .sub element for hint');
+  assert.equal(hintSub.textContent, 'Grant Status: Services in OPNsense');
 });
