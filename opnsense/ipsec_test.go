@@ -3,6 +3,7 @@ package opnsense
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"testing"
 )
 
@@ -256,6 +257,109 @@ func TestFetchIPsecPhase1_Phase2LookupByConnectionName(t *testing.T) {
 	}
 	if swan.Phase2[0].Name != "swanctl-child" || swan.Phase2[0].Phase2desc != "Swanctl Child" {
 		t.Errorf("UUID phase2 mismatch: %+v", swan.Phase2[0])
+	}
+}
+
+// #1535: FetchIPsecPhase1 must skip the Phase 2 POST for rows with
+// connected=false, keep Phase2 as a non-nil empty slice, and preserve row order.
+func TestFetchIPsecPhase1_SkipsPhase2WhenDisconnected(t *testing.T) {
+	server, mux, client := newTestClientWithMux(t)
+	defer server.Close()
+
+	mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"rows":[
+			{"phase1desc":"Connected One","connected":true,"ikeid":"1","name":"con1","install-time":"120","bytes-in":10,"bytes-out":20,"packets-in":1,"packets-out":2},
+			{"phase1desc":"Disconnected Two","connected":false,"ikeid":"2","name":"con2","install-time":"0","bytes-in":0,"bytes-out":0,"packets-in":0,"packets-out":0},
+			{"phase1desc":"Connected Three","connected":true,"ikeid":"3","name":"con3","install-time":"240","bytes-in":30,"bytes-out":40,"packets-in":3,"packets-out":4}
+		],"rowCount":3,"total":3,"current":1}`))
+	})
+
+	var postedIDs []string
+	mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID string `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatalf("decode search_phase2 body: %v", err)
+		}
+		postedIDs = append(postedIDs, req.ID)
+		w.Write([]byte(`{"rows":[{"phase2desc":"Child","name":"child-` + req.ID + `","install-time":"60","rekey-time":"3000","life-time":"3600","bytes-in":"50","bytes-out":"60","packets-in":"5","packets-out":"6","state":"INSTALLED"}]}`))
+	})
+
+	data, err := client.FetchIPsecPhase1()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	wantPosted := []string{"con1", "con3"}
+	if !slices.Equal(postedIDs, wantPosted) {
+		t.Errorf("search_phase2 POST ids = %v, want %v (disconnected row must not be POSTed)", postedIDs, wantPosted)
+	}
+
+	if len(data.Rows) != 3 {
+		t.Fatalf("expected 3 rows, got %d", len(data.Rows))
+	}
+	wantNames := []string{"con1", "con2", "con3"}
+	gotNames := []string{data.Rows[0].Name, data.Rows[1].Name, data.Rows[2].Name}
+	if !slices.Equal(gotNames, wantNames) {
+		t.Errorf("row order = %v, want %v", gotNames, wantNames)
+	}
+
+	if len(data.Rows[0].Phase2) != 1 || data.Rows[0].Phase2[0].Name != "child-con1" {
+		t.Errorf("row 0 phase2 mismatch: %+v", data.Rows[0].Phase2)
+	}
+	if data.Rows[1].Phase2 == nil || len(data.Rows[1].Phase2) != 0 {
+		t.Errorf("disconnected row Phase2 = %#v, want non-nil empty slice", data.Rows[1].Phase2)
+	}
+	if len(data.Rows[2].Phase2) != 1 || data.Rows[2].Phase2[0].Name != "child-con3" {
+		t.Errorf("row 2 phase2 mismatch: %+v", data.Rows[2].Phase2)
+	}
+}
+
+// #1535 (AC4): A Phase 2 error on one connected row must not abort the fetch
+// or drop any rows.
+func TestFetchIPsecPhase1_Phase2ErrorStillReturnsAllRows(t *testing.T) {
+	server, mux, client := newTestClientWithMux(t)
+	defer server.Close()
+
+	mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"rows":[
+			{"phase1desc":"First","connected":true,"ikeid":"1","name":"con1","install-time":"120","bytes-in":10,"bytes-out":20,"packets-in":1,"packets-out":2},
+			{"phase1desc":"Failing Phase2","connected":true,"ikeid":"2","name":"con2","install-time":"180","bytes-in":15,"bytes-out":25,"packets-in":2,"packets-out":3},
+			{"phase1desc":"Third","connected":true,"ikeid":"3","name":"con3","install-time":"240","bytes-in":30,"bytes-out":40,"packets-in":3,"packets-out":4}
+		],"rowCount":3,"total":3,"current":1}`))
+	})
+
+	mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID string `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatalf("decode search_phase2 body: %v", err)
+		}
+		if req.ID == "con2" {
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte("phase2 error"))
+			return
+		}
+		w.Write([]byte(`{"rows":[{"phase2desc":"Child","name":"child-` + req.ID + `","install-time":"60","rekey-time":"3000","life-time":"3600","bytes-in":"50","bytes-out":"60","packets-in":"5","packets-out":"6","state":"INSTALLED"}]}`))
+	})
+
+	data, err := client.FetchIPsecPhase1()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(data.Rows) != 3 {
+		t.Fatalf("expected all 3 rows returned despite phase2 error, got %d", len(data.Rows))
+	}
+	if len(data.Rows[0].Phase2) != 1 || data.Rows[0].Phase2[0].Name != "child-con1" {
+		t.Errorf("row 0 phase2 mismatch: %+v", data.Rows[0].Phase2)
+	}
+	if data.Rows[1].Phase2 == nil || len(data.Rows[1].Phase2) != 0 {
+		t.Errorf("errored row Phase2 = %#v, want non-nil empty slice", data.Rows[1].Phase2)
+	}
+	if len(data.Rows[2].Phase2) != 1 || data.Rows[2].Phase2[0].Name != "child-con3" {
+		t.Errorf("row 2 phase2 mismatch: %+v", data.Rows[2].Phase2)
 	}
 }
 

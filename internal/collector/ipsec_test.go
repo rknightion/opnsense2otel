@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -970,5 +971,90 @@ func TestIPsecCollector_Update_LegacyAndUUIDPhase2(t *testing.T) {
 		if !seen["con1"] || !seen[uuidConn] {
 			t.Errorf("%s: expected both con1 and UUID series, got %v", family, seen)
 		}
+	}
+}
+
+// #1535 (AC1): With mixed connected/disconnected Phase 1 rows, the collector
+// must only POST search_phase2 for connected rows, while preserving tunnel
+// order and all Phase 1 and Phase 2 metrics.
+func TestIPsecCollector_Update_MixedConnectedSkipsDisconnectedPhase2(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"rows":[
+			{"phase1desc":"Tunnel A","connected":true,"ikeid":"1","name":"con-up-1","install-time":"120","bytes-in":100,"bytes-out":200,"packets-in":1,"packets-out":2},
+			{"phase1desc":"Tunnel B","connected":false,"ikeid":"2","name":"con-down","install-time":"0","bytes-in":0,"bytes-out":0,"packets-in":0,"packets-out":0},
+			{"phase1desc":"Tunnel C","connected":true,"ikeid":"3","name":"con-up-2","install-time":"240","bytes-in":300,"bytes-out":400,"packets-in":3,"packets-out":4}
+		],"rowCount":3,"total":3,"current":1}`))
+	})
+
+	var postedIDs []string
+	mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID string `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatalf("decode search_phase2 request body: %v", err)
+		}
+		postedIDs = append(postedIDs, req.ID)
+		if req.ID == "con-down" {
+			w.Write([]byte(`{"rows":[]}`))
+			return
+		}
+		w.Write([]byte(`{"rows":[{"phase2desc":"Child","name":"child-` + req.ID + `","install-time":"60","rekey-time":"3000","life-time":"3600","bytes-in":"50","bytes-out":"60","packets-in":"5","packets-out":"6","state":"INSTALLED"}]}`))
+	})
+	mux.HandleFunc("/api/ipsec/service/status", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status":"running"}`))
+	})
+
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client := newCollectorTestClient(t, server)
+
+	c := &ipsecCollector{subsystem: IPsecSubsystem}
+	c.Register(namespace, "test", promslog.NewNopLogger())
+
+	metrics := collectMetrics(t, c, client)
+
+	wantPosted := []string{"con-up-1", "con-up-2"}
+	if !slices.Equal(postedIDs, wantPosted) {
+		t.Errorf("search_phase2 POST ids = %v, want %v", postedIDs, wantPosted)
+	}
+
+	// 3 phase1 rows * 6 metrics + 2 connected phase2 rows * 8 metrics + 1 serviceRunning = 35
+	if got := len(metrics); got != 35 {
+		t.Errorf("expected 35 metrics, got %d", got)
+	}
+
+	var phase1Order []string
+	for _, m := range metricsByDesc(metrics, "opnsense_ipsec_phase1_status") {
+		labels := getMetricLabels(m)
+		phase1Order = append(phase1Order, labels["name"])
+		switch labels["name"] {
+		case "con-up-1", "con-up-2":
+			if v := getMetricValue(m); v != 1 {
+				t.Errorf("phase1_status(%s) = %v, want 1", labels["name"], v)
+			}
+		case "con-down":
+			if v := getMetricValue(m); v != 0 {
+				t.Errorf("phase1_status(con-down) = %v, want 0", v)
+			}
+		default:
+			t.Errorf("unexpected phase1 name %q", labels["name"])
+		}
+	}
+	wantOrder := []string{"con-up-1", "con-down", "con-up-2"}
+	if !slices.Equal(phase1Order, wantOrder) {
+		t.Errorf("phase1_status metric order = %v, want %v", phase1Order, wantOrder)
+	}
+
+	var phase2Parents []string
+	for _, m := range metricsByDesc(metrics, "opnsense_ipsec_phase2_established") {
+		phase2Parents = append(phase2Parents, getMetricLabels(m)["phase1_name"])
+		if v := getMetricValue(m); v != 1 {
+			t.Errorf("phase2_established = %v, want 1", v)
+		}
+	}
+	if !slices.Equal(phase2Parents, wantPosted) {
+		t.Errorf("phase2 parents = %v, want %v", phase2Parents, wantPosted)
 	}
 }
