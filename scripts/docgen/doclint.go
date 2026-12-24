@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/rknightion/opnsense2otel/v6/internal/options"
 )
 
 // doclint validates that every CLI-flag-shaped and exporter-env-var-shaped
@@ -32,21 +34,6 @@ var flagTokenRe = regexp.MustCompile(`--([a-z][a-z0-9-]*\.[A-Za-z0-9.-]+)`)
 // tokens go in doclint_allow.txt.
 var envTokenRe = regexp.MustCompile(`\b(OPN[A-Z0-9]*(?:_[A-Z0-9]+)+|OPS_API_(?:KEY|SECRET)_FILE|PYROSCOPE_AUTH_(?:USER|PASSWORD)_FILE)\b`)
 
-// fileSecretEnvVars are env vars read via os.LookupEnv in internal/options
-// (not part of the kingpin model).
-var fileSecretEnvVars = []string{
-	"OPN2OTEL_OPS_API_KEY_FILE", "OPN2OTEL_OPS_API_SECRET_FILE",
-	"OPN2OTEL_PYROSCOPE_AUTH_USER_FILE", "OPN2OTEL_PYROSCOPE_AUTH_PASSWORD_FILE",
-	"OPS_API_KEY_FILE", "OPS_API_SECRET_FILE",
-	"PYROSCOPE_AUTH_USER_FILE", "PYROSCOPE_AUTH_PASSWORD_FILE",
-	"OPN2OTEL_OTLP_GRAFANA_CLOUD_INSTANCE_ID_FILE",
-	"OPN2OTEL_OTLP_GRAFANA_CLOUD_TOKEN_FILE",
-	"OPN2OTEL_OTLP_HEADERS_FILE",
-	"OPN2OTEL_LOGS_ZENARMOR_AUTH_PASSWORD_FILE",
-	"OPN2OTEL_ANNOTATIONS_TOKEN_FILE",
-	"OPN2OTEL_GEOIP_DOWNLOAD_LICENSE_KEY_FILE",
-}
-
 var metricTokenRe = regexp.MustCompile(`\bopnsense_[a-z0-9_]+\b`)
 var generatedBeginRe = regexp.MustCompile(`<!-- docgen:begin:([^ ]+) -->`)
 
@@ -60,7 +47,7 @@ func knownTokens(flags []FlagDoc) knownSet {
 			k.envs[f.Envar] = true
 		}
 	}
-	for _, e := range fileSecretEnvVars {
+	for _, e := range options.FileSecretEnvVars {
 		k.envs[e] = true
 	}
 	return k

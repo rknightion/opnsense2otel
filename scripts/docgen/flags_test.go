@@ -86,3 +86,25 @@ func TestCollectorFlagInfo(t *testing.T) {
 		}
 	}
 }
+
+func TestRequiredFlagsMarkedInDocModel(t *testing.T) {
+	byName := map[string]FlagDoc{}
+	for _, f := range collectAllFlags() {
+		byName[f.Name] = f
+	}
+	for name := range requiredFlags {
+		fd, ok := byName[name]
+		if !ok {
+			t.Errorf("requiredFlags entry %q not found in collectAllFlags()", name)
+			continue
+		}
+		if !fd.Required {
+			t.Errorf("flag %q should be marked Required=true in docgen model", name)
+		}
+	}
+	for _, must := range []string{"opnsense.protocol", "opnsense.address"} {
+		if !byName[must].Required {
+			t.Errorf("flag %q must remain marked Required=true", must)
+		}
+	}
+}

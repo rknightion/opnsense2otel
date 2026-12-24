@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -479,6 +480,147 @@ func TestRunConfigCheck(t *testing.T) {
 		// whether the firewall is reachable.
 		if !strings.Contains(printed, "/-/ready") {
 			t.Errorf("output does not say which checks are excluded:\n%s", printed)
+		}
+	})
+
+	t.Run("unknown OPN2OTEL_* vars warn on stderr, exit 0, and never print values", func(t *testing.T) {
+		var out, errOut bytes.Buffer
+		cfg := &startupConfig{UnknownEnvVars: []string{"OPN2OTEL_ALPHA_TYPO", "OPN2OTEL_ZETA_TYPO"}}
+		if code := runConfigCheck(cfg, nil, &out, &errOut); code != 0 {
+			t.Fatalf("exit code = %d, want 0 (stderr: %s)", code, errOut.String())
+		}
+		if !strings.Contains(out.String(), "config check OK") {
+			t.Errorf("stdout missing OK line:\n%s", out.String())
+		}
+		for _, want := range []string{"warning:", "OPN2OTEL_ALPHA_TYPO", "OPN2OTEL_ZETA_TYPO"} {
+			if !strings.Contains(errOut.String(), want) {
+				t.Errorf("stderr missing %q; got:\n%s", want, errOut.String())
+			}
+		}
+	})
+}
+
+func TestLogUnknownEnvVars(t *testing.T) {
+	t.Run("empty emits nothing", func(t *testing.T) {
+		var buf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&buf, nil))
+		logUnknownEnvVars(nil, logger)
+		if buf.Len() != 0 {
+			t.Fatalf("expected no log output, got %q", buf.String())
+		}
+	})
+
+	t.Run("multiple unknown vars emit one warning naming all of them", func(t *testing.T) {
+		var buf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&buf, nil))
+		logUnknownEnvVars([]string{"OPN2OTEL_ALPHA_TYPO", "OPN2OTEL_ZETA_TYPO"}, logger)
+
+		out := buf.String()
+		lines := strings.Split(strings.TrimSpace(out), "\n")
+		if len(lines) != 1 {
+			t.Fatalf("expected 1 warning line, got %d:\n%s", len(lines), out)
+		}
+		for _, want := range []string{"level=WARN", "OPN2OTEL_ALPHA_TYPO", "OPN2OTEL_ZETA_TYPO"} {
+			if !strings.Contains(lines[0], want) {
+				t.Errorf("warning line %q missing %q", lines[0], want)
+			}
+		}
+	})
+}
+
+const mainStartupHelperEnv = "TEST_OPN2OTEL_MAIN_HELPER"
+
+func TestMainStartupHelper(t *testing.T) {
+	mode := os.Getenv(mainStartupHelperEnv)
+	if mode == "" {
+		return
+	}
+	switch mode {
+	case "config-check-unknown":
+		os.Args = []string{"opnsense2otel", "--config.check"}
+	case "normal-start-missing":
+		os.Args = []string{"opnsense2otel"}
+	default:
+		t.Fatalf("unknown helper mode %q", mode)
+	}
+	main()
+}
+
+func cleanOPNEnv(extra ...string) []string {
+	var env []string
+	for _, entry := range os.Environ() {
+		name, _, _ := strings.Cut(entry, "=")
+		if strings.HasPrefix(name, "OPN2OTEL_") {
+			continue
+		}
+		switch name {
+		case "OPS_API_KEY_FILE", "OPS_API_SECRET_FILE", "PYROSCOPE_AUTH_USER_FILE", "PYROSCOPE_AUTH_PASSWORD_FILE":
+			continue
+		}
+		env = append(env, entry)
+	}
+	return append(env, extra...)
+}
+
+func TestMainStartup_ConfigCheckUnknownEnvAndMissingOPNsense(t *testing.T) {
+	t.Run("config.check with valid config and unknown OPN2OTEL_* exits 0 without printing value", func(t *testing.T) {
+		const sentinel = "super-secret-typo-value"
+		cmd := exec.Command(os.Args[0], "-test.run=^TestMainStartupHelper$")
+		cmd.Env = cleanOPNEnv(
+			mainStartupHelperEnv+"=config-check-unknown",
+			"OPN2OTEL_OPS_PROTOCOL=https",
+			"OPN2OTEL_OPS_API=fw.example.invalid",
+			"OPN2OTEL_OPS_API_KEY=test-key",
+			"OPN2OTEL_OPS_API_SECRET=test-secret",
+			"OPN2OTEL_BOGUS_TEST_VAR="+sentinel,
+			"OPN2OTEL_BOGUS_EMPTY_VAR=",
+		)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("expected exit 0, got %v\n%s", err, out)
+		}
+		text := string(out)
+		if strings.Contains(text, sentinel) {
+			t.Fatalf("output leaked unknown env value %q:\n%s", sentinel, text)
+		}
+		for _, want := range []string{"config check OK", "OPN2OTEL_BOGUS_TEST_VAR", "OPN2OTEL_BOGUS_EMPTY_VAR"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("output missing %q:\n%s", want, text)
+			}
+		}
+	})
+
+	t.Run("normal start logs one warning and names all four missing opnsense settings", func(t *testing.T) {
+		const sentinel = "normal-start-secret-val"
+		cmd := exec.Command(os.Args[0], "-test.run=^TestMainStartupHelper$")
+		cmd.Env = cleanOPNEnv(
+			mainStartupHelperEnv+"=normal-start-missing",
+			"OPN2OTEL_TYPO_ONE="+sentinel,
+			"OPN2OTEL_TYPO_TWO=",
+		)
+		out, err := cmd.CombinedOutput()
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
+			t.Fatalf("expected exit 1, got err=%v\n%s", err, out)
+		}
+		text := string(out)
+		if strings.Contains(text, sentinel) {
+			t.Fatalf("output leaked unknown env value %q:\n%s", sentinel, text)
+		}
+		if got := strings.Count(text, "level=WARN"); got != 1 {
+			t.Errorf("expected 1 WARN log line, got %d:\n%s", got, text)
+		}
+		for _, want := range []string{
+			"OPN2OTEL_TYPO_ONE",
+			"OPN2OTEL_TYPO_TWO",
+			"--opnsense.protocol", "OPN2OTEL_OPS_PROTOCOL",
+			"--opnsense.address", "OPN2OTEL_OPS_API",
+			"--opnsense.api-key", "OPN2OTEL_OPS_API_KEY",
+			"--opnsense.api-secret", "OPN2OTEL_OPS_API_SECRET",
+		} {
+			if !strings.Contains(text, want) {
+				t.Errorf("output missing %q:\n%s", want, text)
+			}
 		}
 	})
 }

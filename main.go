@@ -352,6 +352,9 @@ type startupConfig struct {
 	// fail-open: a missing or unreadable database leaves the geo attributes absent
 	// rather than failing the start.
 	GeoIP options.GeoIPConfig
+	// UnknownEnvVars holds sorted OPN2OTEL_* variable names from the process
+	// environment that match no registered flag or supported *_FILE secret var.
+	UnknownEnvVars []string
 }
 
 // resolveOptions parses nothing and starts nothing: it reads the already-parsed
@@ -378,6 +381,7 @@ func resolveOptions() (*startupConfig, []error) {
 	cfg := &startupConfig{
 		CacheTTLs:      options.CacheTTLs(),
 		AbsentCacheTTL: options.AbsentCacheTTL(),
+		UnknownEnvVars: options.UnknownProcessEnvVars(),
 	}
 	// --exporter.enable-all-available (#517) turns on every opt-in collector
 	// switch the operator has not set themselves; ApplyEnableAllAvailable is a
@@ -386,7 +390,14 @@ func resolveOptions() (*startupConfig, []error) {
 
 	opns, err := options.OPNSense()
 	if err != nil {
-		errs = append(errs, fmt.Errorf("opnsense connection (--opnsense.*): %w", err))
+		var multi interface{ Unwrap() []error }
+		if errors.As(err, &multi) {
+			for _, sub := range multi.Unwrap() {
+				errs = append(errs, fmt.Errorf("opnsense connection (--opnsense.*): %w", sub))
+			}
+		} else {
+			errs = append(errs, fmt.Errorf("opnsense connection (--opnsense.*): %w", err))
+		}
 	}
 	cfg.OPNsense = opns
 
@@ -535,11 +546,23 @@ func resolveOptions() (*startupConfig, []error) {
 	return cfg, errs
 }
 
+func logUnknownEnvVars(vars []string, logger *slog.Logger) {
+	if len(vars) == 0 {
+		return
+	}
+	logger.Warn("unknown OPN2OTEL_* environment variables will be ignored",
+		"vars", strings.Join(vars, ","))
+}
+
 // runConfigCheck is the --config.check path: report the outcome and return the
 // process exit code. It never starts anything — everything it knows came from
 // resolveOptions, which does no I/O beyond reading the files the configuration
 // names.
 func runConfigCheck(cfg *startupConfig, errs []error, stdout, stderr io.Writer) int {
+	if cfg != nil && len(cfg.UnknownEnvVars) > 0 {
+		fmt.Fprintf(stderr, "warning: unknown OPN2OTEL_* environment variable(s) (ignored): %s\n",
+			strings.Join(cfg.UnknownEnvVars, ", "))
+	}
 	if len(errs) > 0 {
 		fmt.Fprintf(stderr, "config check FAILED: %d problem(s)\n", len(errs))
 		for _, err := range errs {
@@ -724,6 +747,7 @@ func main() {
 	}
 
 	logger.Info("starting opnsense2otel", "version", version)
+	logUnknownEnvVars(cfg.UnknownEnvVars, logger)
 
 	if len(cfgErrs) > 0 {
 		for _, cErr := range cfgErrs {
