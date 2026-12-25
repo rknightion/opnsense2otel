@@ -361,6 +361,7 @@ test('AC2: rejected or aborted poll puts error in #staleBanner and next successf
   await ui.refresh(null);
   assert.equal(banner.className, '');
   assert.equal(banner.textContent, '');
+  assert.equal(ui.activeTimeouts().length, 0, 'poll timeout timer should be cleared after final successful poll settles');
 });
 
 for (const [buttonId, url, isDevices] of [
@@ -411,6 +412,22 @@ for (const [buttonId, url, isDevices] of [
       softErr.resolveOk({ Error: 'firewall unreachable' });
       await settle();
       assert.equal(btn.disabled, false, 'devReload must re-enable after envelope Error');
+
+      // Firing the ~25s devices timeout aborts the request, clears #devStatus,
+      // surfaces the timeout error, and re-enables #devReload.
+      const timedOut = ui.holdNext(url);
+      btn.dispatchEvent(new Event('click'));
+      assert.equal(btn.disabled, true);
+      const timeouts = ui.activeTimeouts();
+      assert.equal(timeouts.length, 1, 'devices reload should arm a timeout timer');
+      assert.ok(timeouts[0].ms > 20000 && timeouts[0].ms <= 35000, `devices timeout ${timeouts[0].ms}ms must exceed server 20s`);
+      ui.fireTimeout(timeouts[0].id);
+      await settle();
+      assert.equal(timedOut.signal().aborted, true, 'AbortController signal was not aborted on devices timeout');
+      assert.equal(btn.disabled, false, 'devReload must re-enable after 25s timeout');
+      assert.equal(ui.node('devStatus').textContent, '', 'devStatus must clear after 25s timeout');
+      assert.equal(ui.node('devError').hidden, false);
+      assert.match(ui.node('devError').textContent, /timed out/i);
     }
   });
 }
@@ -464,6 +481,7 @@ test('1534 AC1: while disconnected, freshness ticks do not change #staleBanner c
 
   assert.equal(banner.className, 'show');
   const firstText = banner.textContent;
+  const firstSpan = banner.children[1];
   assert.match(firstText, /network unreachable/);
   assert.match(firstText, /last successful update/);
   assert.doesNotMatch(firstText, /\b\d+s ago\b/, 'banner must show a fixed timestamp, not a ticking relative duration');
@@ -476,6 +494,40 @@ test('1534 AC1: while disconnected, freshness ticks do not change #staleBanner c
   ui.tickFreshness();
   assert.equal(banner.textContent, firstText, 'subsequent freshness tick changed #staleBanner content');
   assert.equal(ui.node('updatedAgo').textContent, '30s ago');
+
+  // Repeating the same error while disconnected is a no-op (keeps existing DOM node).
+  const sameErr = ui.holdNext('/api/status.json');
+  ui.tickPoll();
+  sameErr.reject(new Error('network unreachable'));
+  await settle();
+  assert.equal(banner.textContent, firstText, 'same-error poll should keep #staleBanner text unchanged');
+  assert.equal(banner.children[1], firstSpan, 'same-error poll should not rebuild #staleBanner DOM');
+
+  // A different error while disconnected updates #staleBanner with the new error.
+  const diffErr = ui.holdNext('/api/status.json');
+  ui.tickPoll();
+  diffErr.reject(new Error('gateway timeout'));
+  await settle();
+  assert.equal(banner.className, 'show');
+  assert.match(banner.textContent, /gateway timeout/);
+  assert.match(banner.textContent, /last successful update/);
+  assert.notEqual(banner.children[1], firstSpan, 'different-error poll should update #staleBanner');
+
+  // Recovery clears banner and records a newer lastOkMs; a later disconnect shows the updated timestamp.
+  ui.advanceTime(65000);
+  await ui.refresh(null);
+  assert.equal(banner.className, '');
+  assert.equal(banner.textContent, '');
+
+  const laterErr = ui.holdNext('/api/status.json');
+  ui.tickPoll();
+  laterErr.reject(new Error('network unreachable'));
+  await settle();
+  assert.equal(banner.className, 'show');
+  assert.match(banner.textContent, /network unreachable/);
+  const initialTs = firstText.split('last successful update ')[1];
+  const laterTs = banner.textContent.split('last successful update ')[1];
+  assert.ok(laterTs && laterTs !== initialTs, `expected updated timestamp after recovery, got ${JSON.stringify(laterTs)} vs ${JSON.stringify(initialTs)}`);
 });
 
 test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="alert", and polite status lines update', async () => {
@@ -491,7 +543,7 @@ test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="aler
   assert.equal(ifxStatus.getAttribute('role'), 'status');
   assert.equal(ifxStatus.getAttribute('aria-live'), 'polite');
 
-  // NetFlow 404 renders role="status" notice.
+  // NetFlow 404 renders role="status" notice, clears #ifxStatus, and re-enables #ifxReload.
   const notEnabled = ui.holdNext('/api/ifindex.json');
   ui.node('ifxReload').dispatchEvent(new Event('click'));
   assert.ok(ifxStatus.textContent.length > 0, 'ifxStatus should announce loading');
@@ -500,15 +552,20 @@ test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="aler
   assert.equal(ifxError.hidden, false);
   assert.equal(ifxError.getAttribute('role'), 'status');
   assert.match(ifxError.textContent, /NetFlow is not enabled/);
+  assert.equal(ifxStatus.textContent, '', 'ifxStatus should clear on 404');
+  assert.equal(ui.node('ifxReload').disabled, false, 'ifxReload should re-enable on 404');
 
-  // Real ifIndex failure restores role="alert".
+  // Real ifIndex failure restores role="alert", clears #ifxStatus, and re-enables #ifxReload.
   const ifxFail = ui.holdNext('/api/ifindex.json');
   ui.node('ifxReload').dispatchEvent(new Event('click'));
+  assert.ok(ifxStatus.textContent.length > 0, 'ifxStatus should announce loading');
   ifxFail.reject(new Error('gateway timeout'));
   await settle();
   assert.equal(ifxError.hidden, false);
   assert.equal(ifxError.getAttribute('role'), 'alert');
   assert.match(ifxError.textContent, /Could not load ifIndex map/);
+  assert.equal(ifxStatus.textContent, '', 'ifxStatus should clear on failure');
+  assert.equal(ui.node('ifxReload').disabled, false, 'ifxReload should re-enable on failure');
 
   // Disagreements callout is also a real alert, then healthy load clears it and updates ifxStatus.
   const ifxDisagree = ui.holdNext('/api/ifindex.json');
@@ -525,7 +582,8 @@ test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="aler
   assert.equal(ifxError.hidden, true);
   assert.match(ifxStatus.textContent, /2 ifIndex/);
 
-  // Devices error keeps role="alert", healthy load updates devStatus.
+  // Devices envelope error and fetch rejection keep role="alert", clear #devStatus,
+  // and re-enable #devReload; healthy load updates #devStatus.
   const devFail = ui.holdNext('/api/devices.json');
   ui.node('devReload').dispatchEvent(new Event('click'));
   assert.ok(devStatus.textContent.length > 0, 'devStatus should announce loading');
@@ -533,6 +591,19 @@ test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="aler
   await settle();
   assert.equal(devError.hidden, false);
   assert.equal(devError.getAttribute('role'), 'alert');
+  assert.equal(devStatus.textContent, '', 'devStatus should clear on envelope error');
+  assert.equal(ui.node('devReload').disabled, false, 'devReload should re-enable on envelope error');
+
+  const devReject = ui.holdNext('/api/devices.json');
+  ui.node('devReload').dispatchEvent(new Event('click'));
+  assert.ok(devStatus.textContent.length > 0, 'devStatus should announce loading');
+  devReject.reject(new Error('connection reset'));
+  await settle();
+  assert.equal(devError.hidden, false);
+  assert.equal(devError.getAttribute('role'), 'alert');
+  assert.match(devError.textContent, /connection reset/);
+  assert.equal(devStatus.textContent, '', 'devStatus should clear on fetch rejection');
+  assert.equal(ui.node('devReload').disabled, false, 'devReload should re-enable on fetch rejection');
 
   const devOk = ui.holdNext('/api/devices.json');
   ui.node('devReload').dispatchEvent(new Event('click'));
@@ -662,7 +733,10 @@ test('1533 AC2: all 7 chart SVGs and visible summary lines show collecting initi
     chHeap: ['latest 15M', 'min 10M', 'max 20M'],
     chGC: ['latest 0.8', 'min 0.2', 'max 1.4'],
     chCard: ['latest 125', 'min 100', 'max 150'],
-    chEmit: ['latest 3.25', 'min 1.50', 'max 4.50', 'latest 0.25', 'min 0.10', 'max 0.50'],
+    chEmit: [
+      'shipped/s latest 3.25, min 1.50, max 4.50',
+      'dropped/s latest 0.25, min 0.10, max 0.50',
+    ],
     chFailing: ['latest 1', 'min 0', 'max 3'],
     chDuration: ['latest 30ms', 'min 12ms', 'max 48ms'],
   };
