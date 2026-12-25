@@ -555,14 +555,17 @@ test('1534 AC2: NetFlow 404 renders role="status", real failures keep role="aler
   assert.equal(ifxStatus.textContent, '', 'ifxStatus should clear on 404');
   assert.equal(ui.node('ifxReload').disabled, false, 'ifxReload should re-enable on 404');
 
-  // Real ifIndex failure restores role="alert".
+  // Real ifIndex failure restores role="alert", clears #ifxStatus, and re-enables #ifxReload.
   const ifxFail = ui.holdNext('/api/ifindex.json');
   ui.node('ifxReload').dispatchEvent(new Event('click'));
+  assert.ok(ifxStatus.textContent.length > 0, 'ifxStatus should announce loading');
   ifxFail.reject(new Error('gateway timeout'));
   await settle();
   assert.equal(ifxError.hidden, false);
   assert.equal(ifxError.getAttribute('role'), 'alert');
   assert.match(ifxError.textContent, /Could not load ifIndex map/);
+  assert.equal(ifxStatus.textContent, '', 'ifxStatus should clear on failure');
+  assert.equal(ui.node('ifxReload').disabled, false, 'ifxReload should re-enable on failure');
 
   // Disagreements callout is also a real alert, then healthy load clears it and updates ifxStatus.
   const ifxDisagree = ui.holdNext('/api/ifindex.json');
