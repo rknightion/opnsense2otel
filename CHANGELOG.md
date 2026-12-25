@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.1.1](https://github.com/rknightion/opnsense2otel/compare/v6.1.0...v6.1.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **apidrift:** resolve ipsecPhase2 parameter from Phase 1 connection name ([#1635](https://github.com/rknightion/opnsense2otel/issues/1635)) ([6c1a183](https://github.com/rknightion/opnsense2otel/commit/6c1a18349b63417c84df4a59e22b6e5a6a2a9274))
+
+
+### Miscellaneous
+
+* address run-20261224-1 closeout and reviewer follow-ups ([#1636](https://github.com/rknightion/opnsense2otel/issues/1636)) ([947e6eb](https://github.com/rknightion/opnsense2otel/commit/947e6eb3c643af1661087b1f7fdaba6812f56091))
+
+
+### Documentation
+
+* refresh documentation for changes since 4f180fa9271d ([#1632](https://github.com/rknightion/opnsense2otel/issues/1632)) ([2dc0826](https://github.com/rknightion/opnsense2otel/commit/2dc0826d9527b4b6d3441a692acded283d8d1811))
+
 ## [6.1.0](https://github.com/rknightion/opnsense2otel/compare/v6.0.2...v6.1.0) (2026-12-24)
 
 
