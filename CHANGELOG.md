@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.2](https://github.com/rknightion/opnsense2otel/compare/v6.1.1...v6.1.2) (2026-12-25)
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.65.1 ([#1637](https://github.com/rknightion/opnsense2otel/issues/1637)) ([6b4f6c2](https://github.com/rknightion/opnsense2otel/commit/6b4f6c220f37a7f55c23940347c11e3995e2b749))
+
 ## [6.1.1](https://github.com/rknightion/opnsense2otel/compare/v6.1.0...v6.1.1) (2026-12-25)
 
 
