@@ -3,6 +3,7 @@ package repotest_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rknightion/opnsense2otel/v6/internal/repotest"
@@ -59,6 +60,9 @@ func TestGeoIPRefreshAndReleasePleaseShareConcurrencyGroup(t *testing.T) {
 
 	if releasePlease.Concurrency.Group == "" {
 		t.Fatal(".github/workflows/release-please.yml has no workflow-level concurrency group")
+	}
+	if strings.Contains(releasePlease.Concurrency.Group, "${{") {
+		t.Errorf(".github/workflows/release-please.yml concurrency group %q must be a static string without GitHub Actions expressions", releasePlease.Concurrency.Group)
 	}
 	if !isStaticNonCancelling(releasePlease.Concurrency) {
 		t.Errorf(".github/workflows/release-please.yml must not cancel in progress (got cancel-in-progress=%v)", releasePlease.Concurrency.CancelInProgress)

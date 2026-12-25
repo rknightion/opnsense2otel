@@ -465,6 +465,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
 .reasons-icon-warn{color:var(--t2o-warn)}
 .reasons-icon-bad{color:var(--t2o-fail)}
 .tab-status{color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);margin:0 0 8px}
+.tab-status:empty{display:none}
 </style>
 <script nonce="{{.Nonce}}">
   // Apply the persisted theme BEFORE first paint to avoid a flash of the wrong

@@ -290,7 +290,6 @@ func newTunnelTestRefresher(t *testing.T, phase1Body, ovpnBody, notFoundSuffix, 
 	t.Helper()
 	good := map[string]string{
 		"ipsec/sessions/search_phase1": phase1Body,
-		"ipsec/sessions/search_phase2": `{"rows":[]}`,
 		"openvpn/instances/search":     ovpnBody,
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
