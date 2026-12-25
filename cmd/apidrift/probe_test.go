@@ -288,6 +288,100 @@ func TestProbeOneParameterizedSkip(t *testing.T) {
 	}
 }
 
+// ipsecPhase2 resolves its POST id from ipsecPhase1's rows[].name (not ikeid),
+// preferring the first connected row with a non-empty name and falling back to
+// the first row with a non-empty name when none are connected (#1618).
+func TestProbeOneParameterizedIPsecPhase2(t *testing.T) {
+	const uuidConn = "5e891b0c-ca13-4e38-a7c0-a2aa891c30b4"
+	schema := opnsense.EndpointSchema{
+		Endpoint:          "ipsecPhase2",
+		Method:            "POST",
+		Path:              "api/ipsec/sessions/search_phase2",
+		TopLevelKind:      opnsense.KindObject,
+		KnownTopLevelKeys: []string{"rows"},
+		Fields:            []opnsense.SchemaField{{Path: "rows", Kind: opnsense.KindArray}},
+	}
+
+	cases := []struct {
+		name         string
+		phase1Body   string
+		wantPostBody string
+		wantSkip     bool
+	}{
+		{
+			name:         "legacy con1 uses name not ikeid",
+			phase1Body:   `{"rows":[{"ikeid":"1","name":"con1","connected":true}]}`,
+			wantPostBody: `{"id":"con1"}`,
+		},
+		{
+			name:         "mixed disconnected and connected prefers connected name",
+			phase1Body:   `{"rows":[{"ikeid":"1","name":"con1","connected":false},{"ikeid":"2","name":"con2","connected":true}]}`,
+			wantPostBody: `{"id":"con2"}`,
+		},
+		{
+			name:         "all disconnected falls back to first non-empty name",
+			phase1Body:   `{"rows":[{"ikeid":"1","name":"con1","connected":false},{"ikeid":"2","name":"con2","connected":false}]}`,
+			wantPostBody: `{"id":"con1"}`,
+		},
+		{
+			name:         "connected row with empty name skips to non-empty fallback",
+			phase1Body:   `{"rows":[{"ikeid":"1","name":"","connected":true},{"ikeid":"2","name":"con2","connected":false}]}`,
+			wantPostBody: `{"id":"con2"}`,
+		},
+		{
+			name:         "uuid row resolves name",
+			phase1Body:   `{"rows":[{"ikeid":"` + uuidConn + `","name":"` + uuidConn + `","connected":true}]}`,
+			wantPostBody: `{"id":"` + uuidConn + `"}`,
+		},
+		{
+			name:       "empty phase1 rows skips probe",
+			phase1Body: `{"rows":[]}`,
+			wantSkip:   true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var gotMethod, gotCT, gotBody string
+			var phase2Hits int
+			mux := http.NewServeMux()
+			mux.HandleFunc("/api/ipsec/sessions/search_phase1", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tc.phase1Body))
+			})
+			mux.HandleFunc("/api/ipsec/sessions/search_phase2", func(w http.ResponseWriter, r *http.Request) {
+				phase2Hits++
+				b, _ := io.ReadAll(r.Body)
+				gotMethod, gotCT, gotBody = r.Method, r.Header.Get("Content-Type"), string(b)
+				_, _ = w.Write([]byte(`{"rows":[]}`))
+			})
+			p := newTestProber(t, mux)
+
+			res := p.probeOne(schema, opnsense.SchemaExemption{})
+			if res.ProbeErr != "" {
+				t.Fatalf("unexpected probe error: %s", res.ProbeErr)
+			}
+			if res.SkippedParam != tc.wantSkip {
+				t.Fatalf("SkippedParam = %v, want %v", res.SkippedParam, tc.wantSkip)
+			}
+			if tc.wantSkip {
+				if phase2Hits != 0 {
+					t.Errorf("search_phase2 hit %d times on skip, want 0", phase2Hits)
+				}
+				return
+			}
+			if phase2Hits != 1 {
+				t.Fatalf("search_phase2 hits = %d, want 1", phase2Hits)
+			}
+			if gotMethod != "POST" || gotCT != "application/json" {
+				t.Errorf("request = %s %s, want POST application/json", gotMethod, gotCT)
+			}
+			if gotBody != tc.wantPostBody {
+				t.Errorf("search_phase2 body = %s, want %s", gotBody, tc.wantPostBody)
+			}
+		})
+	}
+}
+
 func TestProbeOneParameterizedBackupDiff(t *testing.T) {
 	var gotPath string
 	mux := http.NewServeMux()
