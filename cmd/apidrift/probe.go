@@ -391,16 +391,30 @@ func (p *prober) resolveParam(endpoint string) (string, error) {
 		}
 		var search struct {
 			Rows []struct {
-				IkeId string `json:"ikeid"`
+				Name      string `json:"name"`
+				Connected bool   `json:"connected"`
 			} `json:"rows"`
 		}
 		if err := json.Unmarshal(raw, &search); err != nil {
 			return "", fmt.Errorf("decode ipsecPhase1: %w", err)
 		}
-		if len(search.Rows) == 0 {
-			return "", nil
+		// searchPhase2Action looks up connections by name (legacy conN tunnels
+		// carry ikeid "N" and name "conN", while swanctl UUIDs have both equal).
+		// Prefer a connected row so a disconnected tunnel in row 0 does not
+		// hide an active tunnel's Phase 2 SAs.
+		fallback := ""
+		for _, row := range search.Rows {
+			if row.Name == "" {
+				continue
+			}
+			if row.Connected {
+				return row.Name, nil
+			}
+			if fallback == "" {
+				fallback = row.Name
+			}
 		}
-		return search.Rows[0].IkeId, nil
+		return fallback, nil
 	default:
 		return "", fmt.Errorf("no parameter resolver for endpoint %q", endpoint)
 	}
