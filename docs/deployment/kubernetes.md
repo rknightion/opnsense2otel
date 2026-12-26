@@ -251,6 +251,8 @@ kind: Service
 apiVersion: v1
 metadata:
   name: opnsense2otel
+  labels:
+    app.kubernetes.io/name: opnsense2otel
 spec:
   selector:
     app.kubernetes.io/name: opnsense2otel
