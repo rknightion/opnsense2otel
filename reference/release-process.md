@@ -73,8 +73,12 @@ ghcr.io/rknightion/opnsense2otel
 
 | Tag | Description |
 |-----|-------------|
-| `latest` | Most recent release |
-| `3.0.0` | Specific version; image tags have no leading `v` |
+| `latest` | Most recent stable release |
+| `3.0.0` | Specific release or release candidate (for example, `3.0.0-rc.1`); image tags have no leading `v` |
+| `3.0` | Latest patch in a `major.minor` series (stable releases only) |
+| `3` | Latest release in a `major` series (stable releases only) |
+| `main` | Latest build from `main` (edge builds and stable releases) |
+| `main-<sha>` | Specific build from `main` using the 12-character commit SHA (edge builds and stable releases) |
 
 ### Architectures
 

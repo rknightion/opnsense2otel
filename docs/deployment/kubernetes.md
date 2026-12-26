@@ -405,7 +405,7 @@ scrape_configs:
 ## Verify the deployment
 
 ```bash
-kubectl run debug --rm -i --tty --restart=Never --image=alpine - \
+kubectl run debug --rm -i --tty --restart=Never --image=alpine -- \
   wget --quiet -O- opnsense2otel.default.svc.cluster.local:8080/metrics | head -20
 ```
 

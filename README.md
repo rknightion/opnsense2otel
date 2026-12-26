@@ -114,10 +114,12 @@ services:
 
 secrets:
   opnsense-api-key:
-    external: true
+    file: ./secrets/api-key
   opnsense-api-secret:
-    external: true
+    file: ./secrets/api-secret
 ```
+
+Both `./secrets/api-key` and `./secrets/api-secret` must be readable by UID 65532 (for example, `chmod 400` and `chown 65532:65532` on the host; plain Compose bind-mounts file-backed secrets with their host ownership and permissions). See [Docker & Compose](https://m7kni.io/opnsense2otel/deployment/docker/) for Swarm `external: true` secrets and plain bind mounts.
 
 Full walkthrough: [Getting started](https://m7kni.io/opnsense2otel/getting-started/). Other
 deployment methods: [Docker & Compose](https://m7kni.io/opnsense2otel/deployment/docker/) ·
