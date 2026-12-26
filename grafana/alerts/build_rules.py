@@ -306,12 +306,14 @@ RULES: list[AlertRuleSpec] = [
             absent="Default noDataState (Ok) - absence means the status API itself is down, covered by OPNsenseExporterDown, not that crash reports are clear.",
             checks=[
                 "Open the OPNsense UI's crash reporter page to read the actual report(s), which the gauge cannot carry",
+                "Read /var/lib/php/tmp/PHP_errors.log on the firewall: a PHP error there also counts as a report. An entry that says `Command line code` came from a `php -r` command that somebody ran by hand, not from OPNsense; clear it",
                 "Check whether the crash coincides with a recent firmware/plugin update",
                 "Confirm opnsense_up is 1 - this fires independently of reachability, on a box that is otherwise healthy",
             ],
             causes=[
                 "A daemon or kernel module crashed and OPNsense's monitor captured a core/report",
                 "A plugin update introduced a regression",
+                "A failed ad hoc `php -r` command wrote to the PHP error log (use `php -d log_errors=0 -r` for those)",
             ],
             verify=[
                 "The crash report is reviewed and cleared in the OPNsense UI",
@@ -1297,7 +1299,7 @@ RULES: list[AlertRuleSpec] = [
             absent="Default noDataState (Ok). The exporter emits the series (0 when nothing is stuck) whenever the log-events collector is on; no series means the collector is disabled or kea-dhcp6 syslog is not being received, in which case this rule cannot see anything.",
             checks=[
                 "Find the clients. Group the Loki records by dhcp.duid: the stuck ones are DHCP6_LEASE_ADVERT lines (dhcp.action=advertise) repeating under one dhcp.tid at a slow cadence with no DHCP6_LEASE_ALLOC, RENEW or REUSE for that DUID. The matching PACKET_RECEIVED lines name the interface and the link-local source address of each SOLICIT",
-                "Check neighbour discovery for that link-local on the firewall: `ndp -an | grep <link-local-from-the-SOLICIT>`. No entry (or an incomplete one) for the address the SOLICIT came from is the cause: the router cannot resolve the client, so the unicast ADVERTISE has nowhere to go. A client that restarted and came back with a new link-local address is the classic trigger",
+                "Check neighbour discovery for that link-local on the firewall: `ndp -an | grep <link-local-from-the-SOLICIT>`. No entry (or an incomplete one) for the address the SOLICIT came from is the cause: the router cannot resolve the client, so the unicast ADVERTISE has nowhere to go. A client that restarted and came back with a new link-local address is the classic trigger. `ping6 -c 2 ff02::1%<lan-if>` on the firewall makes the clients announce themselves, and the next SOLICIT usually completes",
                 'Check that the problem is on the link and not in kea: `tcpdump -i <lan-if> -n -vv "udp port 546 or udp port 547"` shows the SOLICIT arriving and the ADVERTISE leaving but no REQUEST following. A wireless segment where multicast neighbour solicitations are filtered or rate-limited is a common place for the resolution to fail',
                 "Check OPNsenseDHCP6AllocationFailures and the DHCPv6 Server Allocation Failures panel: this rule exists for the case where nothing failed, so a flat failure counter beside a positive gauge is the expected shape",
             ],
