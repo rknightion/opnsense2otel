@@ -25,20 +25,20 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
+      - uses: rknightion/.github/.github/actions/setup-go@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
+      - uses: rknightion/.github/.github/actions/setup-just@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
 
-      - uses: rknightion/.github/.github/actions/setup-uv@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
+      - uses: rknightion/.github/.github/actions/setup-uv@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
       - run: uv sync --locked
 
       # The testbed's tailnet identity cannot reach OpenBao, so this step joins with the shared CI
       # identity first and the next one leaves the tailnet again. Nothing can revoke the token
       # after that: it expires with its OpenBao login, 25 minutes after this step.
       - name: Lease a Grafana token
-        uses: rknightion/.github/.github/actions/bao-grafana@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
+        uses: rknightion/.github/.github/actions/bao-grafana@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
         with:
           role: grafana-opnsense2otel-delivery
           grafana-role: ci-opnsense2otel-delivery
