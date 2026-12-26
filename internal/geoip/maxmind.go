@@ -205,13 +205,16 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 
 	resp, err := d.client().Do(req)
 	if err != nil {
-		// A refused redirect is wrapped with the whole target URL, presigned query
-		// and all. Keep only the reason, which names the host.
 		var urlErr *url.Error
-		if errors.Is(err, errRedirectRefused) && errors.As(err, &urlErr) {
-			err = urlErr.Err
+		if errors.As(err, &urlErr) {
+			if errors.Is(urlErr.Err, errRedirectRefused) {
+				err = urlErr.Err
+			} else {
+				clean := *urlErr
+				clean.URL, _, _ = strings.Cut(clean.URL, "?")
+				err = &clean
+			}
 		}
-		// The URL carries no credential, so wrapping the transport error is safe.
 		return nil, time.Time{}, false, fmt.Errorf("fetch geoip database %s: %w", edition, err)
 	}
 	switch resp.StatusCode {
