@@ -20,6 +20,7 @@ class Element extends EventTarget {
   disabled = false;
   value = '';
   text = '';
+  textWrites = 0;
   className = '';
   classList = { contains: (name) => this.className.split(/\s+/).includes(name) };
 
@@ -31,7 +32,7 @@ class Element extends EventTarget {
   get cells() { return this.children; }
   get firstChild() { return this.children[0] ?? null; }
   get textContent() { return this.text + this.children.map((child) => child.textContent).join(''); }
-  set textContent(value) { this.text = String(value); this.children = []; }
+  set textContent(value) { this.text = String(value); this.children = []; this.textWrites++; }
   appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
   removeChild(child) {
     const idx = this.children.indexOf(child);
@@ -77,14 +78,14 @@ function deferred() {
 function consoleFixture(opts = {}) {
   const staticIds = [
     ...Object.values(bodies),
-    'tabs', 'devReload', 'ifxReload', 'refreshNow', 'devMatch',
+    'tabs', 'devReload', 'ifxReload', 'refreshNow',
     'staleBanner', 'devError', 'ifxError', 'devStatus', 'ifxStatus',
     'devCacheAge', 'themeToggle', 'ovCapture', 'ovCaptureSub', 'apiAuthzBody', 'updatedAgo',
   ];
   const nodes = new Map(staticIds.map((id) => [id, new Element()]));
 
   for (const [id, tag] of [
-    ['cardGrowthHeading', 'div'],
+    ['cardGrowthHeading', 'div|h2'],
     ['cardGrowthWrap', 'div'],
     ['cardGrowthBody', 'tbody'],
     ['themeToggle', 'button'],
@@ -93,12 +94,13 @@ function consoleFixture(opts = {}) {
     ['ifxError', 'div'],
     ['devStatus', 'div'],
     ['ifxStatus', 'div'],
+    ['devMatch', 'span'],
   ]) {
-    const match = page.match(new RegExp(`<${tag}\\b([^>]*\\bid="${id}"[^>]*)>`));
+    const match = page.match(new RegExp(`<(${tag})\\b([^>]*\\bid="${id}"[^>]*)>`));
     if (match) {
-      const el = new Element(tag);
-      el.hidden = /\bhidden\b/.test(match[1]);
-      for (const [k, v] of parseTagAttrs(match[1])) {
+      const el = new Element(match[1]);
+      el.hidden = /\bhidden\b/.test(match[2]);
+      for (const [k, v] of parseTagAttrs(match[2])) {
         el.setAttribute(k, v);
       }
       nodes.set(id, el);
@@ -288,6 +290,29 @@ for (const [table, column, button] of [
     assert.deepEqual(visible(), ['amber-final', 'indigo-final']);
   });
 }
+
+test('Devices announces changed match counts only', async () => {
+  const ui = consoleFixture();
+  await ui.refresh('devReload');
+  const count = ui.node('devMatch');
+  const input = ui.input('devTable');
+  assert.equal(count.getAttribute('aria-live'), 'polite', 'device match count must be announced politely');
+  assert.equal(count.textContent, '2 of 2');
+
+  const before = count.textWrites;
+  type(input, 'amber');
+  assert.equal(count.textContent, '1 of 2');
+  assert.equal(count.textWrites, before + 1, 'a changed count must be written once');
+
+  type(input, 'indigo');
+  await ui.refresh('devReload', ['amber-next', 'indigo-next']);
+  assert.equal(count.textContent, '1 of 2');
+  assert.equal(count.textWrites, before + 1, 'an unchanged count must not be rewritten');
+
+  type(input, 'unmatched');
+  assert.equal(count.textContent, '0 of 2');
+  assert.equal(count.textWrites, before + 2);
+});
 
 test('the empty Devices message stays visible with a filter', async () => {
   const ui = consoleFixture();
