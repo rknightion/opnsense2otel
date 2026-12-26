@@ -48,9 +48,18 @@ for values and receiver examples.
 Both `settings` and `extraArgs` become container arguments. Use `extraEnv` with Secret references
 for tokens, passwords and header values instead.
 
-If you use Prometheus Operator, you can enable a [chart-managed ServiceMonitor](https://github.com/rknightion/opnsense2otel/blob/main/charts/opnsense2otel/README.md#prometheus-operator)
-with `serviceMonitor.enabled`. Install the ServiceMonitor CRD first; the chart does not supply it.
-Use either this monitor or a separate scrape configuration for the same target, not both.
+If you use Prometheus Operator, you can enable the chart-managed ServiceMonitor with
+`serviceMonitor.enabled`. It is disabled by default. Install the ServiceMonitor CRD first; the
+chart does not supply it. Set `serviceMonitor.labels` to match your Prometheus
+`serviceMonitorSelector`, and ensure its `serviceMonitorNamespaceSelector` includes the release
+namespace. The monitor selects the release's Service independently of those labels. Leave
+`serviceMonitor.interval` and `serviceMonitor.scrapeTimeout` empty to inherit Prometheus defaults.
+See the [chart README](https://github.com/rknightion/opnsense2otel/blob/main/charts/opnsense2otel/README.md#prometheus-operator)
+for an example.
+
+The chart-managed monitor scrapes `/metrics` on the Service's `http` port. If you change the metrics
+path or require TLS or authentication, configure scraping separately. Use either this monitor or a
+separate scrape configuration for the same target, not both.
 
 Steps 1 to 3 below describe the separate raw-manifest route, not the Helm installation.
 
