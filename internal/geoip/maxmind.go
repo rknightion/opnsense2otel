@@ -210,9 +210,15 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 			if errors.Is(urlErr.Err, errRedirectRefused) {
 				err = urlErr.Err
 			} else {
-				clean := *urlErr
-				clean.URL, _, _ = strings.Cut(clean.URL, "?")
-				err = &clean
+				destination := req.URL
+				if parsed, parseErr := url.Parse(urlErr.URL); parseErr == nil && parsed.Host != "" {
+					destination = parsed
+				}
+				err = &url.Error{
+					Op:  urlErr.Op,
+					URL: destination.Scheme + "://" + destination.Host,
+					Err: downloadRequestCause{request: urlErr},
+				}
 			}
 		}
 		return nil, time.Time{}, false, fmt.Errorf("fetch geoip database %s: %w", edition, err)
@@ -236,6 +242,14 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 			edition, resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 }
+
+// downloadRequestCause keeps error inspection separate from the request summary.
+type downloadRequestCause struct{ request *url.Error }
+
+func (e downloadRequestCause) Error() string   { return "request failed" }
+func (e downloadRequestCause) Unwrap() error   { return e.request.Err }
+func (e downloadRequestCause) Timeout() bool   { return e.request.Timeout() }
+func (e downloadRequestCause) Temporary() bool { return e.request.Temporary() }
 
 // client returns a copy of d.Client, or a new client, that applies checkRedirect.
 func (d *Downloader) client() *http.Client {
