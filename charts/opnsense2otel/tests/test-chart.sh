@@ -136,11 +136,44 @@ assert_contains "$minimal" 'containerPort: 8080'
 assert_contains "$minimal" 'name: config-check'
 assert_contains "$minimal" '"--config.check"'
 assert_not_contains "$minimal" 'kind: NetworkPolicy'
+assert_not_contains "$minimal" 'kind: ServiceMonitor'
 assert_not_contains "$minimal" 'syslog-udp'
 assert_not_contains "$minimal" 'syslog-tcp'
 assert_not_contains "$minimal" 'zenarmor'
 assert_not_contains "$minimal" 'netflow'
 assert_not_contains "$minimal" 'supersecret'
+
+render servicemonitor "$fixture_dir/all-receivers.yaml" --include-crds \
+  --set serviceMonitor.enabled=true \
+  --set-string 'serviceMonitor.labels.release=kube-prom,serviceMonitor.labels.app\.kubernetes\.io/instance=monitor-owner' \
+  --set-string serviceMonitor.interval=45s,serviceMonitor.scrapeTimeout=12s
+uv run --project "$chart_dir/../.." --locked --group repo-meta python - "$render_dir/servicemonitor.yaml" <<'PYCODE'
+import sys
+from pathlib import Path
+
+import yaml
+
+objects = list(yaml.safe_load_all(Path(sys.argv[1]).read_text()))
+service, = (obj for obj in objects if obj["kind"] == "Service")
+monitor, = (obj for obj in objects if obj["kind"] == "ServiceMonitor")
+assert all(obj["kind"] != "CustomResourceDefinition" for obj in objects)
+assert monitor["apiVersion"] == "monitoring.coreos.com/v1"
+assert monitor["metadata"]["labels"]["release"] == "kube-prom"
+assert monitor["metadata"]["labels"]["app.kubernetes.io/instance"] == "monitor-owner"
+selector = monitor["spec"]["selector"]["matchLabels"]
+assert selector["app.kubernetes.io/instance"] == "contract"
+assert selector == {key: service["metadata"]["labels"][key] for key in service["spec"]["selector"]}
+assert monitor["spec"]["endpoints"] == [
+    {"port": "http", "path": "/metrics", "interval": "45s", "scrapeTimeout": "12s"},
+]
+assert any(port["name"] == "http" for port in service["spec"]["ports"])
+PYCODE
+
+render servicemonitor-defaults "$fixture_dir/minimal.yaml" --set serviceMonitor.enabled=true \
+  --show-only templates/servicemonitor.yaml
+assert_contains "$render_dir/servicemonitor-defaults.yaml" 'kind: ServiceMonitor'
+assert_not_contains "$render_dir/servicemonitor-defaults.yaml" 'interval:'
+assert_not_contains "$render_dir/servicemonitor-defaults.yaml" 'scrapeTimeout:'
 
 render policy-empty "$fixture_dir/minimal.yaml" --set networkPolicy.enabled=true
 policy_empty="$render_dir/policy-empty.yaml"
@@ -321,7 +354,7 @@ for forbidden_key in \
   output="$(helm template contract "$chart_dir" -f "$fixture_dir/minimal.yaml" \
     --set-string "settings.$escaped_key=x" 2>&1)" && \
     fail "settings accepted chart-managed or secret flag $forbidden_key"
-  echo "$output" | grep -q 'conflicts with a chart-managed flag' \
+  grep -q 'conflicts with a chart-managed flag' <<< "$output" \
     || fail "settings.$forbidden_key was rejected for the wrong reason: $output"
 done
 
