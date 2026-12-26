@@ -189,6 +189,45 @@ func TestFetchOnHTTPErrorInstallsNothing(t *testing.T) {
 	}
 }
 
+func TestFetchReportsDownloadFailure(t *testing.T) {
+	const endpoint = "https://download.example"
+	const deliveryOrigin = "https://" + deliveryHost
+	for _, tc := range []struct {
+		name       string
+		location   string
+		wantOrigin string
+	}{
+		{name: "direct", wantOrigin: endpoint},
+		{name: "redirected", location: deliveryOrigin + "/db?format=tar.gz", wantOrigin: deliveryOrigin},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			transportErr := errors.New("connection unavailable")
+			transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if tc.location != "" && r.Response == nil {
+					return &http.Response{
+						StatusCode: http.StatusFound,
+						Header:     http.Header{"Location": {tc.location}},
+						Body:       http.NoBody,
+						Request:    r,
+					}, nil
+				}
+				return nil, transportErr
+			})
+			d := &Downloader{Endpoint: endpoint, Dir: t.TempDir(), Client: &http.Client{Transport: transport}}
+			_, err := d.Fetch(t.Context(), "GeoLite2-Country")
+			if !errors.Is(err, transportErr) {
+				t.Fatalf("Fetch error = %v, want the transport error", err)
+			}
+			if !strings.Contains(err.Error(), tc.wantOrigin) {
+				t.Errorf("Fetch error does not name the destination %s", tc.wantOrigin)
+			}
+			if strings.Contains(err.Error(), "?") {
+				t.Error("Fetch error contains a query separator")
+			}
+		})
+	}
+}
+
 // A 429 is its own error, not one more "HTTP nnn" string: it is the one failure that
 // says the account's daily limit is spent rather than that the key or the network is
 // broken, and the caller defers on it instead of retrying.
