@@ -1,5 +1,34 @@
 # Changelog
 
+## [6.2.0](https://github.com/rknightion/opnsense2otel/compare/v6.1.1...v6.2.0) (2026-12-26)
+
+
+### Features
+
+* provide an opt-in ServiceMonitor for the exporter ([#1646](https://github.com/rknightion/opnsense2otel/issues/1646)) ([1ad2ae0](https://github.com/rknightion/opnsense2otel/commit/1ad2ae00905fdb6055a8263dbaa52a3ddbcb82a4))
+
+
+### Bug Fixes
+
+* expose dashboard landmarks and announce changed device counts ([#1648](https://github.com/rknightion/opnsense2otel/issues/1648)) ([511493a](https://github.com/rknightion/opnsense2otel/commit/511493aebd354415ce422e12e33db53d598fc10f))
+* standardise diagnostics for database downloads ([#1643](https://github.com/rknightion/opnsense2otel/issues/1643)) ([eac4fa0](https://github.com/rknightion/opnsense2otel/commit/eac4fa028407d420ccdf00ac6c9640081f4a4417))
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.65.1 ([#1637](https://github.com/rknightion/opnsense2otel/issues/1637)) ([6b4f6c2](https://github.com/rknightion/opnsense2otel/commit/6b4f6c220f37a7f55c23940347c11e3995e2b749))
+* **deps:** update dependency rknightion/.github to v1.65.3 ([#1640](https://github.com/rknightion/opnsense2otel/issues/1640)) ([6077a69](https://github.com/rknightion/opnsense2otel/commit/6077a697b449179da704b422a5772f715c894ea3))
+* **deps:** update dependency rknightion/.github to v1.67.1 ([#1650](https://github.com/rknightion/opnsense2otel/issues/1650)) ([ceaa947](https://github.com/rknightion/opnsense2otel/commit/ceaa94769188b106497824c85094ae24d201fd24))
+* **deps:** update dependency rknightion/.github to v1.67.2 ([#1652](https://github.com/rknightion/opnsense2otel/issues/1652)) ([3c85ca2](https://github.com/rknightion/opnsense2otel/commit/3c85ca2a03ea3f9e1a38bc34a27098b99bc796fd))
+* **vended:** sync from rknightion/.github main ([#1642](https://github.com/rknightion/opnsense2otel/issues/1642)) ([632c2c1](https://github.com/rknightion/opnsense2otel/commit/632c2c1eb1b6718a46073ff3c397c3ee42685bb0))
+
+
+### Documentation
+
+* **alerts:** name the PHP error log and the neighbour refresh in the runbooks ([#1651](https://github.com/rknightion/opnsense2otel/issues/1651)) ([2583440](https://github.com/rknightion/opnsense2otel/commit/2583440e8aac1083071b15d8c0421d233d6eb2bd))
+* **deploy:** fix Quick Start compose secrets, kubectl verify separator, GHCR hero link, and image tags table ([#1655](https://github.com/rknightion/opnsense2otel/issues/1655)) ([33ad8a6](https://github.com/rknightion/opnsense2otel/commit/33ad8a6153cc6da6418c2bce635bf9be8fd644c9))
+* refresh documentation for changes since v6.1.1 ([#1653](https://github.com/rknightion/opnsense2otel/issues/1653)) ([8ae251f](https://github.com/rknightion/opnsense2otel/commit/8ae251fdeeaa182bd8ffd537d3e6e8cd7dbb6747))
+
 ## [6.1.1](https://github.com/rknightion/opnsense2otel/compare/v6.1.0...v6.1.1) (2026-12-25)
 
 
