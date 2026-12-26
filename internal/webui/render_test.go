@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -592,6 +593,29 @@ func TestHandler_StatusPage(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "opnsense2otel") {
 		t.Fatalf("status page missing app name")
+	}
+}
+
+func TestHandler_StatusPageAccessibility(t *testing.T) {
+	srv := NewServer(testDeps())
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	page := rec.Body.String()
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status want 200, got %d", rec.Code)
+	}
+	for _, check := range []struct{ name, pattern string }{
+		{"skip link before navigation", `(?s)<a\b[^>]*href="#main"[^>]*>Skip to main content</a>.*?<nav\b`},
+		{"named, focusable main target", `<main\b[^>]*id="main"[^>]*tabindex="-1"[^>]*aria-label="[^"]+"`},
+		{"named navigation distinct from the tablist", `<nav\s+aria-label="[^"]+"\s*>\s*<div\b[^>]*role="tablist"[^>]*aria-label="[^"]+"`},
+		{"native refresh button", `(?i)<button\b[^>]*>refresh now</button>`},
+		{"overview heading", `<h2\b[^>]*>Runtime trend[^<]*</h2>`},
+		{"growth heading", `<h2\b[^>]*>Growth \(per minute over the retained window\)</h2>`},
+	} {
+		if !regexp.MustCompile(check.pattern).MatchString(page) {
+			t.Errorf("status page missing %s", check.name)
+		}
 	}
 }
 

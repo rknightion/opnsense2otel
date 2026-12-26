@@ -248,6 +248,8 @@ a{color:var(--t2o-accent);text-underline-offset:3px}
 a:hover{color:var(--t2o-accent-hover)}
 code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
 :focus-visible{outline:2px solid var(--t2o-accent);outline-offset:3px}
+.skip-link{position:fixed;top:12px;left:12px;z-index:10;padding:8px 12px;background:var(--t2o-raised)}
+.skip-link:not(:focus){clip-path:inset(50%)}
 
 /* Navigation remains a single tab list at every width. */
 .console-nav{
@@ -256,7 +258,7 @@ code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
   background:var(--t2o-nav);color:var(--t2o-on-nav);
 }
 h1{overflow-wrap:anywhere;display:flex;align-items:center;min-height:60px;margin:0 12px 8px;font-size:clamp(20px,1.68vw,25px);font-weight:700;letter-spacing:-.05em}
-nav.tabs{display:flex;flex-direction:column;gap:5px}
+.tabs{display:flex;flex-direction:column;gap:5px}
 .tab-btn{
   display:flex;align-items:center;gap:12px;min-height:var(--t2o-row);
   padding:6px 12px;border:0;border-radius:var(--t2o-radius-control);
@@ -427,7 +429,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   .console-nav{position:static;width:auto;padding:8px var(--gutter) 12px}
   h1{min-height:36px;margin:0 0 6px;font-size:22px}
   a.ctl{min-height:var(--t2o-row-narrow)}
-  nav.tabs{flex-direction:row;flex-wrap:wrap}
+  .tabs{flex-direction:row;flex-wrap:wrap}
   .tab-btn{min-height:var(--t2o-row-narrow);gap:8px}
   table td,.t2o-table td{height:var(--t2o-row-narrow)}
   header{gap:8px}
@@ -475,13 +477,15 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
 <script nonce="{{.Nonce}}">window.__refreshMs = {{if .RefreshMs}}{{.RefreshMs}}{{else}}5000{{end}};</script>
 <noscript><style nonce="{{.Nonce}}">
   section[data-tab]{display:block!important;margin-bottom:34px}
-  nav.tabs{display:none}
+  .console-nav nav{display:none}
 </style></noscript>
 </head>
 <body>
+<a class="skip-link" id="skipToMain" href="#main">Skip to main content</a>
 <div class="console-nav">
 <h1>{{.Data.Service.Name}}</h1>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">
+<nav aria-label="Status navigation">
+<div class="tabs" id="tabs" role="tablist" aria-label="Status sections">
   <button class="tab-btn" id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" opacity="0.34"></path><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"></path></svg>Overview</button>
   <button class="tab-btn" id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M224,80l-96,56L32,80l96-56Z" opacity="0.34"></path><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"></path></svg>Collectors<span class="tab-count" id="collectorsTabCount" hidden></span></button>
   <button class="tab-btn" id="tab-api" data-target="api" role="tab" aria-controls="panel-api" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M76,124l56,56-29,29a24,24,0,0,1-33.94,0L47,186.91A24,24,0,0,1,47,153ZM209,69.09,186.91,47A24,24,0,0,0,153,47L124,76l56,56,29-29A24,24,0,0,0,209,69.09Z" opacity="0.34"></path><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg>API</button>
@@ -490,6 +494,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   {{if not .DisableDevices}}<button class="tab-btn" id="tab-devices" data-target="devices" role="tab" aria-controls="panel-devices" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V80H176a16,16,0,0,0-16,16v80H40a16,16,0,0,1-16-16V64A16,16,0,0,1,40,48H184A16,16,0,0,1,200,64Z" opacity="0.34"></path><path d="M224,72H208V64a24,24,0,0,0-24-24H40A24,24,0,0,0,16,64v96a24,24,0,0,0,24,24H152v8a24,24,0,0,0,24,24h48a24,24,0,0,0,24-24V96A24,24,0,0,0,224,72ZM40,168a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8v8H176a24,24,0,0,0-24,24v72Zm192,24a8,8,0,0,1-8,8H176a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Zm-96,16a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h40A8,8,0,0,1,136,208Zm80-96a8,8,0,0,1-8,8H192a8,8,0,0,1,0-16h16A8,8,0,0,1,216,112Z"></path></svg>Devices</button>{{end}}
   <button class="tab-btn" id="tab-ifindex" data-target="ifindex" role="tab" aria-controls="panel-ifindex" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M64,112v32a8,8,0,0,1-8,8H24a8,8,0,0,1-8-8V112a8,8,0,0,1,8-8H56A8,8,0,0,1,64,112ZM208,40H160a8,8,0,0,0-8,8V96a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V48A8,8,0,0,0,208,40Zm0,112H160a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V160A8,8,0,0,0,208,152Z" opacity="0.34"></path><path d="M160,112h48a16,16,0,0,0,16-16V48a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16V64H128a24,24,0,0,0-24,24v32H72v-8A16,16,0,0,0,56,96H24A16,16,0,0,0,8,112v32a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16v-8h32v32a24,24,0,0,0,24,24h16v16a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V160a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16v16H128a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8h16V96A16,16,0,0,0,160,112ZM56,144H24V112H56v32Zm104,16h48v48H160Zm0-112h48V96H160Z"></path></svg>ifIndex<span class="tab-count" id="ifxTabCount" hidden></span></button>
   {{if not .DisableConfig}}<button class="tab-btn" id="tab-config" data-target="config" role="tab" aria-controls="panel-config" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a24,24,0,1,1-24-24A24,24,0,0,1,128,80Zm40,72a24,24,0,1,0,24,24A24,24,0,0,0,168,152Z" opacity="0.34"></path><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"></path></svg>Config</button>{{end}}
+</div>
 </nav>
 </div>
 {{with .Data}}
@@ -502,12 +507,12 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   <span class="ver" id="scrapeAge" data-scrape-age>as of {{.ScrapeAge}}</span>
   <span class="controls">
     <button class="ctl" id="themeToggle" title="Switch to dark theme" aria-label="Switch to dark theme"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg></button>
-    <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
+    <button class="ctl" id="pauseBtn">Pause</button> <button type="button" id="refreshNow">refresh now</button></span>
 </header>
 <div class="reasons" id="healthReasons" role="status"{{if not .Reasons}} hidden{{end}}><svg class="reasons-icon reasons-icon-{{healthClass .Health}}" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span class="reasons-text">{{range .Reasons}}{{.}} · {{end}}</span></div>
 {{end}}
 <div id="staleBanner" role="alert"></div>
-<main>
+<main id="main" tabindex="-1" aria-label="Status content">
 {{with .Data}}
 
   <!-- ═══ OVERVIEW ═══ -->
@@ -531,14 +536,14 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="card"><div class="k">Heap in use</div><div class="v" id="heapAlloc">{{.Runtime.HeapAlloc}}</div><div class="sub">GC cycles <span id="numGC">{{.Runtime.NumGC}}</span></div></div>
       <div class="card"><div class="k">GC rate</div><div class="v" id="gcRate">-</div><div class="sub">cycles/sec</div></div>
     </div>
-    <div class="sub-h">Runtime trend (~10 min)</div>
+    <h2 class="sub-h">Runtime trend (~10 min)</h2>
     <div class="cards">
       <div class="card"><div class="k">Goroutines</div><div class="chart-wrap"><svg class="chart" id="chGoroutines" role="img" aria-label="Goroutines: collecting" data-chart-title="Goroutines"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chGoroutinesSummary">collecting</div></div>
       <div class="card"><div class="k">Heap in use</div><div class="chart-wrap"><svg class="chart" id="chHeap" role="img" aria-label="Heap in use: collecting" data-chart-title="Heap in use"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chHeapSummary">collecting</div></div>
       <div class="card"><div class="k">GC rate</div><div class="chart-wrap"><svg class="chart" id="chGC" role="img" aria-label="GC rate: collecting" data-chart-title="GC rate"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chGCSummary">collecting</div></div>
       <div class="card"><div class="k">Active series</div><div class="chart-wrap"><svg class="chart" id="chCard" role="img" aria-label="Active series: collecting" data-chart-title="Active series"></svg><div class="chart-tip"></div></div><div class="sub chart-summary" id="chCardSummary">collecting</div></div>
     </div>
-    <div class="sub-h">Throughput &amp; fleet trend (~10 min)</div>
+    <h2 class="sub-h">Throughput &amp; fleet trend (~10 min)</h2>
     <div class="cards">
       <div class="card"><div class="k">Records shipped</div><div class="v" id="tpShipped">{{if .Trend.LogShipping}}{{printf "%.2f" .Trend.ShippedRate}}{{else}} - {{end}}</div><div class="sub">log records/sec (OTLP)</div></div>
       <div class="card"><div class="k">Records dropped</div><div class="v" id="tpDropped">{{if .Trend.LogShipping}}{{printf "%.2f" .Trend.DroppedRate}}{{else}} - {{end}}</div><div class="sub">log records/sec lost</div></div>
@@ -595,7 +600,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="card"><div class="k">Requests (lifetime)</div><div class="v" id="apiRequests">{{printf "%.0f" .API.Requests}}</div></div>
       <div class="card"><div class="k">Avg duration (lifetime)</div><div class="v" id="apiAvg">{{printf "%.1f" .API.AvgMs}} ms</div></div>
     </div>
-    <div class="sub-h">Permission failures (401/403)</div>
+    <h2 class="sub-h">Permission failures (401/403)</h2>
     <div class="scroll" tabindex="0"><table>
       <thead><tr><th>Endpoint</th><th>Code</th><th>Collector</th><th>Component</th><th>Grant this privilege</th><th class="num">Count</th></tr></thead>
       <tbody id="apiAuthzBody">
@@ -606,7 +611,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       {{end}}
       </tbody>
     </table></div>
-    <div class="sub-h">Top endpoint errors</div>
+    <h2 class="sub-h">Top endpoint errors</h2>
     <div class="scroll" tabindex="0"><table>
       <thead><tr><th>Endpoint</th><th class="num">Errors</th></tr></thead>
       <tbody id="apiBody">
@@ -627,7 +632,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="card"><div class="k">Alerts (≥ crit)</div><div class="v" id="cardCrit">{{.Cardinality.Crit}}</div><div class="sub">crit ≥ {{.Cardinality.CritThreshold}}</div></div>
       <div class="card"><div class="k">Series budget</div><div class="v" id="cardBudget">{{if .Cardinality.SeriesBudget}}{{printf "%.0f%%" .Cardinality.BudgetPercent}}{{else}}off{{end}}</div><div class="sub" id="cardBudgetSub">{{if .Cardinality.SeriesBudget}}{{.Cardinality.TotalSeries}} of {{.Cardinality.SeriesBudget}}{{if .Cardinality.OverBudget}} <span class="badge badge-bad">over</span>{{end}}{{else}}disabled{{end}}</div></div>
     </div>
-    <div class="sub-h">Top metrics by series</div>
+    <h2 class="sub-h">Top metrics by series</h2>
     <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" data-filter-table="cardMetrics">
     <div class="scroll" tabindex="0"><table id="cardMetrics">
       <thead><tr><th>Metric</th><th>Level</th><th class="num">Series</th><th class="num">Labels</th></tr></thead>
@@ -639,7 +644,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       {{end}}
       </tbody>
     </table></div>
-    <div class="sub-h">High-cardinality labels</div>
+    <h2 class="sub-h">High-cardinality labels</h2>
     <div class="scroll" tabindex="0"><table id="cardLabels">
       <thead><tr><th>Label</th><th class="num">Distinct values</th><th class="num">Families</th></tr></thead>
       <tbody id="cardLabelsBody">
@@ -650,7 +655,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       {{end}}
       </tbody>
     </table></div>
-    <div class="sub-h" id="cardGrowthHeading"{{if not .Cardinality.Growth}} hidden{{end}}>Growth (per minute over the retained window)</div>
+    <h2 class="sub-h" id="cardGrowthHeading"{{if not .Cardinality.Growth}} hidden{{end}}>Growth (per minute over the retained window)</h2>
     <div class="scroll" id="cardGrowthWrap" tabindex="0"{{if not .Cardinality.Growth}} hidden{{end}}><table id="cardGrowth">
       <thead><tr><th>Metric</th><th class="num">Series</th><th class="num">Per min</th></tr></thead>
       <tbody id="cardGrowthBody">
@@ -669,7 +674,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg>
       <div class="callout-copy"><span class="callout-title">Logs / Flow pipeline</span><span class="callout-body">Receiver and flow-pipeline self-metrics from the last passive metric capture. This tab never performs a live registry gather.</span></div>
     </div>
-    <div class="sub-h">Input rejected</div>
+    <h2 class="sub-h">Input rejected</h2>
     <div class="scroll" tabindex="0"><table id="pipelineRejects">
       <thead><tr><th>Source</th><th>Reason</th><th class="num">Count</th></tr></thead>
       <tbody id="pipelineRejectBody">
@@ -681,7 +686,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       </tbody>
     </table></div>
 
-    <div class="sub-h">Parse errors</div>
+    <h2 class="sub-h">Parse errors</h2>
     <div class="scroll" tabindex="0"><table id="pipelineParseErrors">
       <thead><tr><th>Source</th><th>Stage</th><th class="num">Count</th></tr></thead>
       <tbody id="pipelineParseBody">
@@ -693,7 +698,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       </tbody>
     </table></div>
 
-    <div class="sub-h">Flow Rollup</div>
+    <h2 class="sub-h">Flow Rollup</h2>
     <div class="cards cards--compact">
       <div class="card"><div class="k">Tracked keys</div><div class="v" id="pipelineRollupKeys">{{if .Pipeline.Flow.RollupAvailable}}{{printf "%.0f" .Pipeline.Flow.RollupKeys}}{{else}} - {{end}}</div><div class="sub">live accumulator entries</div></div>
       <div class="card"><div class="k">Max keys</div><div class="v" id="pipelineRollupKeysMax">{{if .Pipeline.Flow.RollupAvailable}}{{printf "%.0f" .Pipeline.Flow.RollupKeysMax}}{{else}} - {{end}}</div><div class="sub">configured memory ceiling</div></div>
@@ -702,7 +707,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
       <div class="card"><div class="k">Rollup capping</div><div class="v" id="pipelineRollupCapped">{{if .Pipeline.Flow.RollupAvailable}}{{printf "%.0f" .Pipeline.Flow.RollupCapped}}{{else}} - {{end}}</div><div class="sub">records folded at max-keys</div></div>
     </div>
 
-    <div class="sub-h">Correlator</div>
+    <h2 class="sub-h">Correlator</h2>
     <div class="cards">
       <div class="card"><div class="k">Occupancy</div><div class="v" id="pipelineCorrEntries">{{if .Pipeline.Flow.CorrelatorAvailable}}{{printf "%.0f" .Pipeline.Flow.CorrelatorEntries}}{{else}} - {{end}}</div><div class="sub">connection windows held</div></div>
       <div class="card"><div class="k">Emitted</div><div class="v" id="pipelineCorrEmitted">{{if .Pipeline.Flow.CorrelatorAvailable}}{{printf "%.0f" .Pipeline.Flow.CorrelatorEmitted}}{{else}} - {{end}}</div><div class="sub">flow-log records</div></div>
@@ -720,7 +725,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   <section data-tab="devices" id="panel-devices" role="tabpanel" aria-labelledby="tab-devices" tabindex="0">
     <div class="info-callout" role="note">
       <svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg>
-      <div class="callout-copy"><span class="callout-title">Connected devices</span><span class="callout-body">Merged from the ARP table + DHCPv4/DHCPv6 leases. This is the only console tab that reaches the firewall, and it never starts a poll. {{if $.ShowDevicePF}}<span id="devPF"></span>{{end}} <span class="mono" id="devMatch">- of -</span> · <span class="mono" id="devCacheAge">cached -</span></span></div>
+      <div class="callout-copy"><span class="callout-title">Connected devices</span><span class="callout-body">Merged from the ARP table + DHCPv4/DHCPv6 leases. This is the only console tab that reaches the firewall, and it never starts a poll. {{if $.ShowDevicePF}}<span id="devPF"></span>{{end}} <span class="mono" id="devMatch" role="status" aria-live="polite">- of -</span> · <span class="mono" id="devCacheAge">cached -</span></span></div>
       <div class="info-actions"><button class="ctl" id="devReload" type="button"><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M232,128a104,104,0,1,1-30.53-73.54,8,8,0,0,1-11.33,11.31A88,88,0,1,0,216,128a8,8,0,0,1,16,0Z"/><path d="M232,48V96a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h40V48a8,8,0,0,1,16,0Z"/></svg> Reload</button></div>
     </div>
     <div id="devError" class="failure-callout" role="alert" hidden></div>
@@ -762,7 +767,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
   {{if not .DisableConfig}}
   <section data-tab="config" id="panel-config" role="tabpanel" aria-labelledby="tab-config" tabindex="0">
     {{range .Config}}
-    <div class="sub-h">{{.Title}}</div>
+    <h2 class="sub-h">{{.Title}}</h2>
     <div class="scroll" tabindex="0"><table class="config-table config-table--spaced">
       <thead><tr><th>Setting</th><th>Value</th></tr></thead>
       <tbody>
@@ -776,7 +781,7 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
     {{else}}
     <p class="empty">No configuration sections available.</p>
     {{end}}
-    <div class="sub-h">Diagnostics</div>
+    <h2 class="sub-h">Diagnostics</h2>
     <div class="diagnostics">
       <a class="support-bundle" href="/api/support-bundle.zip"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg> Download support bundle</a>
       <a class="ctl" href="/api/config.json">View redacted config</a>
@@ -858,8 +863,9 @@ function filterTable(tableId){
     var match=rows[i].textContent.toLowerCase().indexOf(q)>-1;
     rows[i].hidden=!match; if(match) visible++;
   }
-  if(tableId==='devTable') setText('devMatch',visible+' of '+total);
+  if(tableId==='devTable') setDeviceMatch(visible+' of '+total);
 }
+function setDeviceMatch(text){ var count=document.getElementById('devMatch'); if(count && count.textContent!==text) count.textContent=text; }
 function setText(id,v){ var e=document.getElementById(id); if(e!=null && v!=null) e.textContent=v; }
 function el(tag,attrs,text){ var e=document.createElement(tag); if(attrs){ for(var k in attrs){ if(attrs.hasOwnProperty(k)) e.setAttribute(k,attrs[k]); } } if(text!=null) e.textContent=text; return e; }
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||'#4493f8'; }
@@ -1162,7 +1168,7 @@ function loadDevices(){
     devicesLoaded=true;
     var rows=(v.Report && v.Report.Devices)||[];
     if(v.Error){
-      setText('devMatch','0 of 0'); setText('devCacheAge','cached -');
+      setDeviceMatch('0 of 0'); setText('devCacheAge','cached -');
       setText('devStatus','');
       renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',v.Error);
       tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); return;
@@ -1178,7 +1184,7 @@ function loadDevices(){
       if(showPF) tr.appendChild(el('td',{'class':'mono'},dv.PFStates==null?'-':String(dv.PFStates)));
       tb.appendChild(tr); });
     filterTable('devTable');
-  }).catch(function(e){ devicesInFlight=false; setControlDisabled('devReload',false); devicesLoaded=false; setText('devMatch','- of -'); setText('devCacheAge','cached -'); setText('devStatus',''); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
+  }).catch(function(e){ devicesInFlight=false; setControlDisabled('devReload',false); devicesLoaded=false; setDeviceMatch('- of -'); setText('devCacheAge','cached -'); setText('devStatus',''); renderCallout('devError','failure-callout','Could not load devices','This tab is the only console route that reaches the firewall, and this failure does not affect metric collection.',e.message); tb.textContent=''; tb.appendChild(el('tr')).appendChild(el('td',{'colspan':columns,'class':'empty'},'No device data available.')); });
 }
 
 // ── ifIndex map (lazy) ─────────────────────────────────────────────────────
@@ -1264,9 +1270,13 @@ function tickFreshness(){ setText('updatedAgo', relMs(lastOkMs)); }
   initTabs();
   initFilters();
   syncThemeToggle();
+  var skip=document.getElementById('skipToMain'); if(skip) skip.addEventListener('click',function(ev){
+    // Keep the active tab in the URL instead of replacing it with #main.
+    ev.preventDefault(); document.getElementById('main').focus();
+  });
   var tt=document.getElementById('themeToggle'); if(tt) tt.addEventListener('click',toggleTheme);
   var p=document.getElementById('pauseBtn'); if(p) p.addEventListener('click',togglePause);
-  var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click',function(ev){ ev.preventDefault(); refresh(); });
+  var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click',refresh);
   var dr=document.getElementById('devReload'); if(dr) dr.addEventListener('click',function(ev){ ev.preventDefault(); if(devicesInFlight) return; devicesLoaded=false; loadDevices(); });
   var ir=document.getElementById('ifxReload'); if(ir) ir.addEventListener('click',function(ev){ ev.preventDefault(); if(ifIndexInFlight) return; ifIndexLoaded=false; loadIfIndex(); });
   window.addEventListener('resize', redrawCharts);
