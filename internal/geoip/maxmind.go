@@ -205,13 +205,22 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 
 	resp, err := d.client().Do(req)
 	if err != nil {
-		// A refused redirect is wrapped with the whole target URL, presigned query
-		// and all. Keep only the reason, which names the host.
 		var urlErr *url.Error
-		if errors.Is(err, errRedirectRefused) && errors.As(err, &urlErr) {
-			err = urlErr.Err
+		if errors.As(err, &urlErr) {
+			if errors.Is(urlErr.Err, errRedirectRefused) {
+				err = urlErr.Err
+			} else {
+				destination := req.URL
+				if parsed, parseErr := url.Parse(urlErr.URL); parseErr == nil && parsed.Host != "" {
+					destination = parsed
+				}
+				err = &url.Error{
+					Op:  urlErr.Op,
+					URL: destination.Scheme + "://" + destination.Host,
+					Err: downloadRequestCause{request: urlErr},
+				}
+			}
 		}
-		// The URL carries no credential, so wrapping the transport error is safe.
 		return nil, time.Time{}, false, fmt.Errorf("fetch geoip database %s: %w", edition, err)
 	}
 	switch resp.StatusCode {
@@ -233,6 +242,14 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 			edition, resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 }
+
+// downloadRequestCause keeps error inspection separate from the request summary.
+type downloadRequestCause struct{ request *url.Error }
+
+func (e downloadRequestCause) Error() string   { return "request failed" }
+func (e downloadRequestCause) Unwrap() error   { return e.request.Err }
+func (e downloadRequestCause) Timeout() bool   { return e.request.Timeout() }
+func (e downloadRequestCause) Temporary() bool { return e.request.Temporary() }
 
 // client returns a copy of d.Client, or a new client, that applies checkRedirect.
 func (d *Downloader) client() *http.Client {

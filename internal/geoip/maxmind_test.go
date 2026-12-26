@@ -189,6 +189,78 @@ func TestFetchOnHTTPErrorInstallsNothing(t *testing.T) {
 	}
 }
 
+func TestFetchReportsDownloadFailure(t *testing.T) {
+	const endpoint = "https://download.example"
+	const deliveryOrigin = "https://" + deliveryHost
+	for _, tc := range []struct {
+		name       string
+		location   string
+		wantOrigin string
+	}{
+		{name: "direct", wantOrigin: endpoint},
+		{name: "redirected", location: deliveryOrigin + "/db?format=tar.gz", wantOrigin: deliveryOrigin},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			transportErr := errors.New("connection unavailable")
+			transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if tc.location != "" && r.Response == nil {
+					return &http.Response{
+						StatusCode: http.StatusFound,
+						Header:     http.Header{"Location": {tc.location}},
+						Body:       http.NoBody,
+						Request:    r,
+					}, nil
+				}
+				return nil, transportErr
+			})
+			d := &Downloader{Endpoint: endpoint, Dir: t.TempDir(), Client: &http.Client{Transport: transport}}
+			_, err := d.Fetch(t.Context(), "GeoLite2-Country")
+			if !errors.Is(err, transportErr) {
+				t.Fatalf("Fetch error = %v, want the transport error", err)
+			}
+			if !strings.Contains(err.Error(), tc.wantOrigin) {
+				t.Errorf("Fetch error does not name the destination %s", tc.wantOrigin)
+			}
+			if strings.Contains(err.Error(), "?") {
+				t.Error("Fetch error contains a query separator")
+			}
+		})
+	}
+}
+
+func TestFetchReportsUnusableRedirect(t *testing.T) {
+	const deliveryOrigin = "https://" + deliveryHost
+	const invalidPath = "/fixture%zz"
+	const fixtureValue = "sample-format"
+	transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		location := deliveryOrigin + "/db"
+		if r.Response != nil {
+			location = invalidPath + "?format=" + fixtureValue
+		}
+		return &http.Response{
+			StatusCode: http.StatusFound,
+			Header:     http.Header{"Location": {location}},
+			Body:       http.NoBody,
+			Request:    r,
+		}, nil
+	})
+	d := &Downloader{
+		Endpoint: "https://download.example", Dir: t.TempDir(),
+		Client: &http.Client{Transport: transport},
+	}
+	_, err := d.Fetch(t.Context(), "GeoLite2-Country")
+	if err == nil {
+		t.Fatal("Fetch succeeded, want a request failure")
+	}
+	message := err.Error()
+	if !strings.Contains(message, "Get ") || !strings.Contains(message, deliveryOrigin) {
+		t.Error("Fetch error does not name the request method and destination")
+	}
+	if strings.Contains(message, invalidPath) || strings.Contains(message, fixtureValue) || strings.Contains(message, "?") {
+		t.Error("Fetch error contains unexpected redirect details")
+	}
+}
+
 // A 429 is its own error, not one more "HTTP nnn" string: it is the one failure that
 // says the account's daily limit is spent rather than that the key or the network is
 // broken, and the caller defers on it instead of retrying.
