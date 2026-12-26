@@ -1,12 +1,16 @@
 package main
 
 import (
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	yaml "go.yaml.in/yaml/v2"
 )
 
 func TestPublicDocumentationContracts(t *testing.T) {
@@ -75,6 +79,76 @@ func TestPublicDocumentationContracts(t *testing.T) {
 	}
 	if strings.Contains(copyable, "docgen:") || strings.Contains(copyable, "<!--") {
 		t.Error("copyable Kubernetes YAML contains documentation markers")
+	}
+}
+
+func TestManualServiceMonitorDiscovery(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join(findRepoRoot(), "docs", "deployment", "kubernetes.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, example, found := strings.Cut(string(doc), "### Prometheus Operator (ServiceMonitor)\n")
+	if !found {
+		t.Fatal("Kubernetes guide is missing the manual ServiceMonitor example")
+	}
+	var monitor struct {
+		Kind string `yaml:"kind"`
+		Spec struct {
+			Selector struct {
+				MatchLabels map[string]string `yaml:"matchLabels"`
+			} `yaml:"selector"`
+			Endpoints []struct {
+				Port string `yaml:"port"`
+			} `yaml:"endpoints"`
+		} `yaml:"spec"`
+	}
+	if err := yaml.Unmarshal([]byte(extractYAMLBlock(t, example)), &monitor); err != nil {
+		t.Fatalf("parse manual ServiceMonitor: %v", err)
+	}
+	if monitor.Kind != "ServiceMonitor" || len(monitor.Spec.Selector.MatchLabels) == 0 || len(monitor.Spec.Endpoints) == 0 {
+		t.Fatal("manual ServiceMonitor must select a Service by label and name a scrape port")
+	}
+
+	deployment, err := extractKubernetesDeploymentYAML(string(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoder := yaml.NewDecoder(strings.NewReader(deployment))
+	for {
+		var resource struct {
+			Kind     string `yaml:"kind"`
+			Metadata struct {
+				Labels map[string]string `yaml:"labels"`
+			} `yaml:"metadata"`
+			Spec struct {
+				Ports []struct {
+					Name string `yaml:"name"`
+				} `yaml:"ports"`
+			} `yaml:"spec"`
+		}
+		if err := decoder.Decode(&resource); errors.Is(err, io.EOF) {
+			t.Fatal("Kubernetes deployment example has no Service")
+		} else if err != nil {
+			t.Fatalf("parse Kubernetes deployment example: %v", err)
+		}
+		if resource.Kind != "Service" {
+			continue
+		}
+		for key, want := range monitor.Spec.Selector.MatchLabels {
+			if got, ok := resource.Metadata.Labels[key]; !ok || got != want {
+				t.Errorf("manual ServiceMonitor selector does not match Service metadata label %q: got %q, want %q", key, got, want)
+			}
+		}
+		for _, endpoint := range monitor.Spec.Endpoints {
+			found := false
+			for _, port := range resource.Spec.Ports {
+				found = found || port.Name == endpoint.Port
+			}
+			if !found {
+				t.Errorf("manual ServiceMonitor port %q is not named on the Service", endpoint.Port)
+			}
+		}
+		return
 	}
 }
 
