@@ -77,6 +77,28 @@ The API key and secret come from mounted files in the Secret selected by `opnsen
 
 The pod runs as UID/GID `65532`, has no service-account token, drops all capabilities, disallows privilege escalation, uses a read-only root filesystem, and sets the RuntimeDefault seccomp profile. A hardened `config-check` init container validates configuration and mounted credentials before the exporter starts.
 
+## Prometheus Operator
+
+The chart does not create a ServiceMonitor by default. If your cluster already has the
+Prometheus Operator ServiceMonitor CRD, enable the resource in your Helm values:
+
+```yaml
+serviceMonitor:
+  enabled: true
+  labels:
+    release: kube-prom
+  interval: 30s
+  scrapeTimeout: 10s
+```
+
+Set `serviceMonitor.labels` to match your Prometheus `serviceMonitorSelector` and make sure its
+`serviceMonitorNamespaceSelector` includes the Helm release namespace. These labels affect
+Prometheus discovery, not which Service is selected. Leave `interval` and `scrapeTimeout` empty
+to inherit the Prometheus defaults.
+
+The monitor scrapes `/metrics` on the release's `http` Service port. If you customise the metrics
+path or require TLS or authentication on that endpoint, configure scraping separately instead.
+
 ## Grafana assets
 
 This chart does not package dashboards, alert rules, or Prometheus Operator CRDs. Manage Grafana dashboards and rules through the repository's supported Grafana artifacts.
@@ -89,4 +111,4 @@ Run the chart-local render contracts:
 bash charts/opnsense2otel/tests/test-chart.sh
 ```
 
-They cover Helm linting, minimal and optional-receiver renders, schema failures, credential references, pod hardening, upgrade rendering, and kubeconform when it is installed.
+They cover Helm linting, minimal renders, optional receivers and the ServiceMonitor, schema failures, credential references, pod hardening, upgrade rendering, and kubeconform when it is installed.

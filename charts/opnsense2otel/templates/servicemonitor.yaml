@@ -1,0 +1,23 @@
+{{- $sm := .Values.serviceMonitor | default dict }}
+{{- if $sm.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "opnsense2otel.fullname" . }}
+  labels:
+    {{- $labels := include "opnsense2otel.labels" . | fromYaml }}
+    {{- mergeOverwrite $labels (default dict $sm.labels) | toYaml | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "opnsense2otel.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      {{- with $sm.interval }}
+      interval: {{ . | quote }}
+      {{- end }}
+      {{- with $sm.scrapeTimeout }}
+      scrapeTimeout: {{ . | quote }}
+      {{- end }}
+{{- end }}

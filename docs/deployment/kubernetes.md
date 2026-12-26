@@ -45,9 +45,12 @@ prefixes. Use a dedicated chart value where one exists; some reserved flags have
 and cannot be configured through the chart. See the [chart README](https://github.com/rknightion/opnsense2otel/tree/main/charts/opnsense2otel#readme)
 for values and receiver examples.
 
-Both `settings` and `extraArgs` become container arguments; do not put tokens, passwords or header
-values in either. The chart mounts only the API key pair. Other secrets have no chart mount route
-yet; see [issue #1124 (mounting other chart secrets)](https://github.com/rknightion/opnsense2otel/issues/1124).
+Both `settings` and `extraArgs` become container arguments. Use `extraEnv` with Secret references
+for tokens, passwords and header values instead.
+
+If you use Prometheus Operator, you can enable a [chart-managed ServiceMonitor](https://github.com/rknightion/opnsense2otel/blob/main/charts/opnsense2otel/README.md#prometheus-operator)
+with `serviceMonitor.enabled`. Install the ServiceMonitor CRD first; the chart does not supply it.
+Use either this monitor or a separate scrape configuration for the same target, not both.
 
 Steps 1 to 3 below describe the separate raw-manifest route, not the Helm installation.
 
@@ -248,6 +251,8 @@ kind: Service
 apiVersion: v1
 metadata:
   name: opnsense2otel
+  labels:
+    app.kubernetes.io/name: opnsense2otel
 spec:
   selector:
     app.kubernetes.io/name: opnsense2otel
