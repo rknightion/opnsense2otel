@@ -101,7 +101,7 @@ func TestCIRunsEveryCheckLeg(t *testing.T) {
 // metricScanSelected conservatively accepts the known full-suite command only.
 // Extra arguments could select away the repository metric scan.
 func metricScanSelected(command string) bool {
-	return strings.Join(strings.Fields(command), " ") == "go test -race -timeout 15m ./..."
+	return strings.Join(strings.Fields(command), " ") == "CGO_ENABLED=1 go test -race -timeout 15m ./..."
 }
 
 func TestMetricScanSelection(t *testing.T) {
@@ -109,10 +109,12 @@ func TestMetricScanSelection(t *testing.T) {
 		command  string
 		selected bool
 	}{
-		{"go test -race -timeout 15m ./...", true},
-		{"go test -race -timeout 15m -skip '^TestRepositoryMetricNames$' ./...", false},
-		{"go test -race -timeout 15m -run '^TestOther$' ./...", false},
-		{"go test -race -timeout 15m ./internal/repotest", false},
+		{"CGO_ENABLED=1 go test -race -timeout 15m ./...", true},
+		{"go test -race -timeout 15m ./...", false},
+		{"CGO_ENABLED=0 go test -race -timeout 15m ./...", false},
+		{"CGO_ENABLED=1 go test -race -timeout 15m -skip '^TestRepositoryMetricNames$' ./...", false},
+		{"CGO_ENABLED=1 go test -race -timeout 15m -run '^TestOther$' ./...", false},
+		{"CGO_ENABLED=1 go test -race -timeout 15m ./internal/repotest", false},
 	}
 	for _, tc := range cases {
 		if got := metricScanSelected(tc.command); got != tc.selected {
