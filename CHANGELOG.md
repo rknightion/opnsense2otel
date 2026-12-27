@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.2.1](https://github.com/rknightion/opnsense2otel/compare/v6.2.0...v6.2.1) (2026-12-27)
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.68.0 ([#1656](https://github.com/rknightion/opnsense2otel/issues/1656)) ([8b04dc0](https://github.com/rknightion/opnsense2otel/commit/8b04dc06e1f68fc76bb66cd935fe56e5b40332c2))
+* **deps:** update dependency rknightion/.github to v1.68.1 ([#1658](https://github.com/rknightion/opnsense2otel/issues/1658)) ([c54e18a](https://github.com/rknightion/opnsense2otel/commit/c54e18a4dcd85cb08f235d1166a41fdbdc84e1ac))
+
+
+### CI/CD
+
+* **semconv:** retry transient Weaver registry clone errors ([#1659](https://github.com/rknightion/opnsense2otel/issues/1659)) ([6070b33](https://github.com/rknightion/opnsense2otel/commit/6070b336ed49ae723790751d93cf4a0b973f324d))
+
 ## [6.2.0](https://github.com/rknightion/opnsense2otel/compare/v6.1.1...v6.2.0) (2026-12-26)
 
 
