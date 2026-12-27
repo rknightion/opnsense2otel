@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.2.5](https://github.com/rknightion/opnsense2otel/compare/v6.2.4...v6.2.5) (2026-12-27)
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.69.8 ([#1670](https://github.com/rknightion/opnsense2otel/issues/1670)) ([3dce213](https://github.com/rknightion/opnsense2otel/commit/3dce21306b02b2a2f2ef9239829fef0b75568ff4))
+
+
+### Documentation
+
+* clarify OpenTelemetry output setup ([#1672](https://github.com/rknightion/opnsense2otel/issues/1672)) ([0cae21f](https://github.com/rknightion/opnsense2otel/commit/0cae21fa71e7a1cbc3d53e8cfbed0d12189000b9))
+
+
+### Tests
+
+* enable cgo for Go race tests ([#1673](https://github.com/rknightion/opnsense2otel/issues/1673)) ([7f8a364](https://github.com/rknightion/opnsense2otel/commit/7f8a364971dca12c8aae54397235758c75e651ad))
+
 ## [6.2.4](https://github.com/rknightion/opnsense2otel/compare/v6.2.3...v6.2.4) (2026-12-27)
 
 
