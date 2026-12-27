@@ -84,7 +84,7 @@ typecheck:
 [group('check')]
 [no-exit-message]
 test filter="":
-    go test -race -timeout 15m {{ if filter != "" { "-run " + filter } else { "" } }} ./...
+    CGO_ENABLED=1 go test -race -timeout 15m {{ if filter != "" { "-run " + filter } else { "" } }} ./...
 
 # verify registered API contracts against an explicitly configured live lab
 [group('dev')]
