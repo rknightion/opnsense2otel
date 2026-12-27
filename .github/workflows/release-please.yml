@@ -12,6 +12,7 @@ on:
       - ".renovaterc"
       - ".renovaterc.json"
       - ".renovaterc.json5"
+  workflow_dispatch: {}
 
 # One shared group for the whole repo, and NEVER cancel: this workflow derives the
 # next version from git tags plus commits and reconciles a single release PR, so two
