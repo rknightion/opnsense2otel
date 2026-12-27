@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.2.3](https://github.com/rknightion/opnsense2otel/compare/v6.2.2...v6.2.3) (2026-12-27)
+
+
+### Miscellaneous
+
+* **deps:** update dependency rknightion/.github to v1.69.4 ([#1664](https://github.com/rknightion/opnsense2otel/issues/1664)) ([a9943f0](https://github.com/rknightion/opnsense2otel/commit/a9943f0eddc703b8025ee2b3dbd54c870cded35e))
+* **deps:** update dependency rknightion/.github to v1.69.5 ([#1667](https://github.com/rknightion/opnsense2otel/issues/1667)) ([7190c9a](https://github.com/rknightion/opnsense2otel/commit/7190c9afd1a4375629447aecf6fc2b7e4033494e))
+
+
+### CI/CD
+
+* **release:** dispatch release-please after auto-merge ([#1666](https://github.com/rknightion/opnsense2otel/issues/1666)) ([99e5837](https://github.com/rknightion/opnsense2otel/commit/99e5837d82a42239f08fd81da801bdb6ac4188ca))
+
 ## [6.2.2](https://github.com/rknightion/opnsense2otel/compare/v6.2.1...v6.2.2) (2026-12-27)
 
 
