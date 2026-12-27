@@ -15,20 +15,17 @@ on the firewall host rather than replacing it.
 
 **Full documentation:** [m7kni.io/opnsense2otel](https://m7kni.io/opnsense2otel/)
 
-## What this does that other OPNsense exporters don't
-
-Most OPNsense exporters scrape a handful of endpoints and stop at `/metrics`. This one covers
-all four telemetry paths off the firewall, plus a local console:
+## Telemetry and the operator console
 
 | Capability | What you get | Docs |
 |---|---|---|
-| **Native OpenTelemetry** | Push metrics **and** logs over OTLP to any collector or Grafana Cloud, with no Prometheus scrape involved. Not a sidecar or a translation layer. | [OTLP export](https://m7kni.io/opnsense2otel/configuration/) |
-| **Syslog receiver** | OPNsense pushes logs to the exporter, which parses `filterlog`, sshd, DHCP, HAProxy and Suricata lines and enriches them with rule descriptions, interface names and hostnames from the API. A generic collector can receive these lines; it cannot understand them. | [Syslog receiver](https://m7kni.io/opnsense2otel/syslog-receiver/) |
-| **Zenarmor receiver** | Per-connection, DNS, TLS/SNI, HTTP and threat-alert records pulled straight out of Zenarmor by posing as its Elasticsearch streaming target. This is the only way to get that data off a Home-tier box, since Zenarmor's syslog export is licence-gated. | [Zenarmor receiver](https://m7kni.io/opnsense2otel/zenarmor-receiver/) |
-| **NetFlow and flow volume** | A NetFlow v5/v9 receiver and Zenarmor connection records feed one bounded rollup, so you can answer "how much traffic, which interface, which direction, which application category" from Prometheus for years, instead of scanning GB/day of logs. | [Flow volume](https://m7kni.io/opnsense2otel/flow/) |
+| **Native OpenTelemetry** | Push metrics and logs over OTLP to a collector or Grafana Cloud. Enable each pipeline separately. | [OTLP export](https://m7kni.io/opnsense2otel/configuration/) |
+| **Syslog receiver** | OPNsense pushes logs to the exporter, which parses `filterlog`, sshd, DHCP, HAProxy and Suricata lines and enriches them with rule descriptions, interface names and hostnames from the API. | [Syslog receiver](https://m7kni.io/opnsense2otel/syslog-receiver/) |
+| **Zenarmor receiver** | Accept connection, DNS, TLS/SNI, HTTP and alert records from Zenarmor's Elasticsearch reporting stream. | [Zenarmor receiver](https://m7kni.io/opnsense2otel/zenarmor-receiver/) |
+| **NetFlow and flow volume** | Track traffic volume by interface, direction and application category using bounded rollups from NetFlow v5/v9 or Zenarmor records. | [Flow volume](https://m7kni.io/opnsense2otel/flow/) |
 | **Operator console** | A built-in web UI at `/` showing collector health, cardinality, effective config and discovered devices, without scraping the firewall to render it. | [Architecture](https://m7kni.io/opnsense2otel/architecture/) |
 
-Underneath that: 1068 metrics across 82 collectors covering firewall and PF statistics,
+The exporter exposes 1068 metrics across 82 collectors covering firewall and PF statistics,
 interfaces, gateways, VPN (WireGuard, OpenVPN, IPsec), DHCP (Kea, Dnsmasq, ISC), Unbound DNS,
 certificates and ACME, hardware temperatures, SMART disk health, system resources and more.
 Collection is decoupled from scraping: each collector polls on its own volatility tier and
@@ -130,21 +127,15 @@ deployment methods: [Docker & Compose](https://m7kni.io/opnsense2otel/deployment
 
 ## OpenTelemetry and log shipping
 
-OTLP export and log shipping are independent of each other and both off by default.
+The two OTLP pipelines are off by default and use the same transport settings.
 
-```bash
-# Push metrics and logs over OTLP instead of (or alongside) a Prometheus scrape
---otlp.enabled --otlp.endpoint=https://otlp-gateway.example.com/otlp
-
-# Receive syslog from the firewall and ship enriched events to Loki
---logs.enabled --logs.syslog.enabled --logs.syslog.listen-udp=0.0.0.0:5140
-
-# Receive Zenarmor flow, DNS, TLS and alert records
---logs.zenarmor.enabled --logs.zenarmor.listen-http=0.0.0.0:9200
-
-# Receive NetFlow v5/v9
---flow.netflow.enabled --flow.netflow.listen=0.0.0.0:2055
-```
+- For **OTLP metrics**, set an endpoint and enable `--otlp.enabled`. See the
+  [metrics export guide](docs/configuration.md#otlp-metrics-export).
+- For **OTLP logs**, set an endpoint, enable `--logs.enabled` and choose a log source. See
+  [log shipping](docs/log-shipping.md) and the [syslog](docs/syslog-receiver.md) and
+  [Zenarmor](docs/zenarmor-receiver.md) receiver guides.
+- For **NetFlow traffic metrics**, configure the firewall target and enable the
+  [NetFlow receiver](docs/flow.md).
 
 High-cardinality event data (addresses, ports, Suricata SIDs, domains) ships as log body and
 structured metadata, never as a metric label and never as a Loki label. See
