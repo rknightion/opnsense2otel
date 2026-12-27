@@ -29,13 +29,12 @@ jobs:
     uses: rknightion/.github/.github/workflows/changes.yml@4c357ce7cfb8d9b7f6282fd66125ec065daa7458 # v1.69.1
     with:
       version-files: |
-        # release-please's extra-files, x-release-please-version marker lines. The simple strategy also
-        # rewrites version.txt whole, which the classifier reads as more than a marker line, so a release
-        # pull request here still runs everything until the classifier can read a whole-file version.
+        # release-please's extra-files (x-release-please-version marker lines) and version.txt:whole
+        # (rewritten whole by the simple strategy).
         charts/opnsense2otel/README.md
         deploy/k8s/deployment.yaml
         docs/deployment/kubernetes.md
-        version.txt
+        version.txt:whole
       vended-paths: |
         # The vended files, less AGENTS.md and CONTRIBUTING.md: docs-check lints both and the docgen
         # tests that `just test` runs read AGENTS.md, so a change to either runs the suites.
