@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.6](https://github.com/rknightion/opnsense2otel/compare/v6.2.5...v6.2.6) (2026-12-28)
+
+
+### Miscellaneous
+
+* **deps:** lock file maintenance ([#1674](https://github.com/rknightion/opnsense2otel/issues/1674)) ([5b82ef7](https://github.com/rknightion/opnsense2otel/commit/5b82ef74251c2011fd165ccc45d4836cca5c4431))
+
 ## [6.2.5](https://github.com/rknightion/opnsense2otel/compare/v6.2.4...v6.2.5) (2026-12-27)
 
 
