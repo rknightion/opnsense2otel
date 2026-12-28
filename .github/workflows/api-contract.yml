@@ -35,7 +35,7 @@ concurrency:
 # custom manager below bumps it. The `--min` floor still catches parser breakage.
 env:
   # renovate: datasource=git-refs depName=opnsense-docs packageName=https://github.com/opnsense/docs currentValue=master
-  OPNSENSE_DOCS_REF: a1507462ab4b759eefd8933174cb416acee28620
+  OPNSENSE_DOCS_REF: 3c5a5378102d3cce35638d1aa09593b0c404d1e8
 
 jobs:
   contract:
