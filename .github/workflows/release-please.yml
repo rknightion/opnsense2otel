@@ -60,7 +60,7 @@ jobs:
       # failure here is infrastructure, not the commit.
       - name: Mint a scoped release token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+        uses: rknightion/.github/.github/actions/broker-token@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           permission-set: release-please-opnsense2otel
           tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
@@ -85,7 +85,7 @@ jobs:
         with:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
       - name: Resolve release tool pins
         id: pin
         run: |
@@ -110,7 +110,7 @@ jobs:
       id-token: write
       packages: write
       attestations: write # SLSA build provenance (.intoto.jsonl) attached to the release
-    uses: rknightion/.github/.github/workflows/binaries.yml@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+    uses: rknightion/.github/.github/workflows/binaries.yml@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       qualify-release-tag: true

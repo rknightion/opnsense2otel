@@ -26,7 +26,7 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/changes.yml@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+    uses: rknightion/.github/.github/workflows/changes.yml@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
     with:
       version-files: |
         # release-please's extra-files (x-release-please-version marker lines) and version.txt:whole
@@ -62,14 +62,14 @@ jobs:
 
       # This job owns the Go cache and is the only one that saves it, at most once a day on main.
       # Every other Go job restores it (scope "test"). The action adds -count=1, so tests always run.
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
           save: 'true'
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
-      - uses: rknightion/.github/.github/actions/setup-uv@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-uv@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
       - run: uv sync --locked
 
       - name: Run tests
@@ -96,11 +96,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       - name: Run linters
         run: just lint
@@ -117,10 +117,10 @@ jobs:
       # Page kinds, links and headings. Here because this job runs on every pull request; the lint
       # job may hold only its toolchain steps and just lint (tool_pins_test.go).
       - name: Check the docs
-        uses: rknightion/.github/.github/actions/docs-check@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+        uses: rknightion/.github/.github/actions/docs-check@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
-      - uses: rknightion/.github/.github/actions/setup-uv@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
+      - uses: rknightion/.github/.github/actions/setup-uv@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
       - run: uv sync --locked
 
       - name: Lint Python helpers
@@ -159,11 +159,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       # This is a deterministic blocking smoke gate. Longer corpus-retaining runs
       # live in fuzz.yml so normal CI neither restores nor publishes mutable corpus.
@@ -192,11 +192,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       - name: Verify generated docs match code (docgen + doclint + registry gate)
         run: just docs-check
@@ -212,18 +212,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v4.3.3
 
-      - uses: rknightion/.github/.github/actions/setup-uv@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-uv@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
       - run: uv sync --locked
 
       # Validates the exact documented Compose block, the systemd credential
@@ -247,13 +247,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
-      - uses: rknightion/.github/.github/actions/setup-uv@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-uv@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
       - run: uv sync --locked
 
       # The builders' own unit tests, run first and named separately so a failure
@@ -289,7 +289,7 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       - name: Verify Weaver registry and generated semconv files
         run: just semconv-check </dev/null
@@ -304,7 +304,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       # NOTE: no OTEL build-telemetry driver-opts here — the OTEL_EXPORTER_OTLP_ENDPOINT
       # / _HEADERS repo secrets it referenced were never provisioned, so it set
@@ -441,7 +441,7 @@ jobs:
             exit 1
           fi
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
@@ -498,11 +498,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       - name: govulncheck
         run: just vuln
@@ -518,11 +518,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-go@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-just@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+      - uses: rknightion/.github/.github/actions/setup-just@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
       - name: Resolve snapshot tool cache key
         id: tool-cache-key
@@ -594,7 +594,7 @@ jobs:
       || contains(needs.changes.outputs.hub_workflows, '"helm-validate.yml"')
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/helm-validate.yml@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+    uses: rknightion/.github/.github/workflows/helm-validate.yml@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
     with:
       chart-path: charts/opnsense2otel
       release-name: contract
@@ -608,7 +608,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
 
   # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
   zizmor:
@@ -616,7 +616,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@8151753e1ac3fba57f1a8c8935a9504509520e26 # v1.69.8
+    uses: rknightion/.github/.github/workflows/zizmor.yml@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
     with:
       enforce: true
 
