@@ -453,3 +453,8 @@ print-go-licenses-module:
 textfile-test:
     uv run --locked python deploy/textfile/test_nic_textfile.py
     uv run --locked python deploy/textfile/test_zenarmor_textfile.py
+
+# Compile the packages under the race detector so CI can save the race build cache when the tests are skipped.
+[group('build')]
+warm-race-cache:
+    CGO_ENABLED=1 go build -race ./...

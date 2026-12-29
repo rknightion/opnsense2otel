@@ -152,7 +152,8 @@ The `version.txt` file at the repository root contains the current version strin
 
 ### CI workflow (`ci.yml`)
 
-Runs on every push and PR:
+Runs on every push and PR. A push to `main` whose tree its merged pull request already tested
+skips the test suites (`tested_tree`); lint, security checks and the GoReleaser snapshot still run.
 
 - Go build and race-enabled test (`just test`, `build-test` job)
 - Linting, including gosec (`just lint`, `lint` job)

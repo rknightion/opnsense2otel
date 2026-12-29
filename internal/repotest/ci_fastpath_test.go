@@ -19,6 +19,14 @@ import (
 // verdict, or said the suites had to run and one did not succeed.
 const appGate = "needs.changes.outputs.app == 'true'"
 
+// testedGate also skips the suite on a push whose tree the merged pull request already
+// tested. notTested is the same condition on one step, for a job that must still run on
+// such a push.
+const (
+	notTested  = "needs.changes.outputs.tested_tree != 'true'"
+	testedGate = appGate + " && " + notTested
+)
+
 type ciStep struct {
 	Name            string            `yaml:"name"`
 	Env             map[string]string `yaml:"env"`
@@ -72,7 +80,8 @@ func verdictSuites(jobs map[string]ciJob) (map[string]bool, error) {
 		return nil, fmt.Errorf("ci-success does not need changes")
 	}
 	for _, step := range success.Steps {
-		if step.Env["CHANGES"] != "${{ needs.changes.result }}" || step.Env["APP"] != "${{ needs.changes.outputs.app }}" {
+		if step.Env["CHANGES"] != "${{ needs.changes.result }}" || step.Env["APP"] != "${{ needs.changes.outputs.app }}" ||
+			step.Env["TESTED"] != "${{ needs.changes.outputs.tested_tree }}" || step.Env["EVENT"] != "${{ github.event_name }}" {
 			continue
 		}
 		if step.If != "" || (step.ContinueOnError != "" && step.ContinueOnError != "false") {
@@ -81,7 +90,9 @@ func verdictSuites(jobs map[string]ciJob) (map[string]bool, error) {
 		for _, guard := range []string{
 			`"$CHANGES" != success || ( "$APP" != true && "$APP" != false )`,
 			`for result in $SUITES; do`,
-			`"$APP" == true && "$result" != success`,
+			`"$TESTED" != true && "$TESTED" != false`,
+			`"$EVENT" == push && "$TESTED" == true`,
+			`"$must_run" == true && "$result" != success`,
 		} {
 			if !strings.Contains(step.Run, guard) {
 				return nil, fmt.Errorf("verdict step %q lacks %s", step.Name, guard)
