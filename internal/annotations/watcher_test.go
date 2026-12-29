@@ -546,16 +546,27 @@ func TestWatcherBacksOffAfterARateLimit(t *testing.T) {
 // Grafana Cloud answers a 429 with Retry-After. Guessing an exponential delay when
 // the server has stated one either hammers it early or idles far longer than asked.
 func TestWatcherHonoursRetryAfterInDeltaSeconds(t *testing.T) {
-	f := newFakeGrafana(t)
-	now := time.Now()
-	w := newTestWatcher(t, f, now, rulesetBacklog(now, 2)...)
-	w.reconcile(context.Background())
-	setPostResponse(f, http.StatusTooManyRequests, "120")
+	for _, tc := range []struct {
+		name, header string
+		want         time.Duration
+	}{
+		{"ordinary", "120", 120 * time.Second},
+		{"overflowing positive", "9223372037", 15 * time.Minute},
+		{"overflowing negative", "-9223372037", time.Nanosecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFakeGrafana(t)
+			now := time.Now()
+			w := newTestWatcher(t, f, now, rulesetBacklog(now, 2)...)
+			w.reconcile(context.Background())
+			setPostResponse(f, http.StatusTooManyRequests, tc.header)
 
-	w.tick(context.Background())
+			w.tick(context.Background())
 
-	if want := now.Add(120 * time.Second); !w.backoffUntil.Equal(want) {
-		t.Fatalf("backoffUntil = %s, want the server's Retry-After of %s", w.backoffUntil, want)
+			if got := w.backoffUntil.Sub(now); got != tc.want {
+				t.Fatalf("backoff delay for Retry-After %q = %s, want %s", tc.header, got, tc.want)
+			}
+		})
 	}
 }
 

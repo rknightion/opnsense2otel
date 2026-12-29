@@ -424,29 +424,39 @@ func TestShipBatch_LearnedChunkRelaxesOnCleanDelivery(t *testing.T) {
 // not from matching the endpoint's error prose, which is unversioned and Loki-specific.
 // This drives the real exporter over a real socket.
 func TestOTLPSink_HTTP429IsClassifiedAsRateLimitedWithRetryAfter(t *testing.T) {
-	var requests atomic.Int64
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		requests.Add(1)
-		w.Header().Set("Retry-After", "3")
-		w.WriteHeader(http.StatusTooManyRequests)
-	}))
-	defer srv.Close()
+	for _, tc := range []struct {
+		name, header string
+		want         time.Duration
+	}{
+		{"ordinary", "3", 3 * time.Second},
+		{"overflowing positive", "9223372037", 30 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests atomic.Int64
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				requests.Add(1)
+				w.Header().Set("Retry-After", tc.header)
+				w.WriteHeader(http.StatusTooManyRequests)
+			}))
+			defer srv.Close()
 
-	s := newSinkOverEndpoint(t, "http/protobuf", srv.URL)
-	batch := []Entry{entry("syslog", "dns", "rate-limited")}
-	res := s.Emit(context.Background(), batch)
-	assertResultCoversBatch(t, res, batch)
+			s := newSinkOverEndpoint(t, "http/protobuf", srv.URL)
+			batch := []Entry{entry("syslog", "dns", "rate-limited")}
+			res := s.Emit(context.Background(), batch)
+			assertResultCoversBatch(t, res, batch)
 
-	if len(res.Retry) != 1 {
-		t.Fatalf("acked=%d rejected=%d retry=%d, want the batch handed back for a paced retry",
-			len(res.Acked), len(res.Rejected), len(res.Retry))
-	}
-	delay, limited := rateLimitDelay(res.Err)
-	if !limited {
-		t.Fatalf("SinkResult.Err = %v, want a rate-limit verdict reachable via errors.As", res.Err)
-	}
-	if delay != 3*time.Second {
-		t.Fatalf("advertised delay = %s, want 3s from the Retry-After header", delay)
+			if len(res.Retry) != 1 {
+				t.Fatalf("acked=%d rejected=%d retry=%d, want the batch handed back for a paced retry",
+					len(res.Acked), len(res.Rejected), len(res.Retry))
+			}
+			delay, limited := rateLimitDelay(res.Err)
+			if !limited {
+				t.Fatalf("SinkResult.Err = %v, want a rate-limit verdict reachable via errors.As", res.Err)
+			}
+			if delay != tc.want {
+				t.Fatalf("advertised delay for Retry-After %q = %s, want %s", tc.header, delay, tc.want)
+			}
+		})
 	}
 }
 
@@ -487,6 +497,7 @@ func TestRetryAfterDelay(t *testing.T) {
 		{"absent", "", 0},
 		{"garbage", "soon", 0},
 		{"past date", now.Add(-time.Hour).UTC().Format(http.TimeFormat), 0},
+		{"zero seconds", "0", 0},
 		{"negative seconds", "-5", 0},
 		// An endpoint-controlled header must not be able to park the single emitter
 		// goroutine for an hour while the queue behind it oldest-drops.
