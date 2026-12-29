@@ -142,6 +142,11 @@ firewall does not backfill a reboot from months ago. Watch
 `opnsense_exporter_annotations_written_total` and `opnsense_exporter_annotations_failed_total` to
 confirm it is working — a quiet firewall legitimately writes nothing for days.
 
+If Grafana returns HTTP 429, the exporter delays annotation writes. It uses the server's
+`Retry-After` delay, capped at `15m`, or a jittered exponential backoff when the header
+is absent or invalid. Unwritten events are retried on a later check, but events that age
+out of the lookback before delivery are lost.
+
 **Which kinds are written.** The default push set is every kind above except the ones the dashboard
 itself defaults off, currently `threat-feed-update` — Q-Feeds refreshes every twenty minutes or so,
 and a pushed annotation is org-wide, so it would land on every dashboard and beside every alert.
