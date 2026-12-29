@@ -183,8 +183,9 @@ jobs:
           )
           required+=("opnsense2otel-${RELEASE_VERSION}.tgz")
           missing=()
+          actual_list=$(printf '%s\n' "${actual[@]}")
           for asset in "${required[@]}"; do
-            if ! printf '%s\n' "${actual[@]}" | grep -Fqx "$asset"; then
+            if ! grep -Fqx "$asset" <<< "$actual_list"; then
               missing+=("$asset")
             fi
           done
