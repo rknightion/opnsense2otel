@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.8](https://github.com/rknightion/opnsense2otel/compare/v6.2.7...v6.2.8) (2026-12-29)
+
+
+### Miscellaneous
+
+* **vended:** sync from rknightion/.github main ([#1695](https://github.com/rknightion/opnsense2otel/issues/1695)) ([8ed80d9](https://github.com/rknightion/opnsense2otel/commit/8ed80d919f2d2bba4554de2e460b897dd9bc5196))
+
 ## [6.2.7](https://github.com/rknightion/opnsense2otel/compare/v6.2.6...v6.2.7) (2026-12-29)
 
 
