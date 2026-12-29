@@ -132,8 +132,12 @@ func parseRetryAfter(header string, now time.Time) time.Duration {
 		}
 		return d
 	}
-	if seconds, err := strconv.Atoi(header); err == nil {
-		return clamp(time.Duration(seconds) * time.Second)
+	if seconds, err := strconv.ParseInt(header, 10, 64); err == nil {
+		// Bound signed seconds before converting to nanoseconds: either extreme can wrap.
+		if seconds > int64(backoffCeiling/time.Second) {
+			return backoffCeiling
+		}
+		return clamp(time.Duration(max(seconds, 0)) * time.Second)
 	}
 	if at, err := http.ParseTime(header); err == nil {
 		return clamp(at.Sub(now))
