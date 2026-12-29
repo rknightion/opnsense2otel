@@ -47,12 +47,13 @@ func TestCIRunsEveryCheckLeg(t *testing.T) {
 			t.Errorf("ci-success needs missing job %s", name)
 			continue
 		}
-		gated := job.If == appGate && contains(job.Needs, "changes") && suites[name]
+		gated := (job.If == appGate || job.If == testedGate) && contains(job.Needs, "changes") && suites[name]
 		if (job.If != "" && !gated) || (job.ContinueOnError != "" && job.ContinueOnError != "false") {
 			continue
 		}
 		for _, step := range job.Steps {
-			if step.If != "" || (step.ContinueOnError != "" && step.ContinueOnError != "false") {
+			// A suite's step may skip on a tree the pull request already tested: it ran there.
+			if (step.If != "" && (!gated || step.If != notTested)) || (step.ContinueOnError != "" && step.ContinueOnError != "false") {
 				continue
 			}
 			invocation := strings.TrimSpace(step.Run)

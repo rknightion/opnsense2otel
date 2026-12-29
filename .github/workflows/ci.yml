@@ -22,10 +22,15 @@ jobs:
   # Fast paths (rknightion/.github docs/changes/README.md): a Renovate pull request that only moves
   # hub reusable workflow pins, a release-please pull request or a vend-sync pull request skips the
   # application suites gated on `needs.changes.outputs.app` below. Lint, security checks and
-  # ci-success always run. No `if:`: on any event but a pull request it answers app 'true'.
+  # ci-success always run. No `if:`: on any event but a pull request it answers app 'true'. On a push,
+  # tested_tree is 'true' only when the merged pull request already tested this exact tree; the suites
+  # then skip, except the snapshot (a push builds the full matrix), and build-test only compiles so
+  # that the Go cache it owns is still saved.
   changes:
     permissions:
       contents: read
+      pull-requests: read # tested_tree: the pull request this push merged
+      checks: read # and that pull request's check runs
     uses: rknightion/.github/.github/workflows/changes.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       version-files: |
@@ -45,6 +50,9 @@ jobs:
         .github/privacy/identifier-patterns.txt
         .grafana/Dockerfile
         .vended.json
+      tested-check: |
+        ci-success
+        Build & test
 
   repo-meta:
     uses: ./.github/workflows/repo-meta.yml
@@ -72,16 +80,25 @@ jobs:
       - uses: rknightion/.github/.github/actions/setup-uv@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
       - run: uv sync --locked
 
+      # On a tested tree the tests skip. Compiling the packages under the race detector keeps the
+      # cache this job saves current for the other Go jobs and the next pull request.
+      - name: Warm the race build cache
+        if: needs.changes.outputs.tested_tree == 'true'
+        run: just warm-race-cache
+
       - name: Run tests
+        if: needs.changes.outputs.tested_tree != 'true'
         run: just test
 
       - name: Check for un-allowlisted globally routable IP literals (#565)
         run: just check-public-ips
 
       - name: Test textfile companions
+        if: needs.changes.outputs.tested_tree != 'true'
         run: just textfile-test
 
       - name: Test release gate
+        if: needs.changes.outputs.tested_tree != 'true'
         run: just release-gate-test
 
       - name: Check formatting
@@ -132,7 +149,7 @@ jobs:
   fuzz-smoke:
     name: Fuzz smoke (${{ matrix.name }})
     needs: [changes]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     strategy:
@@ -184,7 +201,7 @@ jobs:
   docs:
     name: Generated docs up-to-date
     needs: [changes]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -204,7 +221,7 @@ jobs:
   deployment-contracts:
     name: Executable deployment contracts
     needs: [changes]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -239,7 +256,7 @@ jobs:
   grafana:
     name: Grafana artifacts up-to-date
     needs: [changes]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -274,7 +291,7 @@ jobs:
   semconv:
     name: semconv check
     needs: [changes]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -296,7 +313,7 @@ jobs:
 
   docker-build:
     needs: [changes]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -590,7 +607,7 @@ jobs:
   helm-validate:
     needs: [changes]
     if: >-
-      needs.changes.outputs.app == 'true'
+      (needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true')
       || contains(needs.changes.outputs.hub_workflows, '"helm-validate.yml"')
     permissions:
       contents: read
@@ -650,16 +667,26 @@ jobs:
       # application suites need not run (rknightion/.github docs/changes/README.md).
       - name: Fail if an application suite was skipped without a verdict
         env:
+          EVENT: ${{ github.event_name }}
           CHANGES: ${{ needs.changes.result }}
           APP: ${{ needs.changes.outputs.app }}
+          TESTED: ${{ needs.changes.outputs.tested_tree }}
           SUITES: ${{ needs.build-test.result }} ${{ needs.fuzz-smoke.result }} ${{ needs.docs.result }} ${{ needs.semconv.result }} ${{ needs.deployment-contracts.result }} ${{ needs.grafana.result }} ${{ needs.docker-build.result }} ${{ needs.goreleaser-snapshot.result }} ${{ needs.helm-validate.result }}
         run: |
           if [[ "$CHANGES" != success || ( "$APP" != true && "$APP" != false ) ]]; then
             echo "::error::changes gave no verdict (result $CHANGES, app '$APP')"
             exit 1
           fi
+          if [[ "$TESTED" != true && "$TESTED" != false ]]; then
+            echo "::error::changes gave no tested_tree verdict ('$TESTED')"
+            exit 1
+          fi
+          must_run="$APP"
+          if [[ "$EVENT" == push && "$TESTED" == true ]]; then
+            must_run=false
+          fi
           for result in $SUITES; do
-            if [[ "$APP" == true && "$result" != success ]]; then
+            if [[ "$must_run" == true && "$result" != success ]]; then
               echo "::error::the application suites had to run, and one ended $result"
               exit 1
             fi
