@@ -176,6 +176,11 @@ The same content is available two other ways, rendered from the same source: the
 `/config` page of the operator console, and `--config.check`, which prints it and exits
 without contacting the firewall.
 
+For the Grafana Cloud OTLP shortcut, these views show the selected endpoint and whether
+headers are set, including the generated authorisation header. They do not show header
+values. An explicit endpoint takes precedence over the shortcut endpoint, including for
+logs-only configurations.
+
 ## Where are the exporter's own logs?
 
 The exporter logs to stdout (`--log.format=logfmt|json`, `--log.level=debug|info|warn|error`).
