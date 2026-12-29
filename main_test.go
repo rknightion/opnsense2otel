@@ -536,7 +536,7 @@ func TestMainStartupHelper(t *testing.T) {
 		return
 	}
 	switch mode {
-	case "config-check-unknown":
+	case "config-check":
 		os.Args = []string{"opnsense2otel", "--config.check"}
 	case "normal-start-missing":
 		os.Args = []string{"opnsense2otel"}
@@ -562,12 +562,85 @@ func cleanOPNEnv(extra ...string) []string {
 	return append(env, extra...)
 }
 
+func TestMainStartup_ConfigCheckGrafanaCloud(t *testing.T) {
+	const (
+		instance = "fixture-cloud-instance"
+		token    = "fixture-cloud-token"
+		urlToken = "fixture-url-token"
+		cloudURL = "https://cloud.example.invalid/otlp"
+		explicit = "https://collector.example.invalid/otlp"
+	)
+	for _, tc := range []struct {
+		name, endpoint, wantEndpoint string
+		useFiles                     bool
+	}{
+		{"cloud shortcut from files", " \t ", cloudURL + "?token=%5BREDACTED%5D", true},
+		{"explicit endpoint with cloud auth", explicit, explicit, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := cleanOPNEnv(
+				mainStartupHelperEnv+"=config-check",
+				"OPN2OTEL_OPS_PROTOCOL=https",
+				"OPN2OTEL_OPS_API=fw.example.invalid",
+				"OPN2OTEL_OPS_API_KEY=test-key",
+				"OPN2OTEL_OPS_API_SECRET=test-secret",
+				"OPN2OTEL_OTLP_ENABLED=true",
+				"OPN2OTEL_OTLP_ENDPOINT="+tc.endpoint,
+				"OPN2OTEL_OTLP_GRAFANA_CLOUD_ENDPOINT="+cloudURL+"?token="+urlToken,
+			)
+			for _, credential := range []struct{ name, value string }{
+				{"INSTANCE_ID", instance}, {"TOKEN", token},
+			} {
+				name := "OPN2OTEL_OTLP_GRAFANA_CLOUD_" + credential.name
+				if tc.useFiles {
+					path := filepath.Join(t.TempDir(), "credential")
+					if err := os.WriteFile(path, []byte(credential.value+"\n"), 0600); err != nil {
+						t.Fatal(err)
+					}
+					env = append(env, name+"_FILE="+path)
+				} else {
+					env = append(env, name+"="+credential.value)
+				}
+			}
+
+			cmd := exec.Command(os.Args[0], "-test.run=^TestMainStartupHelper$")
+			cmd.Env = env
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("config check failed: %v\n%s", err, out)
+			}
+			text := string(out)
+			for _, secret := range []string{instance, token, urlToken, "Basic "} {
+				if strings.Contains(text, secret) {
+					t.Fatal("config check exposed a Grafana Cloud credential")
+				}
+			}
+			_, section, found := strings.Cut(text, "[Telemetry (OTLP)]\n")
+			if !found {
+				t.Fatal("config check omitted the Telemetry (OTLP) section")
+			}
+			section, _, _ = strings.Cut(section, "\n\n")
+			rows := make(map[string]string)
+			for line := range strings.SplitSeq(section, "\n") {
+				key, value, _ := strings.Cut(strings.TrimSpace(line), " ")
+				rows[key] = strings.TrimSpace(value)
+			}
+			if got := rows["Endpoint"]; got != tc.wantEndpoint {
+				t.Errorf("OTLP Endpoint = %q, want %q", got, tc.wantEndpoint)
+			}
+			if got := rows["Headers"]; got != "••••" {
+				t.Errorf("OTLP Headers = %q, want redacted presence", got)
+			}
+		})
+	}
+}
+
 func TestMainStartup_ConfigCheckUnknownEnvAndMissingOPNsense(t *testing.T) {
 	t.Run("config.check with valid config and unknown OPN2OTEL_* exits 0 without printing value", func(t *testing.T) {
 		const sentinel = "super-secret-typo-value"
 		cmd := exec.Command(os.Args[0], "-test.run=^TestMainStartupHelper$")
 		cmd.Env = cleanOPNEnv(
-			mainStartupHelperEnv+"=config-check-unknown",
+			mainStartupHelperEnv+"=config-check",
 			"OPN2OTEL_OPS_PROTOCOL=https",
 			"OPN2OTEL_OPS_API=fw.example.invalid",
 			"OPN2OTEL_OPS_API_KEY=test-key",
