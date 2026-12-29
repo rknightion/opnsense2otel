@@ -468,6 +468,20 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
 .reasons-icon-bad{color:var(--t2o-fail)}
 .tab-status{color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);margin:0 0 8px}
 .tab-status:empty{margin:0}
+@media (forced-colors: active){
+  .tab-btn,button.ctl,#refreshNow{border:1px solid ButtonText}
+  .tab-btn[aria-selected="true"]{border-inline-start-width:4px}
+  button.ctl:disabled{border-color:GrayText}
+
+  /* Forced colors remove the inset shadows. Keep notes and alerts distinct. */
+  :is(tr.ifx-override,.t2o-row--note)>td:first-child{border-inline-start:3px dashed CanvasText}
+  :is(tr.bad,.t2o-row--alert)>td:first-child{border-inline-start:3px solid CanvasText}
+
+  /* Use the system palette for the filled shapes; pending badges stay hollow. */
+  .badge:not(.badge-pending,.pending,.none)::before,.dot::before,.tab-count::before{background:CanvasText}
+  .outcomes .cell{border:1px solid CanvasText;background:CanvasText}
+  .outcomes .cell.bad{background:Canvas}
+}
 </style>
 <script nonce="{{.Nonce}}">
   // Apply the persisted theme BEFORE first paint to avoid a flash of the wrong

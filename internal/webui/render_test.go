@@ -229,6 +229,18 @@ func TestRenderPage_OutcomeCellNonColorShapeAndChartLabels(t *testing.T) {
 	}
 }
 
+func TestRenderPage_ForcedColors(t *testing.T) {
+	var buf bytes.Buffer
+	if err := renderPage(&buf, view{}); err != nil {
+		t.Fatalf("renderPage: %v", err)
+	}
+	// Guard delivery of the inline fallback; browser emulation checks what it paints.
+	query := regexp.MustCompile(`@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{`)
+	if !query.MatchString(renderedStyleBlock(t, buf.String())) {
+		t.Fatal("rendered console CSS has no forced-colors fallback")
+	}
+}
+
 func TestHandler_StatusJSONCarriesAccessibleOutcomes(t *testing.T) {
 	deps := testDeps()
 	deps.Tracker.Record("gateways", time.Now().Add(-time.Minute), 10, true, "")
