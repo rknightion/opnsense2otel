@@ -332,12 +332,25 @@ func gatherConfigInputs() configInputs {
 	pyroAddr := strings.TrimSpace(*pyroscopeServerAddress)
 
 	annToken, _ := resolveSecret("OPN2OTEL_ANNOTATIONS_TOKEN_FILE", *annotationsToken)
-	headers, _ := resolveSecret("OPN2OTEL_OTLP_HEADERS_FILE", *otlpHeaders)
 	zenarmorPassword, _ := resolveSecret("OPN2OTEL_LOGS_ZENARMOR_AUTH_PASSWORD_FILE", *logsZenarmorAuthPassword)
 
-	// OTLP trims the endpoint at startup. Redact that same URL, but retain
-	// the original display bytes when there is nothing to redact.
 	otlpDisplay := *otlpEndpoint
+	var otlpHeadersSet bool
+	// Use runtime transport precedence, including for logs-only configurations.
+	// If the transport is invalid, retain the best-effort explicit flag view;
+	// startup validation owns reporting errors.
+	if transport, err := OTLPTransport(); err == nil {
+		if strings.TrimSpace(otlpDisplay) != transport.Endpoint {
+			otlpDisplay = transport.Endpoint
+		}
+		otlpHeadersSet = len(transport.Headers) != 0
+	} else {
+		headers, _ := resolveSecret("OPN2OTEL_OTLP_HEADERS_FILE", *otlpHeaders)
+		otlpHeadersSet = strings.TrimSpace(headers) != ""
+	}
+
+	// Redact the selected URL, retaining the original display bytes of an
+	// explicit endpoint when there is nothing to redact.
 	trimmedEndpoint := strings.TrimSpace(otlpDisplay)
 	if sanitized := redact.URL(trimmedEndpoint); sanitized != trimmedEndpoint {
 		otlpDisplay = sanitized
@@ -355,7 +368,7 @@ func gatherConfigInputs() configInputs {
 
 		otlpEndpoint:   otlpDisplay,
 		otlpEnabled:    *otlpEnabled,
-		otlpHeadersSet: strings.TrimSpace(headers) != "",
+		otlpHeadersSet: otlpHeadersSet,
 
 		pyroServer:      redact.URL(pyroAddr),
 		pyroEnabled:     pyroAddr != "",
