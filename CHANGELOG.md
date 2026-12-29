@@ -1,5 +1,38 @@
 # Changelog
 
+## [6.2.7](https://github.com/rknightion/opnsense2otel/compare/v6.2.6...v6.2.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* cap large Retry-After values before duration conversion ([#1693](https://github.com/rknightion/opnsense2otel/issues/1693)) ([73354ec](https://github.com/rknightion/opnsense2otel/commit/73354ec1af7fdb59b33bd85ca04b4ab3a2004394))
+* show resolved Grafana Cloud settings in configuration views ([#1692](https://github.com/rknightion/opnsense2otel/issues/1692)) ([8b1172f](https://github.com/rknightion/opnsense2otel/commit/8b1172f375de9675a7343921be7612004a00edb1))
+* **webui:** keep dashboard indicators visible in forced colours ([#1691](https://github.com/rknightion/opnsense2otel/issues/1691)) ([274d48e](https://github.com/rknightion/opnsense2otel/commit/274d48ea95bf1083fca60c34986a61a472485207))
+
+
+### Miscellaneous
+
+* **deps:** lock file maintenance ([#1676](https://github.com/rknightion/opnsense2otel/issues/1676)) ([f3c28b0](https://github.com/rknightion/opnsense2otel/commit/f3c28b0ac741b217174e8422d5bc84c94d7c4a84))
+* **deps:** update dependency rknightion/.github to v1.69.10 ([#1679](https://github.com/rknightion/opnsense2otel/issues/1679)) ([b5a3ea7](https://github.com/rknightion/opnsense2otel/commit/b5a3ea7aa65606ebb6764a43238fd40c30d639fa))
+* **deps:** update dependency rknightion/.github to v1.69.11 ([#1680](https://github.com/rknightion/opnsense2otel/issues/1680)) ([e4d774f](https://github.com/rknightion/opnsense2otel/commit/e4d774fd986dfa57674ba1290b9e00c3970757ae))
+* **deps:** update dependency rknightion/.github to v1.69.12 ([#1682](https://github.com/rknightion/opnsense2otel/issues/1682)) ([c3f217d](https://github.com/rknightion/opnsense2otel/commit/c3f217d883b95a0410b3325087222c89cf0f477b))
+* **deps:** update dependency rknightion/.github to v1.69.13 ([#1683](https://github.com/rknightion/opnsense2otel/issues/1683)) ([b94b850](https://github.com/rknightion/opnsense2otel/commit/b94b8502d960266aade01021d2564bfa570a51c0))
+* **deps:** update opnsense-docs digest to 3c5a537 ([#1678](https://github.com/rknightion/opnsense2otel/issues/1678)) ([0c4c107](https://github.com/rknightion/opnsense2otel/commit/0c4c107e2893886be630d3974e5a02408c47e9a0))
+* **vended:** sync from rknightion/.github main ([#1681](https://github.com/rknightion/opnsense2otel/issues/1681)) ([1146f90](https://github.com/rknightion/opnsense2otel/commit/1146f9073005ff8faf00d4534fba79b0985b324d))
+* **vended:** sync from rknightion/.github main ([#1690](https://github.com/rknightion/opnsense2otel/issues/1690)) ([9d280c9](https://github.com/rknightion/opnsense2otel/commit/9d280c98718cbf04649c55bf8fb540af995cecf5))
+
+
+### Documentation
+
+* refresh documentation for changes since v6.2.6 ([#1694](https://github.com/rknightion/opnsense2otel/issues/1694)) ([b443ada](https://github.com/rknightion/opnsense2otel/commit/b443adac771fbdd6edbe896bc2b8dd73bc53faff))
+
+
+### CI/CD
+
+* avoid grep -q pipefail race in verify-release-assets ([#1689](https://github.com/rknightion/opnsense2otel/issues/1689)) ([aa1e0f9](https://github.com/rknightion/opnsense2otel/commit/aa1e0f918913a32fb24e7495a0a96267741054f3))
+* scope CodeQL and Docker Security triggers to relevant paths ([#1688](https://github.com/rknightion/opnsense2otel/issues/1688)) ([6ef1073](https://github.com/rknightion/opnsense2otel/commit/6ef107359d4959ec7f5a54c25eaf83c3816b16fd))
+* skip suites on main when the pull request tested the same tree ([#1687](https://github.com/rknightion/opnsense2otel/issues/1687)) ([874bb67](https://github.com/rknightion/opnsense2otel/commit/874bb674a34169882474e47a5d7b1bea62acd95a))
+
 ## [6.2.6](https://github.com/rknightion/opnsense2otel/compare/v6.2.5...v6.2.6) (2026-12-28)
 
 
