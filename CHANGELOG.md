@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.11](https://github.com/rknightion/opnsense2otel/compare/v6.2.10...v6.2.11) (2026-12-30)
+
+
+### CI/CD
+
+* keep stable releases and candidates in draft until all publishers succeed ([#1704](https://github.com/rknightion/opnsense2otel/issues/1704)) ([096c80c](https://github.com/rknightion/opnsense2otel/commit/096c80c83de29b676a06710e1a494295759a0393))
+
 ## [6.2.10](https://github.com/rknightion/opnsense2otel/compare/v6.2.9...v6.2.10) (2026-12-30)
 
 
