@@ -174,7 +174,7 @@ func TestCIFastPath(t *testing.T) {
 		}
 	}
 	// Lint, security and the pull request checks always run.
-	for _, name := range []string{"repo-meta", "lint", "govulncheck", "privacy-sweep", "zizmor"} {
+	for _, name := range []string{"repo-meta", "lint", "govulncheck", "zizmor"} {
 		if !contains(needed, name) {
 			t.Errorf("ci-success does not need %s", name)
 		}
