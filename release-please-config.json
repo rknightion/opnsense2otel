@@ -3,6 +3,9 @@
   "release-type": "simple",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
+  "include-v-in-release-name": true,
+  "draft": true,
+  "force-tag-creation": true,
   "packages": {
     ".": {
       "changelog-path": "CHANGELOG.md",

@@ -89,6 +89,7 @@ jobs:
     uses: rknightion/.github/.github/workflows/container-publish.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13 # zizmor: ignore[unpinned-uses]
     with:
       release-tag: ${{ inputs.release_tag }}
+      require-draft: true # ignored for edge builds
       trivy-ignore-unfixed: true
       publish-branch-tags-on-prerelease: false
       build-args: |
@@ -125,5 +126,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          set -euo pipefail
           just notices
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft |
+            jq -e --arg tag "$RELEASE_TAG" '.tagName == $tag and .isDraft == true' >/dev/null
           gh release upload "${RELEASE_TAG}" THIRD_PARTY_NOTICES.md --clobber
