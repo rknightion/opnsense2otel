@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
-	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -41,9 +40,8 @@ type decoder interface {
 type ListenerConfig struct {
 	Addr string
 	// UDPReceiveBuffer is the requested kernel receive-buffer size in bytes. Zero
-	// selects defaultUDPReceiveBuffer. The effective size is checked after bind;
-	// when the operating system clamps it, Start logs a warning naming the Linux
-	// net.core.rmem_max sysctl.
+	// selects defaultUDPReceiveBuffer. Start warns if it has to retry with a
+	// smaller size or the operating system clamps the accepted request.
 	UDPReceiveBuffer int
 	// AllowedPeers, when non-empty, is an allowlist. NetFlow carries no
 	// authentication of any kind — whatever can reach the port can inject flow
@@ -65,38 +63,12 @@ type ListenerConfig struct {
 	CaptureMode CaptureMode
 }
 
-type udpBufferSocket interface {
-	SetReadBuffer(int) error
-	ReadBuffer() (int, error)
-}
-
-// configureUDPReceiveBuffer requests the kernel receive buffer and warns if
-// read-back shows the kernel clamped it.
-func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.Logger) error {
+func configureUDPReceiveBuffer(socket udpbuffer.BufferSocket, requested int, log *slog.Logger) error {
 	if requested <= 0 {
 		requested = defaultUDPReceiveBuffer
 	}
-	if err := socket.SetReadBuffer(requested); err != nil {
-		return fmt.Errorf("set UDP receive buffer to %d bytes: %w", requested, err)
-	}
-	effective, err := socket.ReadBuffer()
-	if err != nil {
-		return fmt.Errorf("read effective UDP receive buffer after requesting %d bytes: %w", requested, err)
-	}
-	if effective < udpbuffer.MinimumEffectiveSize(requested, runtime.GOOS) {
-		if log == nil {
-			log = slog.Default()
-		}
-		attrs := []any{
-			"requested_bytes", requested,
-			"effective_bytes", effective,
-		}
-		if runtime.GOOS == "linux" {
-			attrs = append(attrs, "limit_setting", "net.core.rmem_max")
-		}
-		log.Warn("UDP receive buffer was clamped; raise the host socket receive-buffer limit", attrs...)
-	}
-	return nil
+	_, err := udpbuffer.Configure(socket, requested, log)
+	return err
 }
 
 // ListenerStats counts everything the listener discarded. Each becomes a metric:

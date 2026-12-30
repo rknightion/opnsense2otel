@@ -129,8 +129,14 @@ func TestConfigureUDPReceiveBufferWarnsWhenClamped(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 
-	if _, err := configureUDPReceiveBuffer(socket, 4*1024*1024, logger); err != nil {
+	effective, err := configureUDPReceiveBuffer(socket, 4*1024*1024, logger)
+	if err != nil {
 		t.Fatalf("configureUDPReceiveBuffer: %v", err)
+	}
+	reg := prometheus.NewRegistry()
+	newUDPMetrics(reg, true).observeReceiveBuffer(effective)
+	if got, ok := unlabelledMetricValue(t, reg, "opnsense_exporter_syslog_udp_receive_buffer_bytes"); !ok || got != 256*1024 {
+		t.Fatalf("UDP receive-buffer gauge = %v, want clamped read-back %d", got, 256*1024)
 	}
 	if socket.requested != 4*1024*1024 {
 		t.Fatalf("requested receive buffer = %d, want %d", socket.requested, 4*1024*1024)
