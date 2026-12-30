@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.9](https://github.com/rknightion/opnsense2otel/compare/v6.2.8...v6.2.9) (2026-12-30)
+
+
+### Bug Fixes
+
+* simplify OTLP transport guidance ([#1700](https://github.com/rknightion/opnsense2otel/issues/1700)) ([6c3fbd1](https://github.com/rknightion/opnsense2otel/commit/6c3fbd17e02e88bba1d1ec439da07e16826343dc))
+
 ## [6.2.8](https://github.com/rknightion/opnsense2otel/compare/v6.2.7...v6.2.8) (2026-12-29)
 
 
