@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/netip"
 	"os"
-	"runtime"
 	"sync"
 	"time"
 
@@ -106,9 +105,8 @@ func (l *Listener) waitErrorBackoff(b *errBackoff) bool {
 type Config struct {
 	UDPAddr, TCPAddr string
 	// UDPReceiveBuffer is the requested kernel receive-buffer size in bytes. Zero
-	// selects defaultUDPReceiveBuffer. The effective size is checked after bind;
-	// when the operating system clamps it, Start logs a warning naming the Linux
-	// net.core.rmem_max sysctl.
+	// selects defaultUDPReceiveBuffer. Start warns if it has to retry with a
+	// smaller size or the operating system clamps the accepted request.
 	UDPReceiveBuffer int
 	// UDPWorkers and UDPQueueSize control the bounded UDP processing pool. Zero
 	// selects the defaults above. More than one worker intentionally means UDP
@@ -134,78 +132,14 @@ type Config struct {
 	Registerer prometheus.Registerer
 }
 
-type udpBufferSocket interface {
-	SetReadBuffer(int) error
-	ReadBuffer() (int, error)
-}
-
 // configureUDPReceiveBuffer requests the kernel receive buffer, falling back if
 // refused. It returns the effective size for the receive-buffer gauge.
-func configureUDPReceiveBuffer(socket udpBufferSocket, requested int, log *slog.Logger) (int, error) {
+func configureUDPReceiveBuffer(socket udpbuffer.BufferSocket, requested int, log *slog.Logger) (int, error) {
 	if requested <= 0 {
 		requested = defaultUDPReceiveBuffer
 	}
-	if log == nil {
-		log = slog.Default()
-	}
-
-	accepted := requested
-	setErr := socket.SetReadBuffer(accepted)
-	if setErr != nil {
-		// FreeBSD (and other BSDs) reject a SO_RCVBUF request above the kernel's
-		// adjusted maximum with ENOBUFS instead of silently clamping it the way
-		// Linux does, so the original request can make the receiver fail to
-		// start outright. Retry with progressively smaller sizes, halving each
-		// time, down to a 64 KiB floor; the first size the kernel accepts wins.
-		// If even the floor is refused, surface the ORIGINAL refusal unchanged.
-		originalErr := setErr
-		fellBack := false
-		for size := accepted / 2; size >= minUDPReceiveBufferFallback; size /= 2 {
-			accepted = size
-			if err := socket.SetReadBuffer(accepted); err != nil {
-				continue
-			}
-			fellBack = true
-			break
-		}
-		if !fellBack {
-			return 0, fmt.Errorf("set UDP receive buffer to %d bytes: %w", requested, originalErr)
-		}
-
-		attrs := []any{
-			"requested_bytes", requested,
-			"accepted_bytes", accepted,
-			"err", originalErr,
-		}
-		switch runtime.GOOS {
-		case "freebsd":
-			attrs = append(attrs, "limit_setting", "kern.ipc.maxsockbuf")
-		case "linux":
-			attrs = append(attrs, "limit_setting", "net.core.rmem_max")
-		}
-		log.Warn("kernel refused requested UDP receive buffer; falling back to a smaller size", attrs...)
-	}
-
-	effective, err := socket.ReadBuffer()
-	if err != nil {
-		return 0, fmt.Errorf("read effective UDP receive buffer after requesting %d bytes: %w", requested, err)
-	}
-	if effective < udpbuffer.MinimumEffectiveSize(accepted, runtime.GOOS) {
-		attrs := []any{
-			"requested_bytes", accepted,
-			"effective_bytes", effective,
-		}
-		if runtime.GOOS == "linux" {
-			attrs = append(attrs, "limit_setting", "net.core.rmem_max")
-		}
-		log.Warn("UDP receive buffer was clamped; raise the host socket receive-buffer limit", attrs...)
-	}
-	return effective, nil
+	return udpbuffer.Configure(socket, requested, log)
 }
-
-// minUDPReceiveBufferFallback is the smallest SO_RCVBUF size the fallback loop
-// will try before giving up and returning the kernel's original refusal.
-const minUDPReceiveBufferFallback = 64 * 1024
 
 // Listener is a hardened UDP + TCP syslog receiver. TCP hands each framed line to
 // handle on its connection goroutine. UDP first copies each datagram into a bounded

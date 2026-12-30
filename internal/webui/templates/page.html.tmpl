@@ -392,10 +392,6 @@ a.ctl:hover{background:var(--t2o-hover);border-color:var(--t2o-accent);text-deco
 button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
 .config-table td:first-child{width:220px;color:var(--t2o-fg-muted)}
 .config-table td:last-child{color:var(--t2o-fg)}
-.diagnostics{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--t2o-line);background:var(--t2o-surface)}
-.diagnostics span{font-size:var(--t2o-fs-sm);color:var(--t2o-fg-soft)}
-.support-bundle{display:inline-block;padding:7px 11px;border:1px solid var(--t2o-accent);border-radius:var(--t2o-radius-control);background:var(--t2o-accent);color:var(--t2o-on-accent);font:var(--t2o-fw-semibold) var(--t2o-fs-sm)/1.2 var(--t2o-sans)}
-.support-bundle:hover{text-decoration:none;background:var(--t2o-accent-hover)}
 .info-callout,.failure-callout,.switched-off{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--t2o-line);background:var(--t2o-surface);color:var(--t2o-fg-soft)}
 .info-callout>svg,.failure-callout>svg,.switched-off>svg{flex:0 0 auto;margin-top:2px}
 .info-callout>svg{color:var(--t2o-accent)}
@@ -795,12 +791,6 @@ button.ctl:disabled{color:var(--t2o-fg-faint);cursor:not-allowed}
     {{else}}
     <p class="empty">No configuration sections available.</p>
     {{end}}
-    <h2 class="sub-h">Diagnostics</h2>
-    <div class="diagnostics">
-      <a class="support-bundle" href="/api/support-bundle.zip"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg> Download support bundle</a>
-      <a class="ctl" href="/api/config.json">View redacted config</a>
-      <span>Contains runtime diagnostics, recent logs, and redacted configuration; omits API keys, secrets, and other credentials.</span>
-    </div>
   </section>
   {{end}}
 

@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/netip"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -19,19 +20,54 @@ import (
 )
 
 type fakeUDPBufferSocket struct {
-	requested int
-	effective int
-	setErr    error
-	readErr   error
+	requested   int
+	effective   int
+	setErr      error
+	readErr     error
+	refuseAbove int
+	attempts    []int
 }
 
 func (f *fakeUDPBufferSocket) SetReadBuffer(size int) error {
 	f.requested = size
+	f.attempts = append(f.attempts, size)
+	if f.refuseAbove > 0 && size <= f.refuseAbove {
+		return nil
+	}
+	if len(f.attempts) > 1 {
+		return errors.New("retry refused")
+	}
 	return f.setErr
 }
 
 func (f *fakeUDPBufferSocket) ReadBuffer() (int, error) {
 	return f.effective, f.readErr
+}
+
+func TestConfigureUDPReceiveBufferFallsBackWhenRefused(t *testing.T) {
+	socket := &fakeUDPBufferSocket{setErr: errors.New("refused"), refuseAbove: 1 << 20, effective: 2 << 20}
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	if err := configureUDPReceiveBuffer(socket, 0, logger); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(socket.attempts, []int{4 << 20, 2 << 20, 1 << 20}) {
+		t.Errorf("unexpected buffer attempts: %v", socket.attempts)
+	}
+	if !strings.Contains(logs.String(), "accepted_bytes=1048576") || strings.Contains(logs.String(), "was clamped") {
+		t.Errorf("want fallback warning without clamp, got %q", logs.String())
+	}
+}
+
+func TestConfigureUDPReceiveBufferStopsAtFloor(t *testing.T) {
+	refused := errors.New("original refusal")
+	socket := &fakeUDPBufferSocket{setErr: refused}
+	if err := configureUDPReceiveBuffer(socket, 128<<10, nil); !errors.Is(err, refused) {
+		t.Errorf("want original refusal, got %v", err)
+	}
+	if !slices.Equal(socket.attempts, []int{128 << 10, 64 << 10}) {
+		t.Errorf("unexpected buffer attempts: %v", socket.attempts)
+	}
 }
 
 func TestConfigureUDPReceiveBufferWarnsWhenClamped(t *testing.T) {

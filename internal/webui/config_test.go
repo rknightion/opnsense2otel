@@ -48,6 +48,22 @@ func TestHandler_ConfigTab(t *testing.T) {
 	if !strings.Contains(body, "••••") {
 		t.Fatalf("page missing redacted secret marker")
 	}
+	for _, path := range []string{"/api/support-bundle.zip", "/api/config.json"} {
+		if strings.Contains(body, path) {
+			t.Errorf("config tab advertises unavailable route %s", path)
+		}
+	}
+}
+
+func TestHandler_UnknownPaths(t *testing.T) {
+	h := NewServer(configDeps(false, fixtureSections())).Handler()
+	for _, path := range []string{"/api/support-bundle.zip", "/api/config.json", "/unknown"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s returned %d, want 404", path, rec.Code)
+		}
+	}
 }
 
 // TestHandler_ConfigDisabled asserts the config tab is omitted when the config
