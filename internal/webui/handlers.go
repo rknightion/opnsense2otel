@@ -19,7 +19,7 @@ func init() {
 // is one tabbed page (Overview/Collectors/API/Cardinality/Logs/Flow/Devices/Config); the
 // JSON twin carries the poll-refreshed snapshot the page's JS patches into view.
 func (s *Server) registerStatus(mux *http.ServeMux) {
-	mux.HandleFunc("GET /", s.handleStatus)
+	mux.HandleFunc("GET /{$}", s.handleStatus)
 	mux.HandleFunc("GET /api/status.json", s.handleStatusJSON)
 }
 
