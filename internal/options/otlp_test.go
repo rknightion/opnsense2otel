@@ -89,6 +89,22 @@ func TestOTLPConfig_Validate(t *testing.T) {
 	}
 }
 
+func TestOTLPConfig_TransportDiagnostic(t *testing.T) {
+	cfg := OTLPConfig{
+		Protocol:       "http/protobuf",
+		ExportInterval: time.Minute,
+		Endpoint:       "http://marker.invalid/marker?tag=marker",
+		TLSCAFile:      "ca.pem",
+	}
+	err := cfg.Validate()
+	if err == nil || !strings.Contains(err.Error(), "https://") || !strings.Contains(err.Error(), "TLS") {
+		t.Fatal("expected guidance on using HTTPS with TLS files")
+	}
+	if strings.Contains(err.Error(), "marker") {
+		t.Error("expected endpoint-independent guidance")
+	}
+}
+
 func TestAssembleOTLP_Disabled(t *testing.T) {
 	in := validRaw()
 	in.enabled = false
