@@ -25,7 +25,7 @@ jobs:
         with:
           ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
+      - uses: rknightion/.github/.github/actions/setup-just@1e8d0545db8143b484dcd2bf2b153211f92e4796 # v1.71.0
       - name: Resolve pinned go-licenses version + module
         id: pin
         run: |
@@ -86,7 +86,7 @@ jobs:
       id-token: write
       attestations: write
       security-events: write
-    uses: rknightion/.github/.github/workflows/container-publish.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2 # zizmor: ignore[unpinned-uses]
+    uses: rknightion/.github/.github/workflows/container-publish.yml@1e8d0545db8143b484dcd2bf2b153211f92e4796 # v1.71.0 # zizmor: ignore[unpinned-uses]
     with:
       release-tag: ${{ inputs.release_tag }}
       require-draft: true # ignored for edge builds
@@ -118,7 +118,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - uses: rknightion/.github/.github/actions/setup-just@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
+      - uses: rknightion/.github/.github/actions/setup-just@1e8d0545db8143b484dcd2bf2b153211f92e4796 # v1.71.0
       # Only go-licenses notices here; the shared reusable already generates +
       # attaches the image SPDX+CycloneDX SBOMs (same filenames — don't double-upload).
       - name: Generate + attach third-party notices
