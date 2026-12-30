@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.10](https://github.com/rknightion/opnsense2otel/compare/v6.2.9...v6.2.10) (2026-12-30)
+
+
+### Bug Fixes
+
+* reject unknown console paths and share UDP buffer fallback ([#1702](https://github.com/rknightion/opnsense2otel/issues/1702)) ([6c3da86](https://github.com/rknightion/opnsense2otel/commit/6c3da86ecef322fef2e9db783578fd734cab1177))
+
 ## [6.2.9](https://github.com/rknightion/opnsense2otel/compare/v6.2.8...v6.2.9) (2026-12-30)
 
 
