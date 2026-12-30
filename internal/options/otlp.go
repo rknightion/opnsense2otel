@@ -139,7 +139,7 @@ func (c *OTLPConfig) Validate() error {
 	// prioritizes TLS credentials over scheme-derived insecurity.
 	if c.Protocol == "http/protobuf" && hasTLSMaterial && c.Endpoint != "" {
 		if u, err := url.Parse(c.Endpoint); err == nil && u.Scheme != "" && u.Scheme != "https" {
-			return fmt.Errorf("otlp http/protobuf endpoint %q uses a non-https scheme (treated as insecure by the SDK) but TLS files are set; use an https:// endpoint or drop the TLS files", c.Endpoint)
+			return fmt.Errorf("otlp http/protobuf endpoint uses a non-https scheme (treated as insecure by the SDK) but TLS files are set; use an https:// endpoint or drop the TLS files")
 		}
 	}
 	return nil
