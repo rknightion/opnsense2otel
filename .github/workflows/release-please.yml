@@ -113,6 +113,7 @@ jobs:
     uses: rknightion/.github/.github/workflows/binaries.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
+      require-draft: true
       qualify-release-tag: true
       go-version: "1.27.5"
       install-cosign: true # keyless-sign the checksums (see .goreleaser.yml signs:)
@@ -143,7 +144,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write # Only principals with push access can see drafts. No checkout.
     steps:
       - name: Verify mandatory release assets
         env:
@@ -151,9 +152,10 @@ jobs:
           RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
           RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          mapfile -t actual < <(
-            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --json assets --jq '.assets[].name'
+          set -euo pipefail
+          actual_list=$(
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets |
+              jq -er --arg tag "$RELEASE_TAG" 'select(.tagName == $tag and .isDraft == true) | [.assets[].name] | join("\n")'
           )
           required=(
             THIRD_PARTY_NOTICES.md
@@ -183,7 +185,6 @@ jobs:
           )
           required+=("opnsense2otel-${RELEASE_VERSION}.tgz")
           missing=()
-          actual_list=$(printf '%s\n' "${actual[@]}")
           for asset in "${required[@]}"; do
             if ! grep -Fqx "$asset" <<< "$actual_list"; then
               missing+=("$asset")
@@ -195,6 +196,21 @@ jobs:
             exit 1
           fi
           printf 'verified %d mandatory assets on %s\n' "${#required[@]}" "$RELEASE_TAG"
+
+  finalise:
+    needs: [release-please, publish, binaries, verify-release-assets]
+    if: >-
+      success() && needs.release-please.outputs.release_created == 'true' &&
+      needs.release-please.outputs.tag_name != '' && needs.verify-release-assets.result == 'success'
+    permissions:
+      contents: write
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    with:
+      release-tag: ${{ needs.release-please.outputs.tag_name }}
+      publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}
+      registry-paths: |
+        ghcr.io/${{ github.repository }}
+        ghcr.io/${{ github.repository_owner }}/charts/opnsense2otel
 
   # Edge build on every non-release push to main: publishes the :main multi-arch image
   # (replaces the removed docker-build-main job). release_created gates this vs the
