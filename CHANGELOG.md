@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.2.13](https://github.com/rknightion/opnsense2otel/compare/v6.2.12...v6.2.13) (2027-01-02)
+
+
+### Miscellaneous
+
+* **ci:** retire the trigger-docs-sync workflow ([#1718](https://github.com/rknightion/opnsense2otel/issues/1718)) ([65f5a78](https://github.com/rknightion/opnsense2otel/commit/65f5a781ebe0ab8613ab0bd664be6bf4fc52e54f))
+* **deps:** update dependency rknightion/.github to v1.71.0 ([#1708](https://github.com/rknightion/opnsense2otel/issues/1708)) ([e8cf9c9](https://github.com/rknightion/opnsense2otel/commit/e8cf9c949908f79ffbedae7bd66313f95e830ba0))
+* **deps:** update dependency rknightion/.github to v1.72.0 ([#1710](https://github.com/rknightion/opnsense2otel/issues/1710)) ([db839e0](https://github.com/rknightion/opnsense2otel/commit/db839e074a1ac3fb0a4ab15c01ec670244ae3f96))
+* **deps:** update dependency rknightion/.github to v1.72.1 ([#1715](https://github.com/rknightion/opnsense2otel/issues/1715)) ([7b2e36f](https://github.com/rknightion/opnsense2otel/commit/7b2e36f799706b96d064d85c542580013fc392a1))
+* **deps:** update dependency rknightion/.github to v1.72.2 ([#1721](https://github.com/rknightion/opnsense2otel/issues/1721)) ([fc89ff9](https://github.com/rknightion/opnsense2otel/commit/fc89ff9cb47348178ba0aa664c86a7aad9b7eb83))
+* **vended:** sync from rknightion/.github main ([#1716](https://github.com/rknightion/opnsense2otel/issues/1716)) ([445c9be](https://github.com/rknightion/opnsense2otel/commit/445c9beb3fa1af13911f26b6e4caf03ab5f5556f))
+* **vended:** sync from rknightion/.github main ([#1717](https://github.com/rknightion/opnsense2otel/issues/1717)) ([44d4f59](https://github.com/rknightion/opnsense2otel/commit/44d4f59b2fce2262b57235c3b00e66fe88ad0f93))
+* **vended:** sync from rknightion/.github main ([#1720](https://github.com/rknightion/opnsense2otel/issues/1720)) ([258463f](https://github.com/rknightion/opnsense2otel/commit/258463f87a9998b068d7c0f76eef1928c48fe20b))
+
+
+### CI/CD
+
+* combine small PR checks via rknightion/.github v1.72.0 ([#1711](https://github.com/rknightion/opnsense2otel/issues/1711)) ([b474051](https://github.com/rknightion/opnsense2otel/commit/b474051cdcd37f5cabd45f937aabc9a1a4ca9489))
+
 ## [6.2.12](https://github.com/rknightion/opnsense2otel/compare/v6.2.11...v6.2.12) (2026-12-30)
 
 
