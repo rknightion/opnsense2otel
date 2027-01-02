@@ -79,7 +79,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+      - uses: rknightion/.github/.github/actions/setup-just@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
       - name: Preflight release tool pins
         run: |
           set -euo pipefail
@@ -101,7 +101,7 @@ jobs:
       contents: write      # create the RC tag and the GitHub prerelease
       pull-requests: read  # find the open release-please PR
       checks: read         # poll ci-success for this commit
-    uses: rknightion/.github/.github/workflows/auto-rc.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+    uses: rknightion/.github/.github/workflows/auto-rc.yml@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
     with:
       # Under workflow_run, github.sha is the DEFAULT BRANCH HEAD, not the
       # commit CI ran on — it races ahead on rapid pushes. head_sha is the
@@ -140,7 +140,7 @@ jobs:
         with:
           ref: refs/tags/${{ needs.rc.outputs.tag }}
           persist-credentials: false
-      - uses: rknightion/.github/.github/actions/setup-just@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+      - uses: rknightion/.github/.github/actions/setup-just@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
       - name: Resolve release tool pins
         id: pin
         run: |
@@ -165,7 +165,7 @@ jobs:
       id-token: write     # cosign keyless signing
       packages: write     # goreleaser reads the registry for existing artifacts
       attestations: write # SLSA build provenance on the archives
-    uses: rknightion/.github/.github/workflows/binaries.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+    uses: rknightion/.github/.github/workflows/binaries.yml@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
     with:
       release-tag: ${{ needs.rc.outputs.tag }}
       require-draft: true
@@ -180,7 +180,7 @@ jobs:
     if: success() && needs.rc.outputs.tag != ''
     permissions:
       contents: write
-    uses: rknightion/.github/.github/workflows/finalise-release.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
     with:
       release-tag: ${{ needs.rc.outputs.tag }}
       publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}
